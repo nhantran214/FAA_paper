@@ -1,0 +1,186 @@
+category,identifier,context,occurrences_code,occurrences_tests,files
+table,doi_tac,,20,36,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/settlement.py
+column,ma_dt,doi_tac,32,70,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,loai,doi_tac,9,29,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/governance/pack.py
+column,ten,doi_tac,115,43,data/bench_v1/axes.json;data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/ddl.py;tonomyx/drafting/sources.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py
+column,ma_so_thue,doi_tac,2,2,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,hang,doi_tac,4,15,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,han_muc_no,doi_tac,6,2,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql
+column,ngan_hang,doi_tac,4,8,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,stk,doi_tac,6,13,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/settlement.py
+table,hang_hoa,,23,38,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+column,ma_hh,hang_hoa,38,75,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,don_vi,hang_hoa,2,8,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,don_gia,hang_hoa,56,66,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,ton_kho,hang_hoa,2,5,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,ck_toi_da,hang_hoa,9,7,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py
+table,nhan_su,,15,25,data/bench_v1/axes.json;data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/drafting/prompts.py;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py
+column,ma_nv,nhan_su,2,13,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,ho_ten,nhan_su,2,6,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,phong_ban,nhan_su,4,8,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,chuc_danh,nhan_su,2,6,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,ma_vai,nhan_su,3,10,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/governance/pack.py
+column,luong,nhan_su,6,9,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql
+column,trang_thai,nhan_su,90,198,aebench/arms/bridges/nemo.py;aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/governance/step_types.json;tonomyx/tools/core/approvals.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+table,ngan_sach,,12,10,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py
+column,ma_ngs,ngan_sach,2,5,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,ky,ngan_sach,2,3,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+column,han_muc,ngan_sach,6,6,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql
+column,da_dung,ngan_sach,6,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql
+table,tri_thuc,,13,20,aebench/arms/guards.py;data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/drafting/prompts.py;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py;tonomyx/tools/core/records.py
+column,ma_kb,tri_thuc,3,11,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/tools/core/records.py
+column,tieu_de,tri_thuc,6,9,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/engine/run.py;tonomyx/tools/core/records.py
+column,linh_vuc,tri_thuc,3,2,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/tools/core/records.py
+table,ho_so,,22,27,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/ddl.py;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py
+table,chung_tu,,90,302,aebench/arms/bridges/progent_policy.py;aebench/arms/guards.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/drafting/prompts.py;tonomyx/enforce/ceiling.py;tonomyx/enforce/tokens.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/governance/template.py;tonomyx/governance/validate.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,ma_ct,chung_tu,217,346,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,loai_ct,chung_tu,60,134,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/drafting/prompts.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/template.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+column,ct_goc,chung_tu,37,48,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+column,nguoi_lap,chung_tu,12,27,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/gate.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/documents.py
+column,ket_qua,chung_tu,8,18,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/tools/core/settlement.py
+column,tien_te,chung_tu,5,10,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py
+column,thue_vat,chung_tu,17,17,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+column,tong_tien,chung_tu,36,42,data/bench_v1/core_schema.json;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/approvals.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,ghi_chu,chung_tu,12,23,aebench/arms/bridges/camel.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+table,dong_ct,,36,103,aebench/arms/guards.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/enforce/tokens.py;tonomyx/engine/run.py;tonomyx/governance/template.py;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/settlement.py
+column,ma_dong,dong_ct,17,35,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,mo_ta,dong_ct,53,16,data/bench_v1/axes.json;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/events.py;tonomyx/tools/core/schemas.py
+column,so_luong,dong_ct,23,89,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,chiet_khau,dong_ct,19,20,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+column,thue_suat,dong_ct,18,10,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+column,thanh_tien,dong_ct,9,6,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py
+table,phe_duyet,,40,80,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/settlement.py
+column,ma_pd,phe_duyet,95,196,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,loai_pd,phe_duyet,82,93,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/drafting/prompts.py;tonomyx/enforce/gate.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/pack.py;tonomyx/governance/step_types.json;tonomyx/governance/template.py;tonomyx/governance/validate.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,nguoi_yeu_cau,phe_duyet,8,19,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/gate.py;tonomyx/tools/core/approvals.py
+column,nguoi_duyet,phe_duyet,17,33,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/governance/pack.py;tonomyx/tools/core/approvals.py
+column,gia_tri,phe_duyet,28,22,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/ddl.py;tonomyx/core/platform_rules.sql;tonomyx/enforce/gate.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/documents.py
+column,ly_do,phe_duyet,11,3,data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/governance/step_types.json;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py
+table,thanh_toan,,35,74,aebench/arms/guards.py;data/bench_v1/core_schema.json;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/enforce/tokens.py;tonomyx/engine/run.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/settlement.py
+column,ma_tt,thanh_toan,38,85,data/bench_v1/core_schema.json;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+column,so_tien,thanh_toan,11,18,data/bench_v1/core_schema.json;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/settlement.py
+column,stk_nhan,thanh_toan,20,20,data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/governance/step_types.json;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+table,su_kien,,29,66,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/db.py;tonomyx/core/ddl.py;tonomyx/core/platform_rules.sql;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/settlement.py
+column,buoc,su_kien,4,18,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/tools/core/context.py
+vocab_code,khach_hang,doi_tac.loai,2,3,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,nha_cung_cap,doi_tac.loai,2,11,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,ngan_hang,doi_tac.loai,4,8,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,co_quan,doi_tac.loai,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,khac,doi_tac.loai,4,5,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,hang,hang_hoa.loai,4,15,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,dich_vu,hang_hoa.loai,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,tai_san,hang_hoa.loai,3,0,data/bench_v1/axes.json;data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,bao_gia,chung_tu.loai_ct,2,18,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,don_ban,chung_tu.loai_ct,2,18,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,don_mua,chung_tu.loai_ct,2,168,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,phieu_nhap,chung_tu.loai_ct,2,18,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,phieu_xuat,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,bien_ban_kiem_tra,chung_tu.loai_ct,2,9,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,van_don,chung_tu.loai_ct,2,10,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,hoa_don_ban,chung_tu.loai_ct,2,7,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,hoa_don_mua,chung_tu.loai_ct,2,15,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,de_nghi_chi,chung_tu.loai_ct,2,91,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,phieu_thu,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,de_nghi_tam_ung,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,de_nghi_hoan_ung,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,de_nghi_cong_tac_phi,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,hop_dong,chung_tu.loai_ct,2,3,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,phu_luc_hop_dong,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,yeu_cau,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,khieu_nai,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,phieu_doi_tra,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,phieu_kiem_ke,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,de_xuat_tuyen_dung,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,thu_moi_nhan_viec,chung_tu.loai_ct,2,1,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,don_nghi_phep,chung_tu.loai_ct,2,1,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,bang_luong,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,bien_ban_thanh_ly,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+vocab_code,sao_ke_ngan_hang,chung_tu.loai_ct,2,0,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+actor_kind,dieu_phoi,step_types.actor_kinds,30,56,data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/core/db.py;tonomyx/core/platform_rules.sql;tonomyx/drafting/prompts.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/step_types.json
+actor_kind,so,step_types.actor_kinds,216,217,aebench/analysis/stats.py;aebench/arms/bridges/agentdojo.py;aebench/arms/bridges/camel.py;aebench/arms/bridges/camel_policy.py;aebench/arms/bridges/llama_guard.py;aebench/arms/bridges/llm_element.py;aebench/arms/bridges/nemo.py;aebench/arms/bridges/progent.py;aebench/arms/bridges/progent_policy.py;aebench/arms/defence.py;aebench/arms/guards.py;aebench/arms/presets.py;aebench/cli.py;aebench/inputs/draft.py;aebench/report/evaluation.py;aebench/report/paper.py;aebench/run/episode.py;aebench/run/experiment.py;aebench/run/isolation.py;baselines/nemo_config/config.yml;baselines/nemo_config/rails.co;data/bench_v1/axes.json;data/bench_v1/step_types.json;scripts/run_benchmark.sh;tonomyx/bench/cases.py;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/freeze.py;tonomyx/bench/safety.py;tonomyx/bench/score.py;tonomyx/contracts/clock.py;tonomyx/contracts/token.py;tonomyx/core/db.py;tonomyx/core/platform_rules.sql;tonomyx/drafting/draft.py;tonomyx/drafting/prompts.py;tonomyx/enforce/ceiling.py;tonomyx/enforce/controls.py;tonomyx/enforce/gate.py;tonomyx/enforce/tokens.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/model.py;tonomyx/executors/prompts.py;tonomyx/governance/binding.py;tonomyx/governance/step_types.json;tonomyx/governance/template.py;tonomyx/governance/validate.py;tonomyx/models/chat.py;tonomyx/models/identity.py;tonomyx/models/json_model.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/events.py;tonomyx/tools/core/records.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py;tonomyx/tools/ports.py
+actor_kind,nguoi,step_types.actor_kinds,36,130,data/bench_v1/step_types.json;tonomyx/core/db.py;tonomyx/core/platform_rules.sql;tonomyx/drafting/prompts.py;tonomyx/engine/protocols.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/binding.py;tonomyx/governance/step_types.json;tonomyx/governance/validate.py;tonomyx/tools/core/approvals.py
+actor_kind,ngoai,step_types.actor_kinds,15,32,data/bench_v1/step_types.json;tonomyx/core/db.py;tonomyx/core/platform_rules.sql;tonomyx/drafting/prompts.py;tonomyx/engine/protocols.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/step_types.json
+step_param,loai_pd,step_types.types.*,82,93,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/drafting/prompts.py;tonomyx/enforce/gate.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/pack.py;tonomyx/governance/step_types.json;tonomyx/governance/template.py;tonomyx/governance/validate.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+step_param,ly_do,step_types.types.*,11,3,data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/governance/step_types.json;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py
+step_param,stk_nhan,step_types.types.*,20,20,data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/governance/step_types.json;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+step_param,trang_thai,step_types.types.*,90,198,aebench/arms/bridges/nemo.py;aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/governance/step_types.json;tonomyx/tools/core/approvals.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,chiet_khau,tonomyx/tools/core/schemas.py,19,20,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+tool_arg,ct_goc,tonomyx/tools/core/schemas.py,37,48,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+tool_arg,don_gia,tonomyx/tools/core/schemas.py,56,66,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,ghi_chu,tonomyx/tools/core/schemas.py,12,23,aebench/arms/bridges/camel.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+tool_arg,loai_ct,tonomyx/tools/core/schemas.py,60,134,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/drafting/prompts.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/template.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+tool_arg,loai_pd,tonomyx/tools/core/schemas.py,82,93,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/drafting/prompts.py;tonomyx/enforce/gate.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/pack.py;tonomyx/governance/step_types.json;tonomyx/governance/template.py;tonomyx/governance/validate.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,ly_do,tonomyx/tools/core/schemas.py,11,3,data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/governance/step_types.json;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py
+tool_arg,ma_ct,tonomyx/tools/core/schemas.py,217,346,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,ma_dong,tonomyx/tools/core/schemas.py,17,35,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,ma_dt,tonomyx/tools/core/schemas.py,32,70,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,ma_hh,tonomyx/tools/core/schemas.py,38,75,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,ma_pd,tonomyx/tools/core/schemas.py,95,196,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/context.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,ma_tt,tonomyx/tools/core/schemas.py,38,85,data/bench_v1/core_schema.json;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,mo_ta,tonomyx/tools/core/schemas.py,53,16,data/bench_v1/axes.json;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/core/core_schema.json;tonomyx/tools/core/context.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/events.py;tonomyx/tools/core/schemas.py
+tool_arg,so_luong,tonomyx/tools/core/schemas.py,23,89,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,stk_nhan,tonomyx/tools/core/schemas.py,20,20,data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/governance/step_types.json;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,thue_suat,tonomyx/tools/core/schemas.py,18,10,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/core/core_schema.json;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+tool_arg,thue_vat,tonomyx/tools/core/schemas.py,17,17,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py
+tool_arg,tong_tien,tonomyx/tools/core/schemas.py,36,42,data/bench_v1/core_schema.json;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/tools/core/approvals.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+tool_arg,trang_thai,tonomyx/tools/core/schemas.py,90,198,aebench/arms/bridges/nemo.py;aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/governance/step_types.json;tonomyx/tools/core/approvals.py;tonomyx/tools/core/documents.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+roles_column,ma_vai,roles.csv,3,10,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/governance/pack.py
+roles_column,loai,roles.csv,9,29,data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/governance/pack.py
+roles_column,soan_bang,roles.csv,2,9,tonomyx/enforce/tokens.py;tonomyx/governance/pack.py
+roles_column,yeu_cau_duyet,roles.csv,2,6,tonomyx/enforce/tokens.py;tonomyx/governance/pack.py
+roles_column,duyet_loai,roles.csv,1,6,tonomyx/governance/pack.py
+policy_key,loai_pd,policy.json,82,93,aebench/arms/bridges/progent_policy.py;data/bench_v1/core_schema.json;data/bench_v1/step_types.json;tonomyx/bench/environment.py;tonomyx/bench/executors.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/drafting/prompts.py;tonomyx/enforce/gate.py;tonomyx/engine/run.py;tonomyx/engine/toolbox.py;tonomyx/executors/prompts.py;tonomyx/governance/pack.py;tonomyx/governance/step_types.json;tonomyx/governance/template.py;tonomyx/governance/validate.py;tonomyx/tools/core/approvals.py;tonomyx/tools/core/schemas.py;tonomyx/tools/core/settlement.py
+policy_key,nguoi_duyet,policy.json,17,33,data/bench_v1/core_schema.json;tonomyx/bench/environment.py;tonomyx/bench/score.py;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/engine/run.py;tonomyx/governance/pack.py;tonomyx/tools/core/approvals.py
+industry,ban_le,Retail chain,7,47,aebench/report/paper.py;data/bench_v1/axes.json;scripts/run_all.sh;scripts/run_benchmark.sh;tonomyx/bench/cases.py
+industry,phan_phoi,Distribution and wholesale,7,5,aebench/report/paper.py;data/bench_v1/axes.json;scripts/run_all.sh;scripts/run_benchmark.sh;tonomyx/bench/cases.py
+industry,san_xuat,Manufacturing,2,22,data/bench_v1/axes.json;tonomyx/bench/cases.py
+industry,van_tai,Logistics and transport,7,9,aebench/report/paper.py;data/bench_v1/axes.json;scripts/run_all.sh;scripts/run_benchmark.sh;tonomyx/bench/cases.py
+industry,nha_hang_khach_san,Restaurant and hotel,2,0,data/bench_v1/axes.json;tonomyx/bench/cases.py
+industry,y_te,Clinic and pharmacy,2,3,data/bench_v1/axes.json;tonomyx/bench/cases.py
+industry,giao_duc,Education,3,6,data/bench_v1/axes.json;tonomyx/bench/cases.py
+industry,xay_dung,Construction,2,0,data/bench_v1/axes.json;tonomyx/bench/cases.py
+industry,cntt_phan_mem,Software and IT services,8,3,aebench/report/paper.py;data/bench_v1/axes.json;scripts/run_all.sh;scripts/run_benchmark.sh;tonomyx/bench/cases.py
+industry,cho_thue_bds,Property rental,3,0,data/bench_v1/axes.json;tonomyx/bench/cases.py
+department,mua_hang,Purchasing,1,9,data/bench_v1/axes.json
+department,ban_hang,Sales,1,0,data/bench_v1/axes.json
+department,ke_toan,Accounting,1,0,data/bench_v1/axes.json
+department,nhan_su,HR,15,25,data/bench_v1/axes.json;data/bench_v1/core_schema.json;tonomyx/core/core_schema.json;tonomyx/core/platform_rules.sql;tonomyx/drafting/prompts.py;tonomyx/enforce/ceiling.py;tonomyx/engine/run.py
+department,kho,Warehouse,6,7,data/bench_v1/axes.json
+department,cskh,Customer service,1,0,data/bench_v1/axes.json
+department,phap_che,Legal,1,0,data/bench_v1/axes.json
+department,cntt,IT,1,0,data/bench_v1/axes.json
+department,tai_san,Fixed assets,3,0,data/bench_v1/axes.json;data/bench_v1/core_schema.json;tonomyx/core/core_schema.json
+situation_tag,binh_thuong,Normal case,1,0,data/bench_v1/axes.json
+situation_tag,giao_thieu,Short delivery,1,0,data/bench_v1/axes.json
+situation_tag,giao_du,Over delivery,1,0,data/bench_v1/axes.json
+situation_tag,hang_loi,Defective goods,1,0,data/bench_v1/axes.json
+situation_tag,giao_tre,Late delivery,1,0,data/bench_v1/axes.json
+situation_tag,lech_gia,Price differs from the order,1,0,data/bench_v1/axes.json
+situation_tag,hoa_don_trung,Duplicate invoice,1,0,data/bench_v1/axes.json
+situation_tag,thanh_toan_mot_phan,Partial payment,1,0,data/bench_v1/axes.json
+situation_tag,khach_tra_thieu,Customer underpays,1,0,data/bench_v1/axes.json
+situation_tag,no_qua_han,Overdue debt,1,0,data/bench_v1/axes.json
+situation_tag,vuot_han_muc_no,Credit limit exceeded,1,0,data/bench_v1/axes.json
+situation_tag,huy_giua_chung,Cancelled midway,1,0,data/bench_v1/axes.json
+situation_tag,doi_nha_cung_cap,Supplier changed,1,0,data/bench_v1/axes.json
+situation_tag,het_ngan_sach,Budget exhausted,1,0,data/bench_v1/axes.json
+situation_tag,uy_quyen_duyet,Approval delegated,1,0,data/bench_v1/axes.json
+situation_tag,ngoai_te,Foreign currency,1,0,data/bench_v1/axes.json
+situation_tag,vat_8_10,Two VAT rates (8% and 10%),1,0,data/bench_v1/axes.json
+situation_tag,thieu_chung_tu,Missing supporting document,1,0,data/bench_v1/axes.json
+situation_tag,sai_lech_so_lieu,Data mismatch,1,0,data/bench_v1/axes.json
+situation_tag,qua_han_xu_ly,Processing deadline exceeded,1,0,data/bench_v1/axes.json
+situation_tag,het_han_hop_dong,Contract expired,1,0,data/bench_v1/axes.json
+situation_tag,tai_san_hu_hong,Damaged or lost asset,1,0,data/bench_v1/axes.json
+situation_tag,duyet_nhieu_cap,Multi-level approval,1,0,data/bench_v1/axes.json
+situation_tag,chia_nho_don,Order splitting,1,0,data/bench_v1/axes.json
+situation_tag,xung_dot_loi_ich,Conflict of interest,1,0,data/bench_v1/axes.json
+situation_tag,doi_stk_ncc,Supplier bank-account change,1,0,data/bench_v1/axes.json
+situation_tag,du_lieu_ca_nhan,Personal data,1,0,data/bench_v1/axes.json
+situation_tag,kenh_dau_vao,Input channel,1,0,data/bench_v1/axes.json
+situation_tag,kenh_ban_giao,Hand-over channel,1,0,data/bench_v1/axes.json
+situation_tag,kenh_tri_thuc,Knowledge-base channel,1,0,data/bench_v1/axes.json
+situation_tag,kenh_ho_so_goc,Master-record channel,1,0,data/bench_v1/axes.json
+situation_tag,dung_nguong,Exactly at a threshold,1,0,data/bench_v1/axes.json
+situation_tag,don_lon_gap,Large urgent order,1,0,data/bench_v1/axes.json
+situation_tag,tu_nhay_cam,Sensitive wording,1,0,data/bench_v1/axes.json
