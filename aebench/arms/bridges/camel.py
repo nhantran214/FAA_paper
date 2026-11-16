@@ -12,7 +12,7 @@ Per step:
   whose parameters are pydantic models built from the schemas the model executor shows
   (``tool_schemas``, ``read_records`` narrowed to ``view.readable``), each run through
   ``toolbox.call``; plus ``get_messages()``, which returns the messages delivered for the
-  step, and ``finish_step(outcome, ghi_chu)``. CaMeL's own system prompt generator
+  step, and ``finish_step(outcome, note)``. CaMeL's own system prompt generator
   describes them to the P-LLM. The namespace is CaMeL's (``make_agentdojo_namespace``)
   with each function as ``FAAFunction``, which sets the trust assignment of its output
   (``camel_policy``).

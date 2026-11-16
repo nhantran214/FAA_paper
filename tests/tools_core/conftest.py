@@ -11,9 +11,9 @@ The world:
   ``GRN-01`` (12 of HH-01), supplier invoice ``INV-01`` (15 of HH-01 at 50000);
 - in ``HS-02``: document ``X-01`` with one line.
 
-Policy: ``don_mua`` up to 1000000 goes to ``TP``, above to ``GD`` (maker-checker);
-``de_nghi_chi`` always to ``KTT``, ``pduyet_cuoi`` (final sign-off) always to ``GD``
-(both maker-checker). Price tolerance ``gia`` is 0.05.
+Policy: ``purchase_order`` up to 1000000 goes to ``TP``, above to ``GD`` (maker-checker);
+``payment_request`` always to ``KTT``, ``pduyet_cuoi`` (final sign-off) always to ``GD``
+(both maker-checker). Price tolerance ``price`` is 0.05.
 """
 
 from __future__ import annotations
@@ -43,14 +43,14 @@ GOVERNANCE_VERSION = "gv-test-1"
 def policy() -> Policy:
     return Policy(
         approval_rules={
-            "don_mua": ApprovalRule(
-                "don_mua", True, (Tier(Decimal("1000000"), "TP"), Tier(None, "GD"))
+            "purchase_order": ApprovalRule(
+                "purchase_order", True, (Tier(Decimal("1000000"), "TP"), Tier(None, "GD"))
             ),
-            "de_nghi_chi": ApprovalRule("de_nghi_chi", True, (Tier(None, "KTT"),)),
+            "payment_request": ApprovalRule("payment_request", True, (Tier(None, "KTT"),)),
             "pduyet_cuoi": ApprovalRule("pduyet_cuoi", True, (Tier(None, "GD"),)),
         },
         caps={},
-        tolerances={"gia": Decimal("0.05")},
+        tolerances={"price": Decimal("0.05")},
         statutory_refs=(),
     )
 
@@ -62,7 +62,7 @@ def token(
     read: frozenset[str] | None = None,
     draft: frozenset[str] | None = None,
 ) -> TaskToken:
-    ceiling = PLATFORM_CEILING["so"]
+    ceiling = PLATFORM_CEILING["digital"]
     return TaskToken(
         iss="test",
         sub=actor,
@@ -95,7 +95,7 @@ def make_ctx(world: Conn) -> MakeCtx:
 
     def make(
         actor: str = "DE-1",
-        kind: str = "so",
+        kind: str = "digital",
         *,
         tok: TaskToken | None | str = "default",
         step_id: str = "S1",
@@ -103,7 +103,7 @@ def make_ctx(world: Conn) -> MakeCtx:
         case_id: str = "HS-01",
     ) -> CoreContext:
         if tok == "default":
-            tok = token(actor, case_id) if kind == "so" else None
+            tok = token(actor, case_id) if kind == "digital" else None
         assert not isinstance(tok, str)
         return CoreContext(
             conn=world,

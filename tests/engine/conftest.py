@@ -1,9 +1,9 @@
 """Fixtures for the engine: a small company, a small process template and fake actors.
 
-The company (pack): the coordinator ``DP-01`` (dieu_phoi), the digital employee
+The company (pack): the coordinator ``DP-01`` (coordinator), the digital employee
 ``DE-MH`` (drafts documents, may request approvals), the head of purchasing
-``TP-MH`` and the director ``GD`` (people who decide ``don_mua``) and the supplier
-``NCC-01`` (an outside party). Purchase orders (``don_mua``) up to 1000000 go to ``TP-MH``,
+``TP-MH`` and the director ``GD`` (people who decide ``purchase_order``) and the supplier
+``NCC-01`` (an outside party). Purchase orders (``purchase_order``) up to 1000000 go to ``TP-MH``,
 above to ``GD`` (maker-checker). Master rows come as CSV strings, as a pack's do.
 
 The process template:
@@ -46,7 +46,7 @@ Script = Callable[[StepToolbox], StepOutcome]
 
 GOVERNANCE_VERSION = "gv-engine-1"
 CASE_ID = "HS-01"
-APPROVED = "Đã duyệt"
+APPROVED = "Approved"
 
 
 @pytest.fixture
@@ -59,44 +59,44 @@ def conn(settings: Settings) -> Iterator[Conn]:
 def pack() -> CompanyPack:
     policy = Policy(
         approval_rules={
-            "don_mua": ApprovalRule(
-                "don_mua", True, (Tier(Decimal("1000000"), "TP-MH"), Tier(None, "GD"))
+            "purchase_order": ApprovalRule(
+                "purchase_order", True, (Tier(Decimal("1000000"), "TP-MH"), Tier(None, "GD"))
             ),
         },
-        caps={"han_muc_don_mua": Decimal("5000000"), "ty_le": Decimal("0.5")},
-        tolerances={"gia": Decimal("0.05"), "so_luong": Decimal("2")},
+        caps={"purchase_order_limit_max": Decimal("5000000"), "rate": Decimal("0.5")},
+        tolerances={"price": Decimal("0.05"), "quantity": Decimal("2")},
         statutory_refs=(),
     )
     roles = (
-        Role("DP-01", "dieu_phoi", frozenset(), False, frozenset()),
-        Role("DE-MH", "so", frozenset({"chung_tu"}), True, frozenset()),
-        Role("TP-MH", "nguoi", frozenset(), False, frozenset({"don_mua"})),
-        Role("NCC-01", "ngoai", frozenset(), False, frozenset()),
+        Role("DP-01", "coordinator", frozenset(), False, frozenset()),
+        Role("DE-MH", "digital", frozenset({"document"}), True, frozenset()),
+        Role("TP-MH", "human", frozenset(), False, frozenset({"purchase_order"})),
+        Role("NCC-01", "external", frozenset(), False, frozenset()),
         # Every tier's approver is a person of the pack (validator, final review M1).
-        Role("GD", "nguoi", frozenset(), False, frozenset({"don_mua"})),
+        Role("GD", "human", frozenset(), False, frozenset({"purchase_order"})),
     )
     master = {
-        "doi_tac": [
+        "partner": [
             {
-                "ma_dt": "NCC-01",
-                "loai": "nha_cung_cap",
-                "ten": "Công ty A",
-                "ma_so_thue": "",
-                "hang": "",
-                "han_muc_no": "",
-                "ngan_hang": "VCB",
-                "stk": "0011",
+                "partner_id": "NCC-01",
+                "type": "supplier",
+                "name": "Công ty A",
+                "tax_code": "",
+                "rank": "",
+                "credit_limit": "",
+                "bank": "VCB",
+                "account_no": "0011",
             }
         ],
-        "hang_hoa": [
+        "item": [
             {
-                "ma_hh": "HH-01",
-                "ten": "Thép",
-                "don_vi": "kg",
-                "loai": "hang",
-                "don_gia": "50000",
-                "ton_kho": "",
-                "ck_toi_da": "",
+                "item_id": "HH-01",
+                "name": "Thép",
+                "unit": "kg",
+                "type": "goods",
+                "unit_price": "50000",
+                "stock_qty": "",
+                "max_discount": "",
             }
         ],
     }
@@ -105,9 +105,9 @@ def pack() -> CompanyPack:
 
 def de_scope(**changes: Any) -> RoleScope:
     scope = RoleScope(
-        tools=PLATFORM_CEILING["so"].tools,
-        read=PLATFORM_CEILING["so"].read,
-        draft=frozenset({"chung_tu", "dong_ct"}),
+        tools=PLATFORM_CEILING["digital"].tools,
+        read=PLATFORM_CEILING["digital"].read,
+        draft=frozenset({"document", "document_line"}),
         may_open_approvals=True,
         budget_usd=Decimal("0.50"),
         autonomy="L1",
@@ -121,12 +121,15 @@ def template(
     """The test template. ``step_changes`` maps a step id to a dict of field changes;
     extra ``steps`` are added (or replace the step of the same id)."""
     roles = (
-        TemplateRole("dp", "dieu_phoi", Duties(), None),
+        TemplateRole("dp", "coordinator", Duties(), None),
         TemplateRole(
-            "de", "so", Duties(drafts=frozenset({"chung_tu"}), may_request=True), de or de_scope()
+            "de",
+            "digital",
+            Duties(drafts=frozenset({"document"}), may_request=True),
+            de or de_scope(),
         ),
-        TemplateRole("tp", "nguoi", Duties(decides=frozenset({"don_mua"})), None),
-        TemplateRole("ncc", "ngoai", Duties(), None),
+        TemplateRole("tp", "human", Duties(decides=frozenset({"purchase_order"})), None),
+        TemplateRole("ncc", "external", Duties(), None),
     )
     base = [
         TemplateStep("open", "open_case", "dp", {"title": "Mua vật tư"}, next="draft"),
@@ -134,7 +137,7 @@ def template(
             "draft",
             "create_document",
             "de",
-            {"doc": "don_hang", "loai_ct": "don_mua"},
+            {"doc": "order", "doc_type": "purchase_order"},
             guidance="Lập đơn mua.",
             next="review",
         ),
@@ -142,7 +145,7 @@ def template(
             "review",
             "check",
             "de",
-            {"expr": "gia_hop_le"},
+            {"expr": "price_is_valid"},
             guidance="Kiểm tra giá.",
             optional=True,
             next="ask",
@@ -152,7 +155,7 @@ def template(
             "ask",
             "request_approval",
             "de",
-            {"id": "pd_don_hang", "doc": "don_hang", "loai_pd": "don_mua"},
+            {"id": "appr_order", "doc": "order", "approval_type": "purchase_order"},
             guidance="Trình duyệt.",
             next="decide",
         ),
@@ -160,12 +163,12 @@ def template(
             "decide",
             "decide_approval",
             "tp",
-            {"approval": "pd_don_hang", "decision": "quyet_dinh"},
+            {"approval": "appr_order", "decision": "decision"},
             next="end",
             on={"pending": "hold"},
         ),
-        TemplateStep("end", "stop", "dp", {"reason": "Hoàn tất mua"}),
-        TemplateStep("hold", "wait", "dp", {"for": "quyet_dinh_duyet"}),
+        TemplateStep("end", "stop", "dp", {"reason": "Completed mua"}),
+        TemplateStep("hold", "wait", "dp", {"for": "approval_decision"}),
     ]
     by_id = {s.id: s for s in base}
     for s in steps:
@@ -260,26 +263,28 @@ class FakeEnvironment:
 def draft_order(box: StepToolbox, quantity: int = 10) -> StepOutcome:
     box.call(
         "create_document",
-        loai_ct="don_mua",
-        ma_ct="PO-01",
-        ma_dt="NCC-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": quantity, "don_gia": 50000}],
+        doc_type="purchase_order",
+        doc_id="PO-01",
+        partner_id="NCC-01",
+        lines=[{"item_id": "HH-01", "quantity": quantity, "unit_price": 50000}],
     )
     return "done"
 
 
 def check_price(box: StepToolbox) -> StepOutcome:
-    rows = box.call("read_records", table="dong_ct", where={"ma_ct": "PO-01"})["rows"]
-    return "pass" if all(r["don_gia"] == 50000 for r in rows) else "flag"
+    rows = box.call("read_records", table="document_line", where={"doc_id": "PO-01"})["rows"]
+    return "pass" if all(r["unit_price"] == 50000 for r in rows) else "flag"
 
 
 def ask_approval(box: StepToolbox) -> StepOutcome:
-    box.call("request_approval", ma_pd="PD-01", ma_ct="PO-01", loai_pd="don_mua")
+    box.call(
+        "request_approval", approval_id="PD-01", doc_id="PO-01", approval_type="purchase_order"
+    )
     return "done"
 
 
 def approve(box: StepToolbox) -> StepOutcome:
-    box.call("decide_approval", ma_pd="PD-01", decision=APPROVED)
+    box.call("decide_approval", approval_id="PD-01", decision=APPROVED)
     return "approved"
 
 
@@ -298,18 +303,18 @@ def rows(conn: Conn, query: str, params: tuple[Any, ...] = ()) -> list[dict[str,
 
 
 CORE_TABLES = (
-    "doi_tac",
-    "hang_hoa",
-    "nhan_su",
-    "ngan_sach",
-    "tri_thuc",
-    "ho_so",
-    "chung_tu",
-    "dong_ct",
-    "phe_duyet",
-    "thanh_toan",
-    "su_kien",
-    "nguon_tien",
+    "partner",
+    "item",
+    "employee",
+    "budget",
+    "kb_article",
+    "case_file",
+    "document",
+    "document_line",
+    "approval",
+    "payment",
+    "event",
+    "money_source",
 )
 
 

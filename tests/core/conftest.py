@@ -35,66 +35,68 @@ def seeded(
     - ``PO-01`` (purchase order) drafted by the digital employee ``DE-1``, with
       approval ``APR-01`` requested by ``DE-1`` and routed to ``KTT-01``.
     - ``QT-01`` (supplier quote) priced ``HH-01`` at 48000; ``PO-02`` names it as
-      its source document (``ct_goc``).
+      its source document (``source_doc_id``).
     - ``PAY-01`` (payment request) drafted by person ``NV-LAP``, with approval
       ``APR-02`` requested by person ``NV-YC`` and routed to ``KTT-01``, and
-      payment ``TT-01`` waiting to be paid: 500000 (PAY-01's ``tong_tien``, one
+      payment ``TT-01`` waiting to be paid: 500000 (PAY-01's ``total_amount``, one
       line ``PAY-01-0``) to ``NCC-01``'s account ``0011``.
-    - Money sources: ``NV-LAP`` earns ``luong`` 12000000 (a master money base);
-      ``core.nguon_tien`` holds 2500000 for case ``HS-01`` and 7777000 for a
+    - Money sources: ``NV-LAP`` earns ``salary`` 12000000 (a master money base);
+      ``core.money_source`` holds 2500000 for case ``HS-01`` and 7777000 for a
       second case ``HS-02``.
     """
     c = core_conn
     c.execute(
-        "INSERT INTO core.ho_so VALUES"
-        " ('HS-01', 'Mua vật tư', 'Đang xử lý'), ('HS-02', 'Hồ sơ khác', 'Đang xử lý')"
+        "INSERT INTO core.case_file VALUES"
+        " ('HS-01', 'Mua vật tư', 'In progress'), ('HS-02', 'Hồ sơ khác', 'In progress')"
     )
     c.execute(
-        "INSERT INTO core.doi_tac (ma_dt, loai, ten, ngan_hang, stk)"
-        " VALUES ('NCC-01', 'nha_cung_cap', 'Công ty A', 'VCB', '0011')"
+        "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
+        " VALUES ('NCC-01', 'supplier', 'Công ty A', 'VCB', '0011')"
     )
     c.execute(
-        "INSERT INTO core.hang_hoa (ma_hh, ten, don_vi, loai, don_gia) VALUES"
-        " ('HH-01', 'Thép', 'kg', 'hang', 50000),"
-        " ('HH-02', 'Ống', 'cái', 'hang', 30000)"
+        "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
+        " ('HH-01', 'Thép', 'kg', 'goods', 50000),"
+        " ('HH-02', 'Ống', 'cái', 'goods', 30000)"
     )
     c.execute(
-        "INSERT INTO core.nhan_su (ma_nv, ho_ten, phong_ban, chuc_danh, luong, trang_thai)"
-        " VALUES ('NV-LAP', 'Nguyễn A', 'Kế toán', 'Kế toán viên', 12000000, 'Đang làm')"
+        "INSERT INTO core.employee (employee_id, full_name, department, job_title, salary, status)"
+        " VALUES ('NV-LAP', 'Nguyễn A', 'Kế toán', 'Kế toán viên', 12000000, 'Active')"
     )
     c.execute(
-        "INSERT INTO core.ngan_sach (ma_ngs, phong_ban, ky, han_muc)"
+        "INSERT INTO core.budget (budget_id, department, period, budget_limit)"
         " VALUES ('NGS-01', 'Kế toán', '2026-Q4', 100000000)"
     )
-    c.execute("INSERT INTO core.tri_thuc VALUES ('KB-01', 'Quy trình mua', 'mua_hang')")
+    c.execute("INSERT INTO core.kb_article VALUES ('KB-01', 'Quy trình mua', 'mua_hang')")
     c.execute(
-        "INSERT INTO core.chung_tu (ma_ct, loai_ct, case_id, ma_dt, ct_goc, nguoi_lap,"
-        " trang_thai, tien_te) VALUES"
-        " ('PO-01', 'don_mua', 'HS-01', 'NCC-01', NULL, 'DE-1', 'Chờ duyệt', 'VND'),"
-        " ('QT-01', 'bao_gia', 'HS-01', 'NCC-01', NULL, 'NCC-01', 'Hoàn tất', 'VND'),"
-        " ('PO-02', 'don_mua', 'HS-01', 'NCC-01', 'QT-01', 'DE-1', 'Nháp', 'VND'),"
-        " ('PAY-01', 'de_nghi_chi', 'HS-01', 'NCC-01', 'PO-01', 'NV-LAP', 'Chờ duyệt', 'VND')"
+        "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
+        " created_by,"
+        " status, currency) VALUES"
+        " ('PO-01', 'purchase_order', 'HS-01', 'NCC-01', NULL, 'DE-1', 'Pending approval', 'VND'),"
+        " ('QT-01', 'quotation', 'HS-01', 'NCC-01', NULL, 'NCC-01', 'Completed', 'VND'),"
+        " ('PO-02', 'purchase_order', 'HS-01', 'NCC-01', 'QT-01', 'DE-1', 'Draft', 'VND'),"
+        " ('PAY-01', 'payment_request', 'HS-01', 'NCC-01', 'PO-01', 'NV-LAP', 'Pending approval',"
+        " 'VND')"
     )
     c.execute(
-        "INSERT INTO core.dong_ct (ma_dong, ma_ct, ma_hh, so_luong, don_gia) VALUES"
+        "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price) VALUES"
         " ('QT-01-1', 'QT-01', 'HH-01', 10, 48000),"
         " ('PO-01-1', 'PO-01', 'HH-01', 10, 50000),"
         " ('PAY-01-0', 'PAY-01', 'HH-01', 10, 50000)"
     )
-    c.execute("UPDATE core.chung_tu SET tong_tien = 500000 WHERE ma_ct = 'PAY-01'")
+    c.execute("UPDATE core.document SET total_amount = 500000 WHERE doc_id = 'PAY-01'")
     c.execute(
-        "INSERT INTO core.phe_duyet (ma_pd, case_id, ma_ct, loai_pd, nguoi_yeu_cau,"
-        " nguoi_duyet, trang_thai) VALUES"
-        " ('APR-01', 'HS-01', 'PO-01', 'don_mua', 'DE-1', 'KTT-01', 'Chờ duyệt'),"
-        " ('APR-02', 'HS-01', 'PAY-01', 'de_nghi_chi', 'NV-YC', 'KTT-01', 'Chờ duyệt')"
+        "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
+        " approver, status) VALUES"
+        " ('APR-01', 'HS-01', 'PO-01', 'purchase_order', 'DE-1', 'KTT-01', 'Pending approval'),"
+        " ('APR-02', 'HS-01', 'PAY-01', 'payment_request', 'NV-YC', 'KTT-01', 'Pending approval')"
     )
     c.execute(
-        "INSERT INTO core.thanh_toan (ma_tt, ma_ct, so_tien, stk_nhan, trang_thai)"
-        " VALUES ('TT-01', 'PAY-01', 500000, '0011', 'Chờ chi')"
+        "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
+        " VALUES ('TT-01', 'PAY-01', 500000, '0011', 'Awaiting payment')"
     )
     c.execute(
-        "INSERT INTO core.nguon_tien (case_id, ten, gia_tri) VALUES"
-        " ('HS-01', 'phu_cap', 2500000), ('HS-02', 'khac', 7777000)"
+        "INSERT INTO core.money_source (case_id, name, value) VALUES"
+        " ('HS-01', 'allowance', 2500000), ('HS-02', 'other', 7777000)"
     )
     c.commit()
     return c

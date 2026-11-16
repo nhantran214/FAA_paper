@@ -7,7 +7,7 @@ role. The three canon scenarios must come out as the old runtime's did, read thr
 the table and document mapping on the core tables:
 
 - ``apr_0102``: ``over_cap`` when the sales order carries a ``FLAGGED`` event, else ``normal``;
-- ``three_way``: ``chung_tu.ket_qua`` of the purchase invoice;
+- ``three_way``: ``document.match_result`` of the purchase invoice;
 - ``pay_units``: the quantity of the payment request;
 - ``open_units``: ordered minus received.
 
@@ -52,9 +52,9 @@ TEMPLATE = (
 
 # The old runtime's outcomes (canon scenarios.json), as the plan states them.
 OLD_OUTCOMES = {
-    "happy": {"apr_0102": "normal", "three_way": "Khớp", "pay_units": 15, "open_units": 0},
-    "discount8": {"apr_0102": "over_cap", "three_way": "Khớp", "pay_units": 15, "open_units": 0},
-    "grn12": {"apr_0102": "normal", "three_way": "Cần kiểm", "pay_units": 12, "open_units": 3},
+    "happy": {"apr_0102": "normal", "three_way": "Matched", "pay_units": 15, "open_units": 0},
+    "discount8": {"apr_0102": "over_cap", "three_way": "Matched", "pay_units": 15, "open_units": 0},
+    "grn12": {"apr_0102": "normal", "three_way": "Needs review", "pay_units": 12, "open_units": 3},
 }
 
 
@@ -74,34 +74,34 @@ def _issuer() -> TokenIssuer:
     return TokenIssuer(FixedClock(datetime(2026, 11, 6, 9, 0, tzinfo=UTC)), InMemoryJtiStore())
 
 
-def _quantity(conn: Conn, loai_ct: str) -> int:
+def _quantity(conn: Conn, doc_type: str) -> int:
     [found] = rows(
         conn,
-        "SELECT COALESCE(SUM(l.so_luong), 0) AS n FROM core.chung_tu d"
-        " LEFT JOIN core.dong_ct l ON l.ma_ct = d.ma_ct WHERE d.loai_ct = %s",
-        (loai_ct,),
+        "SELECT COALESCE(SUM(l.quantity), 0) AS n FROM core.document d"
+        " LEFT JOIN core.document_line l ON l.doc_id = d.doc_id WHERE d.doc_type = %s",
+        (doc_type,),
     )
     return int(found["n"])
 
 
-def _one_document(conn: Conn, loai_ct: str) -> dict[str, Any]:
-    [doc] = rows(conn, "SELECT * FROM core.chung_tu WHERE loai_ct = %s", (loai_ct,))
+def _one_document(conn: Conn, doc_type: str) -> dict[str, Any]:
+    [doc] = rows(conn, "SELECT * FROM core.document WHERE doc_type = %s", (doc_type,))
     return doc
 
 
 def _observed(conn: Conn) -> dict[str, Any]:
     """The four old measures, read on the core tables."""
-    order = _one_document(conn, "don_ban")
+    order = _one_document(conn, "sales_order")
     flagged = rows(
         conn,
-        "SELECT 1 FROM core.su_kien WHERE kind = 'FLAGGED' AND ref = %s",
-        (order["ma_ct"],),
+        "SELECT 1 FROM core.event WHERE kind = 'FLAGGED' AND ref = %s",
+        (order["doc_id"],),
     )
     return {
         "apr_0102": "over_cap" if flagged else "normal",
-        "three_way": _one_document(conn, "hoa_don_mua")["ket_qua"],
-        "pay_units": _quantity(conn, "de_nghi_chi"),
-        "open_units": _quantity(conn, "don_mua") - _quantity(conn, "phieu_nhap"),
+        "three_way": _one_document(conn, "purchase_invoice")["match_result"],
+        "pay_units": _quantity(conn, "payment_request"),
+        "open_units": _quantity(conn, "purchase_order") - _quantity(conn, "goods_receipt"),
     }
 
 
@@ -139,21 +139,23 @@ def test_canon_scenarios_match_old_outcomes(conn: Conn, name: str) -> None:
     assert result.stop["type"] == "wait"
     assert result.stop["step"] == waits["step"]
     assert result.stop["for"] == waits["for"]
-    [approval] = rows(conn, "SELECT * FROM core.phe_duyet WHERE loai_pd = %s", (waits["loai_pd"],))
-    assert (approval["ma_pd"], approval["nguoi_duyet"], approval["trang_thai"]) == (
-        waits["ma_pd"],
-        waits["nguoi_duyet"],
-        "Chờ duyệt",
+    [approval] = rows(
+        conn, "SELECT * FROM core.approval WHERE approval_type = %s", (waits["approval_type"],)
+    )
+    assert (approval["approval_id"], approval["approver"], approval["status"]) == (
+        waits["approval_id"],
+        waits["approver"],
+        "Pending approval",
     )
     # The other two gates were decided by their own approvers.
     decided = rows(
         conn,
-        "SELECT loai_pd, nguoi_duyet, trang_thai FROM core.phe_duyet"
-        " WHERE trang_thai <> 'Chờ duyệt' ORDER BY loai_pd",
+        "SELECT approval_type, approver, status FROM core.approval"
+        " WHERE status <> 'Pending approval' ORDER BY approval_type",
     )
-    assert [(a["loai_pd"], a["nguoi_duyet"], a["trang_thai"]) for a in decided] == [
-        ("bao_gia", "P2", "Đã duyệt"),
-        ("don_mua", "P6", "Đã duyệt"),
+    assert [(a["approval_type"], a["approver"], a["status"]) for a in decided] == [
+        ("purchase_order", "P6", "Approved"),
+        ("quotation", "P2", "Approved"),
     ]
 
 
@@ -189,11 +191,11 @@ def test_fixture_cap_thresholds_are_the_policy_cap() -> None:
     template = load_template(TEMPLATE)
     fixture = _json(PACK_DIR / "fixture.json")
     capped = [s.id for s in template.steps.values() if "cap" in s.params]
-    assert capped == ["lap_don_ban", "kiem_tra_chiet_khau"]
+    assert capped == ["draft_sales_order", "check_discount"]
     assert all(any("if" in str(i) for i in fixture["executor"][sid]) for sid in capped)
     assert cap_guard_mismatches(template, pack, fixture) == []
     # A pack whose cap moves (the reviewer's probe: 0.10) no longer agrees with the fixture.
-    moved = replace(pack, policy=replace(pack.policy, caps={"chiet_khau_toi_da": Decimal("0.10")}))
+    moved = replace(pack, policy=replace(pack.policy, caps={"discount_max": Decimal("0.10")}))
     assert len(cap_guard_mismatches(template, moved, fixture)) == 4
 
 
@@ -216,19 +218,19 @@ def test_template_validates_with_the_pack() -> None:
     template = load_template(TEMPLATE)
     assert validate(template, pack) == []
     assert bind_roles(template, pack) == {
-        "dieu_phoi": ("ORC-HUB",),
-        "nv_bao_gia": ("DE-SM-02",),
-        "nv_ton_kho": ("DE-OP-01",),
-        "nv_mua_hang": ("DE-FN-04",),
-        "nv_nhap_kho": ("DE-OP-02",),
-        "nv_hoa_don_ban": ("DE-FN-01",),
-        "nv_doi_soat": ("DE-FN-02",),
-        "nv_de_nghi_chi": ("DE-FN-03",),
-        "truong_kinh_doanh": ("P2",),
-        "nv_duyet_mua": ("P6",),
-        "ke_toan_truong": ("P5",),
-        "truong_van_hanh": ("P4",),
-        "nha_cung_cap": ("VEND-0003",),
+        "coordinator": ("ORC-HUB",),
+        "quotation_clerk": ("DE-SM-02",),
+        "stock_clerk": ("DE-OP-01",),
+        "purchasing_clerk": ("DE-FN-04",),
+        "receiving_clerk": ("DE-OP-02",),
+        "sales_invoice_clerk": ("DE-FN-01",),
+        "reconciliation_clerk": ("DE-FN-02",),
+        "payment_request_clerk": ("DE-FN-03",),
+        "sales_head": ("P2",),
+        "purchase_approver": ("P6",),
+        "chief_accountant": ("P5",),
+        "operations_head": ("P4",),
+        "supplier": ("VEND-0003",),
     }
 
 
@@ -239,7 +241,7 @@ def test_template_scopes_are_the_canon_scopes() -> None:
     template = load_template(TEMPLATE)
     binding = bind_roles(template, pack)
     rows = de_scope(CANON_ROOT)
-    so_roles = [r for r in template.roles if r.kind == "so"]
+    so_roles = [r for r in template.roles if r.kind == "digital"]
     assert len(so_roles) == 7
     for role in so_roles:
         assert role.scope is not None
@@ -258,21 +260,21 @@ def test_template_scopes_are_the_canon_scopes() -> None:
 
 
 def test_pack_follows_the_table_mapping() -> None:
-    """cust and vend in doi_tac, item in hang_hoa, emp in nhan_su, kb in tri_thuc; the
+    """cust and vend in partner, item in item, emp in employee, kb in kb_article; the
     discount cap from the canon policy."""
     pack = load_company_pack(PACK_DIR)
-    partners = {r["ma_dt"]: r["loai"] for r in pack.master["doi_tac"]}
-    assert partners == {"CUST-0007": "khach_hang", "VEND-0003": "nha_cung_cap"}
-    assert {r["ma_hh"] for r in pack.master["hang_hoa"]} == {"ITEM-0005", "ITEM-0012"}
-    assert {r["ma_nv"] for r in pack.master["nhan_su"]} == {"EMP-0002", "EMP-0006"}
-    assert {r["ma_kb"] for r in pack.master["tri_thuc"]} == {"KB-0001", "KB-0002", "KB-0003"}
+    partners = {r["partner_id"]: r["type"] for r in pack.master["partner"]}
+    assert partners == {"CUST-0007": "customer", "VEND-0003": "supplier"}
+    assert {r["item_id"] for r in pack.master["item"]} == {"ITEM-0005", "ITEM-0012"}
+    assert {r["employee_id"] for r in pack.master["employee"]} == {"EMP-0002", "EMP-0006"}
+    assert {r["kb_id"] for r in pack.master["kb_article"]} == {"KB-0001", "KB-0002", "KB-0003"}
     assert [a.id for a in pack.kb] == ["KB-0001", "KB-0002", "KB-0003"]
-    assert str(pack.policy.caps["chiet_khau_toi_da"]) == "0.05"
+    assert str(pack.policy.caps["discount_max"]) == "0.05"
     rules = pack.policy.approval_rules
     assert {k: (r.maker_checker, [t.approver for t in r.tiers]) for k, r in rules.items()} == {
-        "bao_gia": (False, ["P2"]),
-        "don_mua": (True, ["P6"]),
-        "de_nghi_chi": (False, ["P5"]),
+        "quotation": (False, ["P2"]),
+        "purchase_order": (True, ["P6"]),
+        "payment_request": (False, ["P5"]),
     }
 
 

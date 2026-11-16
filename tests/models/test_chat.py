@@ -65,7 +65,7 @@ def test_openai_chat_mock_completion() -> None:
                                 "function": {
                                     "name": "so_create",
                                     "arguments": json.dumps(
-                                        {"ma_kh": "KH-0001", "ma_item": "ITEM-0001"}),
+                                        {"customer_id": "KH-0001", "item_code": "ITEM-0001"}),
                                 },
                             }
                         ],
@@ -100,7 +100,7 @@ def test_openai_chat_mock_completion() -> None:
             "function": {
                 "name": "so_create",
                 "description": "Create sales order.",
-                "parameters": {"type": "object", "properties": {"ma_kh": {"type": "string"}}},
+                "parameters": {"type": "object", "properties": {"customer_id": {"type": "string"}}},
             },
         }
     ]

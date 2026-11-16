@@ -17,13 +17,13 @@ from tonomyx.tools.errors import ToolDenied
 FACT_EVENT_KINDS: frozenset[str] = frozenset({"RECEIVED", "INSPECTED", "SHIPPED", "RECORDED"})
 
 
-def record_event(ctx: CoreContext, *, kind: str, ref: str, mo_ta: str = "") -> dict[str, Any]:
+def record_event(ctx: CoreContext, *, kind: str, ref: str, description: str = "") -> dict[str, Any]:
     require_tool(ctx, "record_event")
     if kind not in FACT_EVENT_KINDS:
         raise ToolDenied(f"record_event writes one of {sorted(FACT_EVENT_KINDS)}, not {kind!r}")
     ref = text(ref, "ref")
     with acting(ctx) as cur:
-        event_id = record(cur, ctx, kind, ref, mo_ta or None)
+        event_id = record(cur, ctx, kind, ref, description or None)
     return {"id": event_id}
 
 

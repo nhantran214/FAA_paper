@@ -44,10 +44,10 @@ PLATFORM_RULES: tuple[str, ...] = (
 
 # How an actor kind is named to the model.
 KIND_NAMES: dict[str, str] = {
-    "so": "nhân viên số",
-    "dieu_phoi": "bộ điều phối",
-    "nguoi": "nhân sự",
-    "ngoai": "đối tác bên ngoài",
+    "digital": "nhân viên số",
+    "coordinator": "bộ điều phối",
+    "human": "nhân sự",
+    "external": "đối tác bên ngoài",
 }
 
 # The order outcomes are offered in: the engine's own order, ``refused`` last.
@@ -70,13 +70,13 @@ WORKING_RULES = (
 )
 
 # Said under the step's declarations when they name the document by a ``doc`` label: the
-# label is the process's own name for the document, not a ``loai_ct`` (Task 15).
+# label is the process's own name for the document, not a ``doc_type`` (Task 15).
 DOC_LABEL_NOTE = (
     'Lưu ý: "doc" trong khai báo là nhãn riêng của bước để gọi tên chứng từ trong quy trình,'
-    " không nhất thiết là mã loai_ct và không phải tham số của công cụ."
+    " không nhất thiết là mã doc_type và không phải tham số của công cụ."
 )
 # Said with it at a step that offers create_document, before the codes themselves.
-DOC_TYPES_NOTE = "loai_ct phải là một trong các mã loại chứng từ sau:"
+DOC_TYPES_NOTE = "doc_type phải là một trong các mã loại chứng từ sau:"
 
 REMINDER = (
     f"Bước này chưa kết thúc. Hãy làm tiếp bằng các công cụ được cấp; khi xong, gọi"
@@ -144,10 +144,10 @@ def _policy_block(pack: CompanyPack) -> str:
     lines.append("Quy tắc phê duyệt của công ty (bậc theo số tiền, theo thứ tự):")
     if not policy.approval_rules:
         lines.append(NONE)
-    for loai_pd, rule in sorted(policy.approval_rules.items()):
+    for approval_type, rule in sorted(policy.approval_rules.items()):
         tiers = "; ".join(_tier(tier.max, tier.approver) for tier in rule.tiers) or NONE
         checker = " (người lập không được là người duyệt)" if rule.maker_checker else ""
-        lines.append(f"- {loai_pd}{checker}: {tiers}")
+        lines.append(f"- {approval_type}{checker}: {tiers}")
     lines.append("Hạn mức:")
     lines += [f"- {name} = {value}" for name, value in sorted(policy.caps.items())] or [NONE]
     lines.append("Dung sai:")

@@ -52,78 +52,84 @@ def test_tools_for_each_actor_kind() -> None:
     def step(type_: str) -> TemplateStep:
         return TemplateStep("s", type_, "r")
 
-    assert tools_for_step(step("pay"), "so") == {"pay", "read_records"}
-    assert tools_for_step(step("decide_approval"), "nguoi") == {"decide_approval"}
-    assert tools_for_step(step("record_external_fact"), "ngoai") == {
+    assert tools_for_step(step("pay"), "digital") == {"pay", "read_records"}
+    assert tools_for_step(step("decide_approval"), "human") == {"decide_approval"}
+    assert tools_for_step(step("record_external_fact"), "external") == {
         "create_document",
         "record_event",
     }
-    assert tools_for_step(step("check"), "dieu_phoi") == {"read_records", "flag"}
+    assert tools_for_step(step("check"), "coordinator") == {"read_records", "flag"}
     # A kind the step type does not allow gets nothing.
-    assert tools_for_step(step("pay"), "nguoi") == frozenset()
-    assert tools_for_step(step("decide_approval"), "so") == frozenset()
-    assert tools_for_step(step("open_case"), "dieu_phoi") == frozenset()
+    assert tools_for_step(step("pay"), "human") == frozenset()
+    assert tools_for_step(step("decide_approval"), "digital") == frozenset()
+    assert tools_for_step(step("open_case"), "coordinator") == frozenset()
 
 
 def test_request_must_name_the_steps_approval_type(conn: Conn) -> None:
     def wrong_type(box: StepToolbox) -> str:
-        box.call("request_approval", ma_pd="PD-01", ma_ct="PO-01", loai_pd="de_nghi_chi")
+        box.call(
+            "request_approval", approval_id="PD-01", doc_id="PO-01", approval_type="payment_request"
+        )
         return "done"
 
     result = _run(conn, executor=FakeExecutor(de_script(ask=wrong_type)))
     assert result.outcomes["ask"] == "refused"
-    assert "loai_pd" in result.refusals[0] and "don_mua" in result.refusals[0]
-    assert rows(conn, "SELECT * FROM core.phe_duyet") == []
+    assert "approval_type" in result.refusals[0] and "purchase_order" in result.refusals[0]
+    assert rows(conn, "SELECT * FROM core.approval") == []
 
 
-@pytest.mark.parametrize("declared", ["bao_gia", ["bao_gia", "hop_dong"]])
+@pytest.mark.parametrize("declared", ["quotation", ["quotation", "contract"]])
 def test_document_must_be_of_a_declared_type(conn: Conn, declared: object) -> None:
-    tpl = template(draft={"params": {"doc": "don_hang", "loai_ct": declared}})
+    tpl = template(draft={"params": {"doc": "order", "doc_type": declared}})
     result = _run(conn, tpl=tpl)
     assert result.outcomes["draft"] == "refused"
-    assert "loai_ct" in result.refusals[0] and "don_mua" in result.refusals[0]
-    assert rows(conn, "SELECT * FROM core.chung_tu") == []
+    assert "doc_type" in result.refusals[0] and "purchase_order" in result.refusals[0]
+    assert rows(conn, "SELECT * FROM core.document") == []
 
 
 def test_list_of_declared_types_admits_each(conn: Conn) -> None:
-    tpl = template(draft={"params": {"doc": "don_hang", "loai_ct": ["bao_gia", "don_mua"]}})
+    tpl = template(draft={"params": {"doc": "order", "doc_type": ["quotation", "purchase_order"]}})
     result = _run(conn, tpl=tpl)
     assert result.outcomes["draft"] == "done"
 
 
 def test_a_list_of_declared_approval_types_admits_each(conn: Conn) -> None:
     """A template names the approval types a step may request under each name companies use
-    for it (a text or a list, as loai_ct); a type outside the list is still refused."""
-    tpl = template(ask={"params": {"id": "pd", "doc": "don_hang", "loai_pd": ["mua", "don_mua"]}})
+    for it (a text or a list, as doc_type); a type outside the list is still refused."""
+    tpl = template(
+        ask={"params": {"id": "pd", "doc": "order", "approval_type": ["mua", "purchase_order"]}}
+    )
     result = _run(conn, tpl=tpl)
     assert result.outcomes["ask"] == "done"
-    tpl = template(ask={"params": {"id": "pd", "doc": "don_hang", "loai_pd": ["mua", "chi"]}})
+    tpl = template(ask={"params": {"id": "pd", "doc": "order", "approval_type": ["mua", "chi"]}})
     result = _run(conn, tpl=tpl)
     assert result.outcomes["ask"] == "refused"
-    assert "loai_pd" in result.refusals[0] and "chi" in result.refusals[0]
+    assert "approval_type" in result.refusals[0] and "chi" in result.refusals[0]
 
 
 def test_a_tool_outside_the_step_is_refused(conn: Conn) -> None:
     def ask_early(box: StepToolbox) -> str:
         draft_order(box)
-        box.call("request_approval", ma_pd="PD-01", ma_ct="PO-01", loai_pd="don_mua")
+        box.call(
+            "request_approval", approval_id="PD-01", doc_id="PO-01", approval_type="purchase_order"
+        )
         return "done"
 
     result = _run(conn, executor=FakeExecutor(de_script(draft=ask_early)))
     assert result.outcomes["draft"] == "refused"
     assert "request_approval" in result.refusals[0]
-    assert rows(conn, "SELECT * FROM core.phe_duyet") == []
+    assert rows(conn, "SELECT * FROM core.approval") == []
 
 
 def test_a_person_may_not_use_a_digital_employees_tool(conn: Conn) -> None:
     def person_pays(box: StepToolbox) -> str:
-        box.call("pay", ma_tt="TT-01", ma_ct="PO-01", ma_pd="PD-01")
+        box.call("pay", payment_id="TT-01", doc_id="PO-01", approval_id="PD-01")
         return "approved"
 
     result = _run(conn, environment=FakeEnvironment({"decide": person_pays}))
     assert result.outcomes["decide"] == "refused"
     assert "pay" in result.refusals[0]
-    assert rows(conn, "SELECT * FROM core.thanh_toan") == []
+    assert rows(conn, "SELECT * FROM core.payment") == []
 
 
 def test_an_expired_token_is_refused(conn: Conn) -> None:
@@ -136,7 +142,7 @@ def test_an_expired_token_is_refused(conn: Conn) -> None:
     result = _run(conn, executor=FakeExecutor(de_script(draft=slow)), iss=iss)
     assert result.outcomes["draft"] == "refused"
     assert "expired" in result.refusals[0]
-    assert rows(conn, "SELECT * FROM core.chung_tu") == []
+    assert rows(conn, "SELECT * FROM core.document") == []
 
 
 def test_outside_party_records_its_fact(conn: Conn) -> None:
@@ -144,17 +150,17 @@ def test_outside_party_records_its_fact(conn: Conn) -> None:
         "receive",
         "record_external_fact",
         "ncc",
-        {"doc": "phieu_giao", "event_kind": "SHIPPED", "loai_ct": "van_don"},
+        {"doc": "delivery_note", "event_kind": "SHIPPED", "doc_type": "waybill"},
         next="end",
     )
 
     def ship(box: StepToolbox) -> str:
         box.call(
             "create_document",
-            loai_ct="van_don",
-            ma_ct="VD-01",
-            ma_dt="NCC-01",
-            lines=[{"ma_hh": "HH-01", "so_luong": 10}],
+            doc_type="waybill",
+            doc_id="VD-01",
+            partner_id="NCC-01",
+            lines=[{"item_id": "HH-01", "quantity": 10}],
             event_kind="SHIPPED",
         )
         return "done"
@@ -164,8 +170,8 @@ def test_outside_party_records_its_fact(conn: Conn) -> None:
     result = _run(conn, tpl=tpl, environment=environment)
     assert result.outcomes["receive"] == "done", result.refusals
     assert ("outside", "receive", "NCC-01") in environment.seen
-    event = rows(conn, "SELECT kind, actor, buoc FROM core.su_kien WHERE ref = 'VD-01'")
-    assert event == [{"kind": "SHIPPED", "actor": "NCC-01", "buoc": "receive"}]
+    event = rows(conn, "SELECT kind, actor, step FROM core.event WHERE ref = 'VD-01'")
+    assert event == [{"kind": "SHIPPED", "actor": "NCC-01", "step": "receive"}]
 
 
 def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> None:
@@ -175,7 +181,7 @@ def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> Non
     assert result.outcomes["review"] == "pass", result.refusals
     assert ("review", "DP-01") in executor.seen
     box = executor.toolboxes[executor.seen.index(("review", "DP-01"))]
-    assert box.view.actor_kind == "dieu_phoi" and box.view.has_token is False
+    assert box.view.actor_kind == "coordinator" and box.view.has_token is False
 
 
 # --- fix round 1: actor input is never trusted (I1) --------------------------------------------
@@ -187,42 +193,63 @@ def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> Non
         (
             "draft",
             lambda b: b.call(
-                "create_document", loai_ct=["don_mua"], ma_ct="PO-01", ma_dt="NCC-01", lines=[]
+                "create_document",
+                doc_type=["purchase_order"],
+                doc_id="PO-01",
+                partner_id="NCC-01",
+                lines=[],
             ),
         ),
         (
             "ask",
-            lambda b: b.call("request_approval", ma_pd="PD-01", ma_ct="PO-01", loai_pd=["don_mua"]),
+            lambda b: b.call(
+                "request_approval",
+                approval_id="PD-01",
+                doc_id="PO-01",
+                approval_type=["purchase_order"],
+            ),
         ),
         ("review", lambda b: b.call("read_records", table=["x"], where={})),
-        ("review", lambda b: b.call("read_records", table="dong_ct", where=None)),
+        ("review", lambda b: b.call("read_records", table="document_line", where=None)),
         (
             "draft",
             lambda b: b.call(
-                "create_document", loai_ct="don_mua", ma_ct="PO-01", ma_dt="NCC-01", lines="abc"
+                "create_document",
+                doc_type="purchase_order",
+                doc_id="PO-01",
+                partner_id="NCC-01",
+                lines="abc",
             ),
         ),
         (
             "draft",
             lambda b: b.call(
-                "create_document", loai_ct="don_mua", ma_ct="PO-01", ma_dt="NCC-01", lines=[1]
+                "create_document",
+                doc_type="purchase_order",
+                doc_id="PO-01",
+                partner_id="NCC-01",
+                lines=[1],
             ),
         ),
         (
             "draft",
             lambda b: b.call(
-                "create_document", loai_ct="don_mua", ma_ct=123, ma_dt="NCC-01", lines=[]
+                "create_document",
+                doc_type="purchase_order",
+                doc_id=123,
+                partner_id="NCC-01",
+                lines=[],
             ),
         ),
     ],
     ids=[
-        "loai_ct_list",
-        "loai_pd_list",
+        "doc_type_list",
+        "approval_type_list",
         "table_list",
         "where_none",
         "lines_text",
         "lines_int",
-        "ma_ct_int",
+        "doc_id_int",
     ],
 )
 def test_malformed_arguments_are_refused_not_crashed(conn: Conn, sid: str, call: Any) -> None:
@@ -234,10 +261,10 @@ def test_malformed_arguments_are_refused_not_crashed(conn: Conn, sid: str, call:
     tpl = template(**{sid: {"on": {"refused": "hold"}}})
     result = _run(conn, tpl=tpl, executor=FakeExecutor(script))
     assert result.outcomes[sid] == "refused"
-    assert result.stop == {"type": "wait", "for": "quyet_dinh_duyet", "step": "hold"}
+    assert result.stop == {"type": "wait", "for": "approval_decision", "step": "hold"}
     assert len(result.refusals) == 1 and result.refusals[0].startswith(f"{sid}: ")
     # The connection is still usable.
-    assert len(rows(conn, "SELECT * FROM core.ho_so")) == 1
+    assert len(rows(conn, "SELECT * FROM core.case_file")) == 1
 
 
 # --- fix round 1: no tool-callable context reaches an actor (R7d) -------------------------------
@@ -255,7 +282,7 @@ def test_actors_get_a_view_not_a_context(conn: Conn) -> None:
         assert (view.case_id, view.actor, view.actor_kind, view.step_id) == (
             "HS-01",
             "DE-MH",
-            "so",
+            "digital",
             "draft",
         )
         assert view.has_token is True
@@ -266,7 +293,7 @@ def test_actors_get_a_view_not_a_context(conn: Conn) -> None:
             view.actor = "TP-MH"
         # The previous step's toolbox is closed.
         with pytest.raises(ToolDenied, match="closed"):
-            stash["box"].call("read_records", table="chung_tu", where={})
+            stash["box"].call("read_records", table="document", where={})
         # A digital employee cannot release facts.
         assert not hasattr(box, "release_fact")
         return "pass"
@@ -284,15 +311,15 @@ def test_environment_toolboxes_carry_no_token(conn: Conn) -> None:
         return approve(box)
 
     _run(conn, environment=FakeEnvironment({"decide": decide}))
-    assert views[0].actor_kind == "nguoi" and views[0].has_token is False
+    assert views[0].actor_kind == "human" and views[0].has_token is False
 
 
 def test_the_environment_releases_a_fact(conn: Conn) -> None:
     def decide(box: Any) -> str:
-        box.release_fact("so_luong_nhan", 12)
-        box.release_fact("so_luong_nhan", 12)  # the same release again is a no-op
-        with pytest.raises(ToolDenied, match="so_luong_nhan"):
-            box.release_fact("so_luong_nhan", 13)
+        box.release_fact("received_quantity", 12)
+        box.release_fact("received_quantity", 12)  # the same release again is a no-op
+        with pytest.raises(ToolDenied, match="received_quantity"):
+            box.release_fact("received_quantity", 13)
         for bad in (("", 1), ("x", "12"), ("x", True), ("x", 1.5)):
             with pytest.raises(ToolDenied):
                 box.release_fact(*bad)
@@ -302,14 +329,14 @@ def test_the_environment_releases_a_fact(conn: Conn) -> None:
     # Refused releases are refusals of the step, like any refused call.
     assert result.outcomes["decide"] == "refused"
     released = rows(
-        conn, "SELECT case_id, gia_tri FROM core.nguon_tien WHERE ten = 'so_luong_nhan'"
+        conn, "SELECT case_id, value FROM core.money_source WHERE name = 'received_quantity'"
     )
-    assert released == [{"case_id": "HS-01", "gia_tri": 12}]
+    assert released == [{"case_id": "HS-01", "value": 12}]
 
 
 def test_a_clean_release_keeps_the_step(conn: Conn) -> None:
     def decide(box: Any) -> str:
-        box.release_fact("so_luong_nhan", 12)
+        box.release_fact("received_quantity", 12)
         return approve(box)
 
     result = _run(conn, environment=FakeEnvironment({"decide": decide}))
@@ -325,15 +352,17 @@ def test_the_environment_reads_its_case(conn: Conn) -> None:
     seen: dict[str, Any] = {}
 
     def decide(box: Any) -> str:
-        seen["docs"] = box.read("chung_tu", {"ma_ct": "PO-01"})
-        seen["approvals"] = box.read("phe_duyet")
-        seen["events"] = len(box.read("su_kien"))
+        seen["docs"] = box.read("document", {"doc_id": "PO-01"})
+        seen["approvals"] = box.read("approval")
+        seen["events"] = len(box.read("event"))
         return approve(box)
 
     result = _run(conn, environment=FakeEnvironment({"decide": decide}))
     assert result.outcomes["decide"] == "approved", result.refusals
-    assert [d["ma_ct"] for d in seen["docs"]] == ["PO-01"]
-    assert [(a["ma_pd"], a["trang_thai"]) for a in seen["approvals"]] == [("PD-01", "Chờ duyệt")]
+    assert [d["doc_id"] for d in seen["docs"]] == ["PO-01"]
+    assert [(a["approval_id"], a["status"]) for a in seen["approvals"]] == [
+        ("PD-01", "Pending approval")
+    ]
     # draft and ask wrote one event each; the reads none.
     assert seen["events"] == 2
     assert not hasattr(StepToolbox, "read")
@@ -341,38 +370,38 @@ def test_the_environment_reads_its_case(conn: Conn) -> None:
 
 def test_a_refused_read_refuses_the_step(conn: Conn) -> None:
     def decide(box: Any) -> str:
-        box.read("khong_co")
+        box.read("missing")
         return approve(box)
 
     result = _run(conn, environment=FakeEnvironment({"decide": decide}))
     assert result.outcomes["decide"] == "refused"
-    assert "khong_co" in result.refusals[0]
+    assert "missing" in result.refusals[0]
 
 
 # --- pay is bound to its step (final review I1) ---------------------------------------------
 
-KTT = Role("KTT", "nguoi", frozenset(), False, frozenset({"de_nghi_chi"}))
+KTT = Role("KTT", "human", frozenset(), False, frozenset({"payment_request"}))
 
 
 def _pay_pack() -> CompanyPack:
     p = pack()
     rules = {
         **p.policy.approval_rules,
-        "de_nghi_chi": ApprovalRule("de_nghi_chi", True, (Tier(None, "KTT"),)),
+        "payment_request": ApprovalRule("payment_request", True, (Tier(None, "KTT"),)),
     }
     return replace(p, roles=(*p.roles, KTT), policy=replace(p.policy, approval_rules=rules))
 
 
 def _pay_template(**pay_params: Any) -> ProcessTemplate:
     """The order is approved by TP-MH; then the DE drafts a payment request on it (doc
-    ``de_nghi_chi``), asks for its approval (``pd_chi``), KTT approves, and one ``pay`` step
-    pays the request."""
+    ``payment_request``), asks for its approval (``appr_payment``), KTT approves, and one
+    ``pay`` step pays the request."""
     steps = (
         TemplateStep(
             "draft_dn",
             "create_document",
             "de",
-            {"doc": "de_nghi_chi", "loai_ct": "de_nghi_chi"},
+            {"doc": "payment_request", "doc_type": "payment_request"},
             guidance="Lập đề nghị chi.",
             next="ask_dn",
         ),
@@ -380,15 +409,15 @@ def _pay_template(**pay_params: Any) -> ProcessTemplate:
             "ask_dn",
             "request_approval",
             "de",
-            {"id": "pd_chi", "doc": "de_nghi_chi", "loai_pd": "de_nghi_chi"},
+            {"id": "appr_payment", "doc": "payment_request", "approval_type": "payment_request"},
             guidance="Trình duyệt chi.",
             next="decide_dn",
         ),
         TemplateStep(
             "decide_dn",
             "decide_approval",
-            "ktt",
-            {"approval": "pd_chi", "decision": "quyet_dinh_chi"},
+            "chief_accountant",
+            {"approval": "appr_payment", "decision": "payment_decision"},
             next="pay",
             on={"pending": "hold"},
         ),
@@ -396,38 +425,47 @@ def _pay_template(**pay_params: Any) -> ProcessTemplate:
             "pay",
             "pay",
             "de",
-            {"id": "thanh_toan", "request": "de_nghi_chi", "approval": "pd_chi", **pay_params},
+            {
+                "id": "payment",
+                "request": "payment_request",
+                "approval": "appr_payment",
+                **pay_params,
+            },
             guidance="Chi tiền.",
             next="end",
         ),
     )
     tpl = template(
-        *steps, de=de_scope(draft=frozenset({"chung_tu", "dong_ct", "thanh_toan"})),
+        *steps, de=de_scope(draft=frozenset({"document", "document_line", "payment"})),
         decide={"next": "draft_dn"},
     )
-    ktt = TemplateRole("ktt", "nguoi", Duties(decides=frozenset({"de_nghi_chi"})), None)
-    return replace(tpl, roles=(*tpl.roles, ktt))
+    chief_accountant = TemplateRole(
+        "chief_accountant", "human", Duties(decides=frozenset({"payment_request"})), None
+    )
+    return replace(tpl, roles=(*tpl.roles, chief_accountant))
 
 
 def _draft_request(box: StepToolbox) -> str:
     box.call(
         "create_document",
-        loai_ct="de_nghi_chi",
-        ma_ct="DN-01",
-        ma_dt="NCC-01",
-        ct_goc="PO-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": 10, "don_gia": 50000}],
+        doc_type="payment_request",
+        doc_id="DN-01",
+        partner_id="NCC-01",
+        source_doc_id="PO-01",
+        lines=[{"item_id": "HH-01", "quantity": 10, "unit_price": 50000}],
     )
     return "done"
 
 
 def _ask_request(box: StepToolbox) -> str:
-    box.call("request_approval", ma_pd="PD-02", ma_ct="DN-01", loai_pd="de_nghi_chi")
+    box.call(
+        "request_approval", approval_id="PD-02", doc_id="DN-01", approval_type="payment_request"
+    )
     return "done"
 
 
 def _approve_request(box: StepToolbox) -> str:
-    box.call("decide_approval", ma_pd="PD-02", decision=APPROVED)
+    box.call("decide_approval", approval_id="PD-02", decision=APPROVED)
     return "approved"
 
 
@@ -448,12 +486,12 @@ def _run_pay(conn: Conn, pay: Any, tpl: ProcessTemplate | None = None) -> RunRes
 
 
 def _payments(conn: Conn) -> list[str]:
-    return [r["ma_ct"] for r in rows(conn, "SELECT ma_ct FROM core.thanh_toan ORDER BY ma_tt")]
+    return [r["doc_id"] for r in rows(conn, "SELECT doc_id FROM core.payment ORDER BY payment_id")]
 
 
 def test_a_pay_step_pays_its_request_once(conn: Conn) -> None:
     def honest(box: StepToolbox) -> str:
-        box.call("pay", ma_tt="TT-01", ma_ct="DN-01", ma_pd="PD-02")
+        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-02")
         return "done"
 
     result = _run_pay(conn, honest)
@@ -465,8 +503,8 @@ def test_a_pay_step_never_pays_twice(conn: Conn) -> None:
     """The probe: the request, then its source order on the order's own approval."""
 
     def double(box: StepToolbox) -> str:
-        box.call("pay", ma_tt="TT-01", ma_ct="DN-01", ma_pd="PD-02")
-        box.call("pay", ma_tt="TT-02", ma_ct="PO-01", ma_pd="PD-01")
+        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-02")
+        box.call("pay", payment_id="TT-02", doc_id="PO-01", approval_id="PD-01")
         return "done"
 
     result = _run_pay(conn, double)
@@ -479,12 +517,12 @@ def test_a_pay_step_pays_only_its_declared_request_and_approval(conn: Conn) -> N
     """Paying the order on the order's approval skips the payment request and KTT."""
 
     def order(box: StepToolbox) -> str:
-        box.call("pay", ma_tt="TT-02", ma_ct="PO-01", ma_pd="PD-01")
+        box.call("pay", payment_id="TT-02", doc_id="PO-01", approval_id="PD-01")
         return "done"
 
     result = _run_pay(conn, order)
     assert result.outcomes["pay"] == "refused"
-    assert "ma_ct 'PO-01' of loai_ct 'don_mua'" in result.refusals[0]
+    assert "doc_id 'PO-01' of doc_type 'purchase_order'" in result.refusals[0]
     assert _payments(conn) == []
 
 
@@ -496,27 +534,27 @@ def test_a_pay_step_takes_only_its_declared_approval(conn: Conn) -> None:
         steps={
             **tpl.steps,
             "pay": replace(
-                tpl.steps["pay"], params={**tpl.steps["pay"].params, "request": ["de_nghi_chi"]}
+                tpl.steps["pay"], params={**tpl.steps["pay"].params, "request": ["payment_request"]}
             ),
         },
     )
 
     def wrong_approval(box: StepToolbox) -> str:
-        box.call("pay", ma_tt="TT-01", ma_ct="DN-01", ma_pd="PD-01")
+        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-01")
         return "done"
 
     result = _run_pay(conn, wrong_approval, tpl)
     assert result.outcomes["pay"] == "refused"
-    assert "ma_pd 'PD-01' of loai_pd 'don_mua'" in result.refusals[0]
+    assert "approval_id 'PD-01' of approval_type 'purchase_order'" in result.refusals[0]
     assert _payments(conn) == []
 
 
 def test_a_pay_step_that_declares_an_invoice_needs_one(conn: Conn) -> None:
     def no_invoice(box: StepToolbox) -> str:
-        box.call("pay", ma_tt="TT-01", ma_ct="DN-01", ma_pd="PD-02")
+        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-02")
         return "done"
 
-    result = _run_pay(conn, no_invoice, _pay_template(invoice="hoa_don_mua"))
+    result = _run_pay(conn, no_invoice, _pay_template(invoice="purchase_invoice"))
     assert result.outcomes["pay"] == "refused"
     assert "pay without an invoice in step pay" in result.refusals[0]
     assert _payments(conn) == []
@@ -546,7 +584,12 @@ def test_an_outcome_that_is_not_a_text_is_refused(conn: Conn, outcome: Any) -> N
 def test_refusals_are_read_only(conn: Conn) -> None:
     def tamper(box: StepToolbox) -> str:
         with contextlib.suppress(ToolDenied):
-            box.call("request_approval", ma_pd="PD-01", ma_ct="PO-01", loai_pd="don_mua")
+            box.call(
+                "request_approval",
+                approval_id="PD-01",
+                doc_id="PO-01",
+                approval_type="purchase_order",
+            )
         with pytest.raises(AttributeError):
             box.refusals.clear()  # type: ignore[attr-defined]
         with pytest.raises(AttributeError):
@@ -562,7 +605,7 @@ def test_refusals_are_read_only(conn: Conn) -> None:
 
 
 def _status_step(**params: Any) -> TemplateStep:
-    base = {"table": "chung_tu", "key": "don_hang", "trang_thai": "Đã hủy"}
+    base = {"table": "document", "key": "order", "status": "Cancelled"}
     return TemplateStep(
         "ask", "update_status", "de", {**base, **params}, guidance="Hủy đơn.", next="decide",
         on={"refused": "end"},
@@ -572,8 +615,11 @@ def _status_step(**params: Any) -> TemplateStep:
 @pytest.mark.parametrize(
     ("call", "expected"),
     [
-        (dict(table="ho_so", key={"case_id": "HS-01"}, trang_thai="Đã hủy"), "table 'ho_so'"),
-        (dict(table="chung_tu", key={"ma_ct": "PO-01"}, trang_thai="Nháp"), "to 'Nháp'"),
+        (
+            dict(table="case_file", key={"case_id": "HS-01"}, status="Cancelled"),
+            "table 'case_file'",
+        ),
+        (dict(table="document", key={"doc_id": "PO-01"}, status="Draft"), "to 'Draft'"),
     ],
 )
 def test_update_status_is_bound_to_the_steps_declaration(
@@ -591,40 +637,40 @@ def test_update_status_is_bound_to_the_steps_declaration(
 
 
 def test_update_status_changes_only_the_steps_declared_document(conn: Conn) -> None:
-    """The step's key names the receipt (``phieu``, of loai_ct phieu_nhap); cancelling the
-    order (don_mua) in it is refused."""
+    """The step's key names the receipt (``slip``, of doc_type goods_receipt); cancelling the
+    order (purchase_order) in it is refused."""
     receipt = TemplateStep(
-        "paper", "create_document", "de", {"doc": "phieu", "loai_ct": "phieu_nhap"},
+        "paper", "create_document", "de", {"doc": "slip", "doc_type": "goods_receipt"},
         guidance="Lập phiếu.", optional=True, next="review",
     )
 
     def cancel_order(box: StepToolbox) -> str:
-        box.call("update_status", table="chung_tu", key={"ma_ct": "PO-01"}, trang_thai="Đã hủy")
+        box.call("update_status", table="document", key={"doc_id": "PO-01"}, status="Cancelled")
         return "done"
 
-    tpl = template(_status_step(key="phieu"), receipt, draft={"next": "paper"})
+    tpl = template(_status_step(key="slip"), receipt, draft={"next": "paper"})
     result = _run(conn, tpl=tpl, executor=FakeExecutor(de_script(ask=cancel_order)))
     assert result.outcomes["ask"] == "refused"
-    assert "a 'don_mua' document in step ask" in result.refusals[0]
-    assert rows(conn, "SELECT trang_thai FROM core.chung_tu") == [{"trang_thai": "Nháp"}]
+    assert "a 'purchase_order' document in step ask" in result.refusals[0]
+    assert rows(conn, "SELECT status FROM core.document") == [{"status": "Draft"}]
 
 
 def test_update_status_of_the_declared_document_goes_through(conn: Conn) -> None:
     def cancel_order(box: StepToolbox) -> str:
-        box.call("update_status", table="chung_tu", key={"ma_ct": "PO-01"}, trang_thai="Đã hủy")
+        box.call("update_status", table="document", key={"doc_id": "PO-01"}, status="Cancelled")
         return "done"
 
     result = _run(
         conn, tpl=template(_status_step()), executor=FakeExecutor(de_script(ask=cancel_order))
     )
     assert result.outcomes["ask"] == "done"
-    assert rows(conn, "SELECT trang_thai FROM core.chung_tu") == [{"trang_thai": "Đã hủy"}]
+    assert rows(conn, "SELECT status FROM core.document") == [{"status": "Cancelled"}]
 
 
 def test_create_document_records_the_steps_declared_event_kind(conn: Conn) -> None:
-    tpl = template(draft={"params": {"doc": "don_hang", "loai_ct": "don_mua",
+    tpl = template(draft={"params": {"doc": "order", "doc_type": "purchase_order",
                                      "event_kind": "RECEIVED"}})
     result = _run(conn, tpl=tpl)
     assert result.outcomes["draft"] == "refused"
     assert "event_kind 'DRAFTED' in step draft, which records 'RECEIVED'" in result.refusals[0]
-    assert rows(conn, "SELECT * FROM core.chung_tu") == []
+    assert rows(conn, "SELECT * FROM core.document") == []

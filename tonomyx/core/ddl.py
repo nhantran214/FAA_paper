@@ -1,7 +1,7 @@
 """Render the core schema as PostgreSQL DDL, every object qualified with schema ``core``.
 
 The output creates the tables (types, primary keys, NOT NULL, vocabulary CHECKs),
-then the foreign keys, then the platform's own table ``core.nguon_tien``, then
+then the foreign keys, then the platform's own table ``core.money_source``, then
 ``core.event_kinds()``, the list the event trigger in ``platform_rules.sql`` checks
 kinds against. It never creates the schema itself: ``reset_core`` does that.
 """
@@ -12,7 +12,7 @@ import re
 
 from tonomyx.core.schema import CORE_SCHEMA_NAME, Column, CoreSchema
 
-EVENT_TABLE = "su_kien"
+EVENT_TABLE = "event"
 
 # Columns the event log carries beyond the JSON: the governance version that
 # allowed the action (rule 6) and when it happened. A trigger fills the version.
@@ -24,12 +24,12 @@ _EVENT_EXTRA_COLUMNS = (
 # Money values the platform has released to one case (facts, policy amounts): a
 # source for rule 3. It is not in core_schema.json, which is the bench's copy;
 # only the platform writes it (rule 5 refuses every write under an actor kind).
-MONEY_SOURCE_TABLE = "nguon_tien"
+MONEY_SOURCE_TABLE = "money_source"
 _MONEY_SOURCE_DDL = f"""CREATE TABLE {CORE_SCHEMA_NAME}.{MONEY_SOURCE_TABLE} (
-  case_id text NOT NULL REFERENCES {CORE_SCHEMA_NAME}.ho_so (case_id),
-  ten text NOT NULL,
-  gia_tri bigint,
-  PRIMARY KEY (case_id, ten)
+  case_id text NOT NULL REFERENCES {CORE_SCHEMA_NAME}.case_file (case_id),
+  name text NOT NULL,
+  value bigint,
+  PRIMARY KEY (case_id, name)
 );"""
 
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*$")

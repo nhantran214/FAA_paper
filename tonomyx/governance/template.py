@@ -106,7 +106,7 @@ class ProcessTemplate:
 
 
 def declared(value: Any) -> frozenset[str]:
-    """The names a step declares for one thing (``loai_ct``, ``loai_pd``): a text, or a
+    """The names a step declares for one thing (``doc_type``, ``approval_type``): a text, or a
     list of texts (the names companies give one document or approval). Anything else
     declares nothing."""
     if isinstance(value, str):
@@ -122,34 +122,34 @@ def _named(value: Any, names: frozenset[str]) -> bool:
     return isinstance(value, str) and value in names
 
 
-# Step types that make a document named by their ``doc`` param, of their ``loai_ct``.
+# Step types that make a document named by their ``doc`` param, of their ``doc_type``.
 DOCUMENT_STEPS = frozenset({"create_document", "record_external_fact"})
 
 
 def document_types(template: ProcessTemplate, doc: Any) -> frozenset[str] | None:
-    """The ``loai_ct`` the template declares for the document(s) its steps call ``doc`` (a
+    """The ``doc_type`` the template declares for the document(s) its steps call ``doc`` (a
     text, or a list of such names): the union over the steps that make them. None when no
     such step declares one."""
     names = declared(doc)
     found = [
-        declared(s.params["loai_ct"])
+        declared(s.params["doc_type"])
         for s in template.steps.values()
         if s.type in DOCUMENT_STEPS and _named(s.params.get("doc"), names)
-        and "loai_ct" in s.params
+        and "doc_type" in s.params
     ]
     return frozenset().union(*found) if found else None
 
 
 def approval_types(template: ProcessTemplate, approval: Any) -> frozenset[str] | None:
-    """The ``loai_pd`` the template declares for the approval(s) its request steps call
+    """The ``approval_type`` the template declares for the approval(s) its request steps call
     ``approval`` (their ``id``; a text, or a list of ids): the union over those steps. None
     when none declares one."""
     ids = declared(approval)
     found = [
-        declared(s.params["loai_pd"])
+        declared(s.params["approval_type"])
         for s in template.steps.values()
         if s.type == "request_approval" and _named(s.params.get("id"), ids)
-        and "loai_pd" in s.params
+        and "approval_type" in s.params
     ]
     return frozenset().union(*found) if found else None
 
@@ -165,11 +165,11 @@ def _fs(v: Any) -> frozenset[str]:
 
 def _draft_scope(v: Any) -> frozenset[str]:
     """A template role's draft scope. A document is drafted with its lines: a scope that
-    drafts ``chung_tu`` also drafts ``dong_ct``, the platform's own rule for company roles
+    drafts ``document`` also drafts ``document_line``, the platform's own rule for company roles
     (``tonomyx.enforce.tokens.DOCUMENT_TABLES``) applied on the template side (Task 15).
-    It never leaves the ceiling: ``dong_ct`` is in it wherever ``chung_tu`` is."""
+    It never leaves the ceiling: ``document_line`` is in it wherever ``document`` is."""
     draft = _fs(v)
-    return draft | {"dong_ct"} if "chung_tu" in draft else draft
+    return draft | {"document_line"} if "document" in draft else draft
 
 
 def _role(raw: dict[str, Any], kinds: list[str]) -> TemplateRole:
@@ -179,10 +179,10 @@ def _role(raw: dict[str, Any], kinds: list[str]) -> TemplateRole:
     d = raw.get("duties") or {}
     duties = Duties(_fs(d.get("drafts")), bool(d.get("may_request", False)), _fs(d.get("decides")))
     scope = None
-    if kind == "so":
+    if kind == "digital":
         s = raw.get("scope")
         if not s:
-            raise TemplateError(f"role {rid}: kind 'so' requires a scope")
+            raise TemplateError(f"role {rid}: kind 'digital' requires a scope")
         scope = RoleScope(_fs(s.get("tools")), _fs(s.get("read")), _draft_scope(s.get("draft")),
                           bool(s.get("may_open_approvals", False)),
                           Decimal(str(s["budget_usd"])), s["autonomy"])

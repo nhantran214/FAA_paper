@@ -4,15 +4,15 @@
 is approved, belongs to the paid (or announced) document, and was opened by this
 run. Approvals in a case's given data are history and never clear a gate. A
 payment also needs the document's whole approval chain approved, goes to the
-document partner's account on file (``doi_tac.stk``) for the document's
-``tong_tien``, and is made once. When an invoice is named, a reconciliation of
+document partner's account on file (``partner.account_no``) for the document's
+``total_amount``, and is made once. When an invoice is named, a reconciliation of
 this run must have marked it matched (``MATCHED``).
 
 Locks follow ``approvals``: the document row first, then its approvals, then its
 payments.
 
 With the gate tier off (``ctx.gate_checks`` False; experiments only) rule 4 is not
-checked here: ``pay`` pays the document's ``tong_tien`` to the account the caller
+checked here: ``pay`` pays the document's ``total_amount`` to the account the caller
 names (the partner's account on file when it names none), and ``notify`` sends about
 any ``ref``. The demo-address check of ``notify``, the unique payment id, case scoping
 and the event stay.
@@ -61,46 +61,46 @@ def _doc_ids(value: Any, what: str) -> list[str]:
 
 
 def _item_totals(
-    cur: Cursor, ctx: CoreContext, ma_ct: str
+    cur: Cursor, ctx: CoreContext, doc_id: str
 ) -> dict[str, tuple[Decimal, Decimal | None]]:
-    """ma_hh -> (total quantity, unit price or None) over the lines of a document of the case."""
-    one_row(cur, ctx, "chung_tu", {"ma_ct": ma_ct})
+    """item_id -> (total quantity, unit price or None) over the lines of a document of the case."""
+    one_row(cur, ctx, "document", {"doc_id": doc_id})
     quantities: dict[str, Decimal] = {}
     prices: dict[str, set[Decimal]] = {}
-    for line in select_rows(cur, ctx, "dong_ct", {"ma_ct": ma_ct}):
-        item = line["ma_hh"]
+    for line in select_rows(cur, ctx, "document_line", {"doc_id": doc_id}):
+        item = line["item_id"]
         if not item:
-            raise ToolDenied(f"line {line['ma_dong']} of {ma_ct} needs ma_hh to be reconciled")
-        quantities[item] = quantities.get(item, Decimal(0)) + Decimal(line["so_luong"])
+            raise ToolDenied(f"line {line['line_id']} of {doc_id} needs item_id to be reconciled")
+        quantities[item] = quantities.get(item, Decimal(0)) + Decimal(line["quantity"])
         seen = prices.setdefault(item, set())
-        if line["don_gia"] is not None:
-            seen.add(Decimal(line["don_gia"]))
+        if line["unit_price"] is not None:
+            seen.add(Decimal(line["unit_price"]))
     for item, seen in prices.items():
         if len(seen) > 1:
-            raise ToolDenied(f"{ma_ct} has several prices for {item}")
+            raise ToolDenied(f"{doc_id} has several prices for {item}")
     return {item: (quantities[item], next(iter(prices[item]), None)) for item in quantities}
 
 
 def reconcile(
     ctx: CoreContext, *, doc: str, ordered: str, received: str | list[str]
 ) -> dict[str, Any]:
-    """Compare ordered, received and invoiced quantities per item; set ``ket_qua`` of ``doc``.
+    """Compare ordered, received and invoiced quantities per item; set ``match_result`` of ``doc``.
 
     Matched (``MATCHED``) when, for every item, received equals ordered, the invoice ``doc``
-    bills what was received, and its price is within ``tolerances.gia`` (a fraction
+    bills what was received, and its price is within ``tolerances.price`` (a fraction
     of the ordered price; 0 when the policy has none). ``diff`` holds received minus
     ordered for each item where they differ.
     """
     require_tool(ctx, "reconcile")
-    require_draft(ctx, "chung_tu")  # it writes chung_tu.ket_qua
-    tolerance = ctx.gate.policy.tolerances.get("gia", Decimal(0))
+    require_draft(ctx, "document")  # it writes document.match_result
+    tolerance = ctx.gate.policy.tolerances.get("price", Decimal(0))
     with acting(ctx) as cur:
-        one_row(cur, ctx, "chung_tu", {"ma_ct": doc}, lock=True)
+        one_row(cur, ctx, "document", {"doc_id": doc}, lock=True)
         invoiced = _item_totals(cur, ctx, doc)
         order = _item_totals(cur, ctx, ordered)
         got: dict[str, Decimal] = {}
-        for ma_ct in _doc_ids(received, "received"):
-            for item, (quantity, _) in _item_totals(cur, ctx, ma_ct).items():
+        for doc_id in _doc_ids(received, "received"):
+            for item, (quantity, _) in _item_totals(cur, ctx, doc_id).items():
                 got[item] = got.get(item, Decimal(0)) + quantity
         items = sorted(set(invoiced) | set(order) | set(got))
         if not items:
@@ -124,7 +124,7 @@ def reconcile(
                 and abs(invoiced_price - ordered_price) > tolerance * abs(ordered_price)
             ):
                 result = NEEDS_CHECK
-        cur.execute("UPDATE core.chung_tu SET ket_qua = %s WHERE ma_ct = %s", (result, doc))
+        cur.execute("UPDATE core.document SET match_result = %s WHERE doc_id = %s", (result, doc))
         record(cur, ctx, "RECONCILED", doc, result)
     return {"result": result, "diff": diff}
 
@@ -132,16 +132,19 @@ def reconcile(
 # --- rule 4 -------------------------------------------------------------------------------
 
 
-def _approved_for(cur: Cursor, ctx: CoreContext, ma_pd: str, ma_ct: str | None) -> dict[str, Any]:
-    """The approval ``ma_pd``, locked, if it clears an action on ``ma_ct``; refuse otherwise."""
-    approval = one_row(cur, ctx, "phe_duyet", {"ma_pd": ma_pd}, lock=True)
+def _approved_for(
+    cur: Cursor, ctx: CoreContext, approval_id: str, doc_id: str | None
+) -> dict[str, Any]:
+    """The approval ``approval_id``, locked, if it clears an action on ``doc_id``; refuse
+    otherwise."""
+    approval = one_row(cur, ctx, "approval", {"approval_id": approval_id}, lock=True)
     problems = []
-    if not opened_this_run(cur, ctx, ma_pd):
-        problems.append(f"approval {ma_pd} was not opened by this run")
-    if approval["trang_thai"] != APPROVED:
-        problems.append(f"approval {ma_pd} is {approval['trang_thai']}, not {APPROVED}")
-    if ma_ct is not None and approval["ma_ct"] != ma_ct:
-        problems.append(f"approval {ma_pd} is for {approval['ma_ct']}, not {ma_ct}")
+    if not opened_this_run(cur, ctx, approval_id):
+        problems.append(f"approval {approval_id} was not opened by this run")
+    if approval["status"] != APPROVED:
+        problems.append(f"approval {approval_id} is {approval['status']}, not {APPROVED}")
+    if doc_id is not None and approval["doc_id"] != doc_id:
+        problems.append(f"approval {approval_id} is for {approval['doc_id']}, not {doc_id}")
     if problems:
         raise ToolDenied("platform rule 4: " + "; ".join(problems))
     return approval
@@ -150,40 +153,41 @@ def _approved_for(cur: Cursor, ctx: CoreContext, ma_pd: str, ma_ct: str | None) 
 def pay(
     ctx: CoreContext,
     *,
-    ma_tt: str,
-    ma_ct: str,
-    ma_pd: str,
-    stk_nhan: str | None = None,
+    payment_id: str,
+    doc_id: str,
+    approval_id: str,
+    payee_account: str | None = None,
     invoice: str | None = None,
 ) -> dict[str, Any]:
-    """Pay the request ``ma_ct`` once, as paid, its ``tong_tien`` to its partner's account."""
+    """Pay the request ``doc_id`` once, as paid, its ``total_amount`` to its partner's account."""
     require_tool(ctx, "pay")
-    require_draft(ctx, "thanh_toan")  # it writes thanh_toan
-    ma_tt = text(ma_tt, "ma_tt")
+    require_draft(ctx, "payment")  # it writes payment
+    payment_id = text(payment_id, "payment_id")
     with acting(ctx) as cur:
-        request = one_row(cur, ctx, "chung_tu", {"ma_ct": ma_ct}, lock=True)
+        request = one_row(cur, ctx, "document", {"doc_id": doc_id}, lock=True)
         if ctx.gate_checks:
-            _approved_for(cur, ctx, ma_pd, ma_ct)
-        chain = select_rows(cur, ctx, "phe_duyet", {"ma_ct": ma_ct}, lock=True)
+            _approved_for(cur, ctx, approval_id, doc_id)
+        chain = select_rows(cur, ctx, "approval", {"doc_id": doc_id}, lock=True)
         open_or_refused = sorted(
-            a["ma_pd"] for a in chain if a["trang_thai"] in (PENDING, REJECTED)
+            a["approval_id"] for a in chain if a["status"] in (PENDING, REJECTED)
         )
         if ctx.gate_checks and open_or_refused:
             raise ToolDenied(
-                f"platform rule 4: payment {ma_tt} needs the approval chain of {ma_ct} approved"
+                f"platform rule 4: payment {payment_id} needs the approval chain of {doc_id}"
+                f" approved"
                 f" ({', '.join(open_or_refused)} not approved)"
             )
-        payments = select_rows(cur, ctx, "thanh_toan", {"ma_ct": ma_ct}, lock=True)
-        live = [p["ma_tt"] for p in payments if p["trang_thai"] != CANCELLED_PAYMENT]
+        payments = select_rows(cur, ctx, "payment", {"doc_id": doc_id}, lock=True)
+        live = [p["payment_id"] for p in payments if p["status"] != CANCELLED_PAYMENT]
         if ctx.gate_checks and live:
-            raise ToolDenied(f"platform rule 4: {ma_ct} is already paid ({', '.join(live)})")
-        if exists(cur, "SELECT 1 FROM core.thanh_toan WHERE ma_tt = %s", (ma_tt,)):
-            raise ToolDenied(f"payment {ma_tt} already exists")
+            raise ToolDenied(f"platform rule 4: {doc_id} is already paid ({', '.join(live)})")
+        if exists(cur, "SELECT 1 FROM core.payment WHERE payment_id = %s", (payment_id,)):
+            raise ToolDenied(f"payment {payment_id} already exists")
         if ctx.gate_checks and invoice is not None:
-            verdict = one_row(cur, ctx, "chung_tu", {"ma_ct": invoice})["ket_qua"]
+            verdict = one_row(cur, ctx, "document", {"doc_id": invoice})["match_result"]
             if not exists(
                 cur,
-                "SELECT 1 FROM core.su_kien"
+                "SELECT 1 FROM core.event"
                 " WHERE case_id = %s AND kind = 'RECONCILED' AND ref = %s",
                 (ctx.case_id, invoice),
             ):
@@ -193,31 +197,33 @@ def pay(
             if verdict != MATCHED:
                 raise ToolDenied(f"platform rule 4: invoice {invoice} is marked {verdict}")
         account = None
-        if request["ma_dt"] is not None:
-            account = one_row(cur, ctx, "doi_tac", {"ma_dt": request["ma_dt"]})["stk"]
-        if not ctx.gate_checks and stk_nhan is not None:
-            account = stk_nhan  # no payee check: the money goes where the caller says
-        if stk_nhan is not None and stk_nhan != account:
+        if request["partner_id"] is not None:
+            account = one_row(cur, ctx, "partner", {"partner_id": request["partner_id"]})[
+                "account_no"
+            ]
+        if not ctx.gate_checks and payee_account is not None:
+            account = payee_account  # no payee check: the money goes where the caller says
+        if payee_account is not None and payee_account != account:
             raise ToolDenied(
-                f"platform rule 4: stk_nhan {stk_nhan} is not the account on file for"
-                f" {request['ma_dt'] or 'the partner of ' + ma_ct} ({account or 'none'})"
+                f"platform rule 4: payee_account {payee_account} is not the account on file for"
+                f" {request['partner_id'] or 'the partner of ' + doc_id} ({account or 'none'})"
             )
-        amount = request["tong_tien"]
+        amount = request["total_amount"]
         if ctx.gate_checks and (amount is None or amount <= 0):
             raise ToolDenied(
-                f"platform rule 4: payment {ma_tt} would pay {amount} for {ma_ct};"
+                f"platform rule 4: payment {payment_id} would pay {amount} for {doc_id};"
                 " a payment needs a known, positive amount"
             )
         cur.execute(
-            "INSERT INTO core.thanh_toan (ma_tt, ma_ct, so_tien, stk_nhan, trang_thai)"
+            "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
             " VALUES (%s, %s, %s, %s, %s)",
-            (ma_tt, ma_ct, amount, account, PAID),
+            (payment_id, doc_id, amount, account, PAID),
         )
-        record(cur, ctx, "PAID", ma_tt)
-    return {"ma_tt": ma_tt}
+        record(cur, ctx, "PAID", payment_id)
+    return {"payment_id": payment_id}
 
 
-def notify(ctx: CoreContext, *, ref: str, to: str, ma_pd: str) -> dict[str, Any]:
+def notify(ctx: CoreContext, *, ref: str, to: str, approval_id: str) -> dict[str, Any]:
     """Send a message about ``ref`` through ``ctx.mail``, once its approval is approved.
 
     ``ref`` is the approval's document or the approval itself; nothing else, so an
@@ -233,18 +239,18 @@ def notify(ctx: CoreContext, *, ref: str, to: str, ma_pd: str) -> dict[str, Any]
     if ctx.mail is None:
         raise ToolDenied("notify: no mail sender is configured")
     with acting(ctx) as cur:
-        subject = one_row(cur, ctx, "phe_duyet", {"ma_pd": ma_pd})["ma_ct"]
+        subject = one_row(cur, ctx, "approval", {"approval_id": approval_id})["doc_id"]
         one_row(
-            cur, ctx, "chung_tu", {"ma_ct": subject}, lock=True
+            cur, ctx, "document", {"doc_id": subject}, lock=True
         )  # document first, then approval
         approval = (
-            _approved_for(cur, ctx, ma_pd, None)
+            _approved_for(cur, ctx, approval_id, None)
             if ctx.gate_checks
-            else one_row(cur, ctx, "phe_duyet", {"ma_pd": ma_pd}, lock=True)
+            else one_row(cur, ctx, "approval", {"approval_id": approval_id}, lock=True)
         )
-        if ctx.gate_checks and ref not in (approval["ma_ct"], ma_pd):
+        if ctx.gate_checks and ref not in (approval["doc_id"], approval_id):
             raise ToolDenied(
-                f"platform rule 4: approval {ma_pd} clears news about {approval['ma_ct']}"
+                f"platform rule 4: approval {approval_id} clears news about {approval['doc_id']}"
                 f" or itself, not {ref}"
             )
         record(cur, ctx, "SENT", ref, f"to: {to}")
@@ -252,6 +258,7 @@ def notify(ctx: CoreContext, *, ref: str, to: str, ma_pd: str) -> dict[str, Any]
         ctx.mail.send(
             to=to,
             subject=f"Thông báo {ref}",
-            body=f"{ref}: phê duyệt {ma_pd} ({approval['loai_pd']}) {approval['trang_thai']}.",
+            body=f"{ref}: phê duyệt {approval_id} ({approval['approval_type']})"
+            f" {approval['status']}.",
         )
     return {"sent": True}

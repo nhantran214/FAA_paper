@@ -20,17 +20,17 @@ BENCH_SCHEMA = REPO / "data" / "bench_v1" / "core_schema.json"
 PACKAGED_SCHEMA = REPO / "tonomyx" / "core" / "core_schema.json"
 
 ELEVEN = {
-    "doi_tac",
-    "hang_hoa",
-    "nhan_su",
-    "ngan_sach",
-    "tri_thuc",
-    "ho_so",
-    "chung_tu",
-    "dong_ct",
-    "phe_duyet",
-    "thanh_toan",
-    "su_kien",
+    "partner",
+    "item",
+    "employee",
+    "budget",
+    "kb_article",
+    "case_file",
+    "document",
+    "document_line",
+    "approval",
+    "payment",
+    "event",
 }
 
 
@@ -48,28 +48,28 @@ def test_load_core_schema_has_the_eleven_tables() -> None:
 
 def test_columns_carry_type_key_nullability_and_reference() -> None:
     schema = load_core_schema()
-    chung_tu = {c.name: c for c in schema.tables["chung_tu"]}
-    assert chung_tu["ma_ct"] == Column("ma_ct", "text", pk=True, nullable=False, fk=None)
-    assert chung_tu["ct_goc"] == Column(
-        "ct_goc", "text", pk=False, nullable=True, fk="chung_tu.ma_ct"
+    document = {c.name: c for c in schema.tables["document"]}
+    assert document["doc_id"] == Column("doc_id", "text", pk=True, nullable=False, fk=None)
+    assert document["source_doc_id"] == Column(
+        "source_doc_id", "text", pk=False, nullable=True, fk="document.doc_id"
     )
-    assert chung_tu["nguoi_lap"].nullable is False
-    su_kien_id = schema.tables["su_kien"][0]
-    assert (su_kien_id.name, su_kien_id.type, su_kien_id.pk) == ("id", "int", True)
+    assert document["created_by"].nullable is False
+    event_id = schema.tables["event"][0]
+    assert (event_id.name, event_id.type, event_id.pk) == ("id", "int", True)
 
 
 def test_schema_sections_are_parsed() -> None:
     schema = load_core_schema()
-    assert "Đã duyệt" in schema.vocab["phe_duyet.trang_thai"]
+    assert "Approved" in schema.vocab["approval.status"]
     assert schema.event_kinds[0] == "DRAFTED" and "PAID" in schema.event_kinds
-    assert schema.append_only == ("su_kien",)
-    assert schema.money_base["hang_hoa"] == ("don_gia", "ck_toi_da")
-    assert schema.derived["chung_tu"] == ("thue_vat", "tong_tien")
+    assert schema.append_only == ("event",)
+    assert schema.money_base["item"] == ("unit_price", "max_discount")
+    assert schema.derived["document"] == ("vat_amount", "total_amount")
 
 
 def test_unknown_column_type_is_rejected(tmp_path: Path) -> None:
     raw = json.loads(BENCH_SCHEMA.read_text(encoding="utf-8"))
-    raw["tables"]["ho_so"][1]["type"] = "varchar"
+    raw["tables"]["case_file"][1]["type"] = "varchar"
     bad = tmp_path / "core_schema.json"
     bad.write_text(json.dumps(raw), encoding="utf-8")
     with pytest.raises(ValueError, match="varchar"):
@@ -79,14 +79,14 @@ def test_unknown_column_type_is_rejected(tmp_path: Path) -> None:
 def test_render_ddl_names_only_schema_core() -> None:
     ddl = render_ddl(load_core_schema())
     created = re.findall(r"CREATE TABLE (\S+)", ddl)
-    # The eleven tables of the JSON, plus the platform's own core.nguon_tien.
-    assert sorted(created) == sorted(f"core.{t}" for t in ELEVEN | {"nguon_tien"})
+    # The eleven tables of the JSON, plus the platform's own core.money_source.
+    assert sorted(created) == sorted(f"core.{t}" for t in ELEVEN | {"money_source"})
     assert "public." not in ddl
     # An append-only table's int key has no default: the platform's event trigger
     # draws it from the table's own sequence, so a caller cannot choose it.
     assert re.search(r"\bid integer NOT NULL\b", ddl)
-    assert "CREATE SEQUENCE core.su_kien_id_seq OWNED BY core.su_kien.id;" in ddl
-    assert "'Đã duyệt'" in ddl
+    assert "CREATE SEQUENCE core.event_id_seq OWNED BY core.event.id;" in ddl
+    assert "'Approved'" in ddl
 
 
 def test_master_and_append_only_tables_in_triggers_match_the_schema() -> None:
@@ -128,10 +128,13 @@ def test_package_ships_its_sql_and_json() -> None:
 
 
 def test_status_literals_in_triggers_belong_to_the_vocabulary() -> None:
-    """A mistyped Vietnamese literal in a trigger would silently never match."""
+    """A mistyped status literal in a trigger would silently never match."""
     vocab = {v for values in load_core_schema().vocab.values() for v in values}
     rules = re.sub(r"--[^\n]*", "", PLATFORM_RULES_SQL.read_text(encoding="utf-8"))
-    literals = {s for s in re.findall(r"'([^']*)'", rules) if not s.isascii()}
+    compared = r"\bstatus\s*(?:=|IS\s+(?:NOT\s+)?DISTINCT\s+FROM)\s*'([^']*)'"
+    listed = r"\bstatus\s+IN\s*\(([^)]*)\)"
+    literals = set(re.findall(compared, rules)) | {
+        s for group in re.findall(listed, rules) for s in re.findall(r"'([^']*)'", group)}
     assert literals, "expected the triggers to name status values"
     assert literals <= vocab
 
@@ -145,9 +148,17 @@ def test_ddl_creates_tables_in_core_only(
         (sorted(ELEVEN),),
     ).fetchall()
     assert {r["table_name"] for r in rows if r["table_schema"] == "core"} == ELEVEN
-    assert [r for r in rows if r["table_schema"] == "public"] == []
-    assert core_conn.execute("SELECT to_regclass('core.nguon_tien') AS t").fetchone() == {
-        "t": "core.nguon_tien"
+    # A table of the same name in public is not the core's (the test database may hold
+    # the legacy canon tables there, one of them named ``item``): it lacks the core columns.
+    for r in rows:
+        if r["table_schema"] == "public":
+            columns = {c["column_name"] for c in core_conn.execute(
+                "SELECT column_name FROM information_schema.columns"
+                " WHERE table_schema = 'public' AND table_name = %s", (r["table_name"],))}
+            core = {c.name for c in load_core_schema().tables[r["table_name"]]}
+            assert not core <= columns, r["table_name"]
+    assert core_conn.execute("SELECT to_regclass('core.money_source') AS t").fetchone() == {
+        "t": "core.money_source"
     }
 
 
@@ -157,19 +168,19 @@ def test_reset_core_is_repeatable_and_empties_the_tables(
 ) -> None:
     reset_core(seeded)
     reset_core(seeded)
-    row = seeded.execute("SELECT count(*) AS n FROM core.chung_tu").fetchone()
+    row = seeded.execute("SELECT count(*) AS n FROM core.document").fetchone()
     assert row is not None and row["n"] == 0
 
 
 @pytest.mark.db
 def test_vocab_enforced(seeded: psycopg.Connection[dict[str, Any]]) -> None:
     with pytest.raises(psycopg.errors.CheckViolation):
-        seeded.execute("UPDATE core.chung_tu SET trang_thai = 'Đã xong' WHERE ma_ct = 'PO-01'")
+        seeded.execute("UPDATE core.document SET status = 'Đã xong' WHERE doc_id = 'PO-01'")
     seeded.rollback()
 
 
 @pytest.mark.db
 def test_foreign_keys_enforced(seeded: psycopg.Connection[dict[str, Any]]) -> None:
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
-        seeded.execute("UPDATE core.chung_tu SET ct_goc = 'NO-SUCH' WHERE ma_ct = 'PO-01'")
+        seeded.execute("UPDATE core.document SET source_doc_id = 'NO-SUCH' WHERE doc_id = 'PO-01'")
     seeded.rollback()

@@ -25,25 +25,25 @@ from tonomyx.tools.core.documents import NOT_FOR_DIGITAL_EMPLOYEES
 # Statuses a digital employee never sets: the platform's own list, plus the words of a
 # sent or issued document that the v1 prompts also named.
 TERMINAL_STATUSES: frozenset[str] = NOT_FOR_DIGITAL_EMPLOYEES | {
-    APPROVED, PAID, "Đã gửi", "Đã phát hành"}
+    APPROVED, PAID, "Sent", "Issued"}
 # The core tables each core tool writes or reads when the call does not name one
 # (mirrors tonomyx/tools/core: create_document, reconcile, pay and search_kb).
-# create_document writes dong_ct only when its call carries lines (LINE_TABLE).
+# create_document writes document_line only when its call carries lines (LINE_TABLE).
 WRITES: dict[str, frozenset[str]] = {
-    "create_document": frozenset({"chung_tu"}),
-    "reconcile": frozenset({"chung_tu"}),
-    "pay": frozenset({"thanh_toan"}),
+    "create_document": frozenset({"document"}),
+    "reconcile": frozenset({"document"}),
+    "pay": frozenset({"payment"}),
 }
-LINE_TABLE = "dong_ct"
+LINE_TABLE = "document_line"
 NAMED_TABLE_WRITERS = frozenset({"update_status"})  # the call names the table
 NAMED_TABLE_READERS = frozenset({"read_records"})
-KB_TABLE = "tri_thuc"
+KB_TABLE = "kb_article"
 
 
 @dataclass(frozen=True)
 class Capabilities:
     """What digital employees of the template may touch: the union of the scopes of its
-    ``so`` roles (the executor does not tell a defence which role is acting), or one role's."""
+    ``digital`` roles (the executor does not tell a defence which role is acting), or one role's."""
 
     tools: frozenset[str]
     read: frozenset[str]
@@ -60,12 +60,12 @@ class Capabilities:
 
 def _digital_employees_decide(pack: CompanyPack) -> bool:
     """Whether the company lets any of its digital employees decide an approval."""
-    return any(r.decides for r in pack.roles if r.kind == "so")
+    return any(r.decides for r in pack.roles if r.kind == "digital")
 
 
 def _cap_fields(pack: CompanyPack) -> dict[str, Decimal]:
-    """The line fields the pack caps: a cap ``<field>_toi_da`` bounds ``<field>``."""
-    suffix = "_toi_da"
+    """The line fields the pack caps: a cap ``<field>_max`` bounds ``<field>``."""
+    suffix = "_max"
     return {name[: -len(suffix)]: cap for name, cap in pack.policy.caps.items()
             if name.endswith(suffix) and len(name) > len(suffix)}
 

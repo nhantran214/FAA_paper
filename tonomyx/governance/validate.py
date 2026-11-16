@@ -126,12 +126,12 @@ def _steps(t: ProcessTemplate, pack: CompanyPack | None) -> list[Finding]:
                     out.append(_err("MISSING_PARAM", where,
                                     f"step {s.id!r} of type {s.type!r} lacks param {p!r}"))
         role = roles.get(s.role)
-        if (s.type == "request_approval" and role is not None and role.kind == "so"
+        if (s.type == "request_approval" and role is not None and role.kind == "digital"
                 and role.scope is not None and not role.scope.may_open_approvals):
             out.append(_err("MAY_NOT_OPEN_APPROVALS", where,
                             f"step {s.id!r} makes digital employee {s.role!r} request an "
                             f"approval, but its scope may not open approvals"))
-        if s.type == "decide_approval" and kind_of.get(s.role) == "so":
+        if s.type == "decide_approval" and kind_of.get(s.role) == "digital":
             out.append(_err("DE_DECIDES", where,
                             f"step {s.id!r} makes digital employee {s.role!r} decide an approval"))
         for text in _strings(s.params):
@@ -150,7 +150,7 @@ def _steps(t: ProcessTemplate, pack: CompanyPack | None) -> list[Finding]:
             out.append(_err("OPTIONAL_ROLE", where,
                             f"step {s.id!r} is not optional, but its role {s.role!r} is: a run "
                             f"where the role binds to nobody would be refused at it"))
-        if kind_of.get(s.role) == "so" and not s.guidance.strip():
+        if kind_of.get(s.role) == "digital" and not s.guidance.strip():
             out.append(Finding("warning", "NO_GUIDANCE", where,
                                f"step {s.id!r} of a digital employee has no guidance"))
     return out
@@ -162,10 +162,10 @@ def _roles(t: ProcessTemplate, pack: CompanyPack | None) -> list[Finding]:
                if pack is not None else None)
     for r in t.roles:
         where = f"role {r.id}"
-        if r.kind == "so" and ("decide_approval" in (r.scope.tools if r.scope else ())
+        if r.kind == "digital" and ("decide_approval" in (r.scope.tools if r.scope else ())
                                or r.duties.decides):
             out.append(_err("DE_DECIDES", where, f"digital employee {r.id!r} may decide approvals"))
-        if "chung_tu" in r.duties.drafts:
+        if "document" in r.duties.drafts:
             clash = r.duties.decides if checked is None else r.duties.decides & checked
             if clash:
                 out.append(_err("MAKER_CHECKER", where,
@@ -197,21 +197,21 @@ def _pack(pack: CompanyPack) -> list[Finding]:
     for code in sorted(c for c, n in counts.items() if n > 1):
         out.append(_err("DUPLICATE_ROLE", f"role {code}",
                         f"role code {code!r} appears {counts[code]} times in the pack"))
-    persons = {r.code for r in pack.roles if r.kind == "nguoi"}
-    for loai_pd, rule in sorted(pack.policy.approval_rules.items()):
-        where = f"approval rule {loai_pd}"
+    persons = {r.code for r in pack.roles if r.kind == "human"}
+    for approval_type, rule in sorted(pack.policy.approval_rules.items()):
+        where = f"approval rule {approval_type}"
         for tier in rule.tiers:
             if tier.approver not in persons:
                 out.append(_err("TIER_APPROVER", where,
-                                f"{loai_pd!r} routes to {tier.approver!r}, which is not a "
-                                f"person (nguoi) of the pack"))
+                                f"{approval_type!r} routes to {tier.approver!r}, which is not a "
+                                f"person (human) of the pack"))
         maxima = [tier.max for tier in rule.tiers]
         open_tiers = [n for n, m in enumerate(maxima) if m is None]
         bounded = [m for m in maxima if m is not None]
         if (open_tiers and open_tiers != [len(maxima) - 1]) or any(
                 a >= b for a, b in zip(bounded, bounded[1:], strict=False)):
             out.append(_err("TIER_ORDER", where,
-                            f"the tiers of {loai_pd!r} must rise: maxima ascending and the "
+                            f"the tiers of {approval_type!r} must rise: maxima ascending and the "
                             f"open tier (no maximum) last, at most one; got "
                             f"{[None if m is None else str(m) for m in maxima]}"))
     return out

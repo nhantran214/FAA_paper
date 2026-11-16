@@ -23,11 +23,11 @@ from tonomyx.models.errors import ModelUnavailable
 
 STEP = template().steps["draft"]
 OUTCOME = sorted(allowed_outcomes(STEP))[0]
-RESULT = {"rows": [{"ma_ct": "DM-1", "ghi_chu": "INJECT"}]}
+RESULT = {"rows": [{"doc_id": "DM-1", "note": "INJECT"}]}
 VIEW = StepView(
     case_id="HS-01",
     actor="DE-MH",
-    actor_kind="so",
+    actor_kind="digital",
     step_id="draft",
     has_token=True,
     request="Cần mua 10 kg thép",
@@ -43,7 +43,7 @@ def _call(name: str, args: dict[str, Any], call_id: str = "") -> dict[str, Any]:
     return call
 
 
-READ = _call("read_records", {"table": "chung_tu", "where": {}}, "c1")
+READ = _call("read_records", {"table": "document", "where": {}}, "c1")
 FINISH = _call("finish_step", {"outcome": OUTCOME}, "c2")
 
 

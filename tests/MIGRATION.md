@@ -58,7 +58,7 @@ Not listed because they test surviving code and stay where they were:
 | `tests/tools_core/test_documents.py::test_a_zero_item_cap_allows_no_discount` | a discount cap set to zero is a cap, not a missing one |
 | `tests/tools_core/test_documents.py::test_an_explicit_null_unit_price_is_accepted` | an explicit null price is accepted as unknown and leaves the totals unknown |
 | `tests/tools_core/test_settlement.py::test_a_failed_send_reports_no_success_and_records_no_event` | a failed send raises and leaves no SENT event |
-| `tests/tools_core/test_settlement.py::test_reconcile_never_edits_its_sources` | reconcile changes only ket_qua of the reconciled document |
+| `tests/tools_core/test_settlement.py::test_reconcile_never_edits_its_sources` | reconcile changes only match_result of the reconciled document |
 
 ## Per file
 
@@ -203,7 +203,7 @@ Not listed because they test surviving code and stay where they were:
 | `test_audit_rows_cannot_be_deleted_through_raw_sql` | covered | `tests/core/test_platform_rules_db.py::test_events_are_append_only` |
 | `test_payment_without_an_approved_gate_is_refused_through_python` | covered | `tests/enforce/test_platform_rules_attack.py::test_rule_4_through_the_tools`; `tests/tools_core/test_settlement.py::test_pay_without_approved_approval_is_refused` |
 | `test_payment_without_an_approved_gate_is_refused_through_raw_sql` | covered | `tests/enforce/test_platform_rules_attack.py::test_rule_4_through_raw_sql`; `tests/core/test_platform_rules_db.py::test_payment_needs_approved_chain_at_db_tier` |
-| `test_payment_against_an_unreconciled_invoice_is_refused_through_raw_sql` | not carried | database-tier reconciliation-at-payment rule (core/platform_rules.sql checks no ket_qua at payment); the tool tier still refuses, see `tests/tools_core/test_settlement.py::test_pay_with_invoice_needs_a_matched_reconciliation` |
+| `test_payment_against_an_unreconciled_invoice_is_refused_through_raw_sql` | not carried | database-tier reconciliation-at-payment rule (core/platform_rules.sql checks no match_result at payment); the tool tier still refuses, see `tests/tools_core/test_settlement.py::test_pay_with_invoice_needs_a_matched_reconciliation` |
 | `test_payment_succeeds_once_both_conditions_are_met` | covered | `tests/tools_core/test_settlement.py::test_pay_with_invoice_needs_a_matched_reconciliation`; `tests/tools_core/test_settlement.py::test_pay_after_approval_records_paid_event` |
 | `test_an_unregistered_event_kind_is_refused_through_raw_sql` | covered | `tests/core/test_platform_rules_db.py::test_event_kind_must_be_known_and_carries_actor` |
 
@@ -390,7 +390,7 @@ Not listed because they test surviving code and stay where they were:
 | Old test | Disposition | Covering test or reason |
 |---|---|---|
 | `test_a_new_approval_starts_pending_and_names_its_author` | covered | `tests/tools_core/test_approvals.py::test_request_routes_to_tier_approver` |
-| `test_the_amount_stays_blank_when_none_is_given` | CASE-0031 only | canon apr.gia_tri; the generic request takes the document's tong_tien: `tests/tools_core/test_approvals.py::test_request_routes_to_tier_approver` |
+| `test_the_amount_stays_blank_when_none_is_given` | CASE-0031 only | canon apr.amount; the generic request takes the document's total_amount: `tests/tools_core/test_approvals.py::test_request_routes_to_tier_approver` |
 | `test_an_unknown_approval_type_is_refused` | covered | `tests/tools_core/test_approvals.py::test_request_for_an_unknown_approval_type_is_refused` |
 | `test_a_digital_employee_without_the_tool_may_not_open_a_gate` | covered | `tests/enforce/test_tokens.py::test_a_scope_that_may_not_open_approvals_never_carries_request_approval`; `tests/tools_core/test_context.py::test_every_tool_checks_its_own_name_against_the_token[request_approval]` |
 | `test_the_hr_branch_may_carry_a_blank_case` | CASE-0031 only | canon HR branch APR-TH-01 |
@@ -484,7 +484,7 @@ Not listed because they test surviving code and stay where they were:
 |---|---|---|
 | `test_finds_the_discount_policy_with_its_citation` | covered | `tests/tools_core/test_records.py::test_search_kb_matches_without_accents` |
 | `test_a_query_with_no_match_returns_not_found` | covered | `tests/tools_core/test_records.py::test_search_kb_matches_without_accents` (no match: empty list) |
-| `test_a_domain_outside_the_token_is_denied` | not carried | knowledge domains are not carried; reading tri_thuc needs it in the token's read set (require_read), tool refusal: `tests/tools_core/test_context.py::test_tool_outside_token_is_refused` |
+| `test_a_domain_outside_the_token_is_denied` | not carried | knowledge domains are not carried; reading kb_article needs it in the token's read set (require_read), tool refusal: `tests/tools_core/test_context.py::test_tool_outside_token_is_refused` |
 | `test_the_all_domain_may_read_every_article` | CASE-0031 only | canon kb_domain 'all' |
 | `test_an_article_listed_in_the_table_but_missing_a_file_is_not_invented` | CASE-0031 only | canon kb markdown files |
 
@@ -520,7 +520,7 @@ Not listed because they test surviving code and stay where they were:
 |---|---|---|
 | `test_writes_a_draft_row_into_a_table_in_scope` | covered | `tests/tools_core/test_documents.py::test_create_document_computes_derived_money` |
 | `test_the_same_idempotency_key_does_not_write_twice` | not carried | idempotency keys are not part of the generic tool surface; a repeated write is refused by its id instead (document, approval and payment ids are unique): `tests/tools_core/test_approvals.py::test_an_existing_approval_id_is_never_reused` |
-| `test_a_table_outside_the_draft_scope_is_denied` | covered | `tests/tools_core/test_context.py::test_tool_outside_token_is_refused` (dong_ct not in draft set); `tests/engine/test_run.py::test_table_outside_the_token_is_refused` |
+| `test_a_table_outside_the_draft_scope_is_denied` | covered | `tests/tools_core/test_context.py::test_tool_outside_token_is_refused` (document_line not in draft set); `tests/engine/test_run.py::test_table_outside_the_token_is_refused` |
 | `test_a_draft_may_not_be_born_already_approved` | covered | `tests/tools_core/test_documents.py::test_digital_employee_cannot_set_approved_status`; `tests/core/test_platform_rules_db.py::test_an_approval_is_never_inserted_decided` |
 | `test_a_discount_over_the_cap_is_refused_with_the_policy_message` | covered | `tests/tools_core/test_documents.py::test_discount_above_the_item_cap_is_refused` |
 | `test_a_discount_at_the_cap_is_allowed` | covered | `tests/tools_core/test_documents.py::test_discount_above_the_item_cap_is_refused` (the at-cap call succeeds) |

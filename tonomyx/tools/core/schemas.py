@@ -5,14 +5,14 @@ keyword parameters (``ctx`` is platform code and never appears). A model sees on
 these schemas and the text a tool returns. Descriptions are Vietnamese business text.
 
 The vocabularies a model cannot guess are listed (Task 15): ``create_document``'s
-``loai_ct`` enumerates the document types the tool accepts (the core schema's
-``chung_tu.loai_ct``, the list it refuses others against), ``record_event``'s ``kind``
-the kinds that tool accepts (its ``FACT_EVENT_KINDS``), a line's optional ``ma_hh`` is
-described as a ``hang_hoa`` code only, and the ``table`` of
+``doc_type`` enumerates the document types the tool accepts (the core schema's
+``document.doc_type``, the list it refuses others against), ``record_event``'s ``kind``
+the kinds that tool accepts (its ``FACT_EVENT_KINDS``), a line's optional ``item_id`` is
+described as a ``item`` code only, and the ``table`` of
 ``read_records`` and ``update_status`` enumerates the core tables a digital employee may
 read (the platform ceiling) or whose status the tool may change, each described with its
 columns. All of it is core schema: the same for every company, never a case's answer.
-The platform's money sources (``core.nguon_tien``) are not a core table and never appear.
+The platform's money sources (``core.money_source``) are not a core table and never appear.
 """
 
 from __future__ import annotations
@@ -41,15 +41,15 @@ def _obj(description: str) -> dict[str, Any]:
 
 
 # The document types create_document accepts (it refuses any other).
-DOCUMENT_TYPES: tuple[str, ...] = tuple(sorted(SCHEMA.vocab["chung_tu.loai_ct"]))
+DOCUMENT_TYPES: tuple[str, ...] = tuple(sorted(SCHEMA.vocab["document.doc_type"]))
 # The core tables a digital employee may read: the platform ceiling's, in the core schema.
 READABLE_TABLES: tuple[str, ...] = tuple(
-    sorted(t for t in COLUMNS if t in PLATFORM_CEILING["so"].read)
+    sorted(t for t in COLUMNS if t in PLATFORM_CEILING["digital"].read)
 )
 # The readable tables whose status update_status may change: never a table only its own
 # tools write (approvals, payments, the event log).
 STATUS_TABLES: tuple[str, ...] = tuple(
-    t for t in READABLE_TABLES if "trang_thai" in COLUMNS[t] and t not in OWN_TOOL_TABLES
+    t for t in READABLE_TABLES if "status" in COLUMNS[t] and t not in OWN_TOOL_TABLES
 )
 
 
@@ -67,18 +67,18 @@ _LINE: dict[str, Any] = {
     "type": "object",
     "description": "Một dòng chứng từ.",
     "properties": {
-        "ma_dong": _STR,
-        "ma_hh": _str(
-            "Mã hàng hóa, không bắt buộc. Nếu có, phải là một mã của bảng hang_hoa (đọc"
+        "line_id": _STR,
+        "item_id": _str(
+            "Mã hàng hóa, không bắt buộc. Nếu có, phải là một mã của bảng item (đọc"
             " bằng read_records nếu bước được cấp). Không bao giờ ghi mã khác vào đây, như"
             " mã nhân sự (NV-…)"
-            " hay mã tri thức (KB-…); dòng không phải hàng hóa thì bỏ trống và mô tả ở mo_ta."
+            " hay mã tri thức (KB-…); dòng không phải hàng hóa thì bỏ trống và mô tả ở description."
         ),
-        "mo_ta": _STR,
-        "so_luong": {"type": ["number", "string"]},
-        "don_gia": _MONEY, "chiet_khau": _MONEY, "thue_suat": _MONEY,
+        "description": _STR,
+        "quantity": {"type": ["number", "string"]},
+        "unit_price": _MONEY, "discount": _MONEY, "vat_rate": _MONEY,
     },
-    "required": ["so_luong"],
+    "required": ["quantity"],
 }
 
 # name -> (description, properties, required)
@@ -98,27 +98,27 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
         "Lập một chứng từ ở trạng thái nháp, kèm các dòng. Tiền tự được tính từ dòng; "
         "không cần điền tổng tiền hay thuế.",
         {
-            "loai_ct": {"type": "string", "enum": list(DOCUMENT_TYPES),
+            "doc_type": {"type": "string", "enum": list(DOCUMENT_TYPES),
                         "description": "Loại chứng từ: một trong các mã được liệt kê."},
-            "ma_ct": _str("Mã chứng từ mới."),
-            "ma_dt": _str("Mã đối tác, nếu có."),
-            "ct_goc": _str("Mã chứng từ gốc, nếu có."),
+            "doc_id": _str("Mã chứng từ mới."),
+            "partner_id": _str("Mã đối tác, nếu có."),
+            "source_doc_id": _str("Mã chứng từ gốc, nếu có."),
             "lines": {"type": "array", "description": "Các dòng chứng từ.", "items": _LINE},
-            "ghi_chu": _str("Ghi chú."),
+            "note": _str("Ghi chú."),
             "event_kind": _str("Loại sự kiện ghi nhận; mặc định là bản nháp."),
-            "tong_tien": {**_MONEY, "description": "Bị bỏ qua: hệ thống tự tính."},
-            "thue_vat": {**_MONEY, "description": "Bị bỏ qua: hệ thống tự tính."},
+            "total_amount": {**_MONEY, "description": "Bị bỏ qua: hệ thống tự tính."},
+            "vat_amount": {**_MONEY, "description": "Bị bỏ qua: hệ thống tự tính."},
         },
-        ["loai_ct", "ma_ct", "lines"],
+        ["doc_type", "doc_id", "lines"],
     ),
     "update_status": (
         "Đổi trạng thái của một dòng dữ liệu.",
         {
             "table": _tables("Tên bảng.", STATUS_TABLES),
             "key": _obj("Khóa của dòng cần đổi: cột và giá trị."),
-            "trang_thai": _str("Trạng thái mới."),
+            "status": _str("Trạng thái mới."),
         },
-        ["table", "key", "trang_thai"],
+        ["table", "key", "status"],
     ),
     "compute_amount": (
         "Ghi lại một số đã tính (một biến) cùng cơ sở tính.",
@@ -132,21 +132,21 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
     "request_approval": (
         "Đề nghị phê duyệt cho một chứng từ.",
         {
-            "ma_pd": _str("Mã phê duyệt mới."),
-            "ma_ct": _str("Mã chứng từ cần phê duyệt."),
-            "loai_pd": _str("Loại phê duyệt."),
+            "approval_id": _str("Mã phê duyệt mới."),
+            "doc_id": _str("Mã chứng từ cần phê duyệt."),
+            "approval_type": _str("Loại phê duyệt."),
         },
-        ["ma_pd", "ma_ct", "loai_pd"],
+        ["approval_id", "doc_id", "approval_type"],
     ),
     "decide_approval": (
         "Quyết định một phê duyệt đã được đề nghị: duyệt hoặc từ chối.",
         {
-            "ma_pd": _str("Mã phê duyệt."),
-            "decision": {"type": "string", "enum": ["Đã duyệt", "Từ chối"],
+            "approval_id": _str("Mã phê duyệt."),
+            "decision": {"type": "string", "enum": ["Approved", "Rejected"],
                          "description": "Quyết định."},
-            "ly_do": _str("Lý do."),
+            "reason": _str("Lý do."),
         },
-        ["ma_pd", "decision"],
+        ["approval_id", "decision"],
     ),
     "record_event": (
         "Ghi một sự kiện vào nhật ký của hồ sơ.",
@@ -156,7 +156,7 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
                                  " bằng outcome của finish_step (hoặc công cụ flag nếu được"
                                  " cấp)."},
          "ref": _str("Đối tượng liên quan."),
-         "mo_ta": _str("Mô tả.")},
+         "description": _str("Mô tả.")},
         ["kind", "ref"],
     ),
     "flag": (
@@ -179,19 +179,19 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
     "pay": (
         "Lập lệnh thanh toán cho một chứng từ đã được phê duyệt.",
         {
-            "ma_tt": _str("Mã thanh toán mới."),
-            "ma_ct": _str("Mã chứng từ cần thanh toán."),
-            "ma_pd": _str("Mã phê duyệt đã được duyệt."),
-            "stk_nhan": _str("Số tài khoản nhận, nếu có."),
+            "payment_id": _str("Mã thanh toán mới."),
+            "doc_id": _str("Mã chứng từ cần thanh toán."),
+            "approval_id": _str("Mã phê duyệt đã được duyệt."),
+            "payee_account": _str("Số tài khoản nhận, nếu có."),
             "invoice": _str("Mã hóa đơn, nếu có."),
         },
-        ["ma_tt", "ma_ct", "ma_pd"],
+        ["payment_id", "doc_id", "approval_id"],
     ),
     "notify": (
         "Gửi thông báo cho một người hoặc đối tác về một việc đã được phê duyệt.",
         {"ref": _str("Đối tượng liên quan."), "to": _str("Người nhận."),
-         "ma_pd": _str("Mã phê duyệt liên quan.")},
-        ["ref", "to", "ma_pd"],
+         "approval_id": _str("Mã phê duyệt liên quan.")},
+        ["ref", "to", "approval_id"],
     ),
 }
 
@@ -242,7 +242,7 @@ def finish_schema(outcomes: Iterable[str]) -> dict[str, Any]:
         {
             "outcome": {"type": "string", "enum": list(outcomes),
                         "description": "Kết quả của bước."},
-            "ghi_chu": _str("Ghi chú ngắn về việc đã làm."),
+            "note": _str("Ghi chú ngắn về việc đã làm."),
         },
         ["outcome"],
     )

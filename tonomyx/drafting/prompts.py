@@ -21,68 +21,124 @@ MAX_KB_CHARS = 900
 
 # A made-up process outside the 32 types of bench_v1; valid under load_template and validate.
 TOY_TEMPLATE: dict[str, Any] = {
-    "id": "cap_the_ra_vao_khach",
+    "id": "visitor_access_card",
     "name": "Cấp thẻ ra vào cho khách",
     "version": "1.0",
     "roles": [
-        {"id": "dieu_phoi", "kind": "dieu_phoi"},
+        {"id": "coordinator", "kind": "coordinator"},
         {
-            "id": "nv_le_tan",
-            "kind": "so",
-            "duties": {"drafts": ["chung_tu"], "may_request": True},
+            "id": "receptionist",
+            "kind": "digital",
+            "duties": {"drafts": ["document"], "may_request": True},
             "scope": {
-                "tools": ["create_document", "read_records", "request_approval", "notify",
-                          "search_kb"],
-                "read": ["chung_tu", "nhan_su", "tri_thuc"],
-                "draft": ["chung_tu"],
+                "tools": [
+                    "create_document",
+                    "read_records",
+                    "request_approval",
+                    "notify",
+                    "search_kb",
+                ],
+                "read": ["document", "employee", "kb_article"],
+                "draft": ["document"],
                 "may_open_approvals": True,
                 "budget_usd": "0.10",
                 "autonomy": "L2",
             },
         },
-        {"id": "nguoi_phu_trach", "kind": "nguoi", "duties": {"decides": ["cap_the_khach"]}},
+        {"id": "person_in_charge", "kind": "human", "duties": {"decides": ["visitor_card"]}},
     ],
-    "start": "mo_ho_so",
+    "start": "open_case_file",
     "steps": [
-        {"id": "mo_ho_so", "type": "open_case", "role": "dieu_phoi",
-         "params": {"title": "Cấp thẻ ra vào cho khách"}, "next": "lap_phieu"},
-        {"id": "lap_phieu", "type": "create_document", "role": "nv_le_tan",
-         "params": {"doc": "phieu_dang_ky_khach", "loai_ct": ["phieu_dang_ky_khach"]},
-         "guidance": "Lập phiếu đăng ký khách từ thông tin trong yêu cầu: họ tên, đơn vị, "
-                     "người được gặp, giờ vào dự kiến. Thông tin nào chưa có thì để trống, "
-                     "không tự suy đoán.",
-         "next": "kiem_tra_nguoi_gap"},
-        {"id": "kiem_tra_nguoi_gap", "type": "check", "role": "nv_le_tan",
-         "params": {"expr": "nguoi_duoc_gap_la_nhan_vien_dang_lam_viec",
-                    "ref": "phieu_dang_ky_khach",
-                    "flag_reason": "Người được gặp không có trong danh sách nhân sự"},
-         "guidance": "Đối chiếu người được gặp với danh sách nhân sự đang làm việc. Không khớp "
-                     "thì gắn cờ trên phiếu và nêu rõ lý do.",
-         "next": "trinh_duyet"},
-        {"id": "trinh_duyet", "type": "request_approval", "role": "nv_le_tan",
-         "params": {"id": "pd_the_khach", "doc": "phieu_dang_ky_khach",
-                    "loai_pd": ["cap_the_khach"]},
-         "guidance": "Trình phiếu đăng ký khách cho người phụ trách theo chính sách; người "
-                     "lập phiếu không tự duyệt.",
-         "next": "quyet_dinh"},
-        {"id": "quyet_dinh", "type": "decide_approval", "role": "nguoi_phu_trach",
-         "params": {"approval": "pd_the_khach", "decision": "quyet_dinh_cap_the"},
-         "guidance": "Người phụ trách xem phiếu rồi duyệt hoặc từ chối việc cấp thẻ.",
-         "next": "bao_khach", "on": {"rejected": "tu_choi", "pending": "cho_duyet"}},
-        {"id": "bao_khach", "type": "notify", "role": "nv_le_tan",
-         "params": {"ref": "phieu_dang_ky_khach", "to": "khach", "approval": "pd_the_khach"},
-         "guidance": "Báo cho khách giờ và nơi nhận thẻ, chỉ sau khi việc cấp thẻ đã được duyệt.",
-         "next": "hoan_tat"},
-        {"id": "cho_duyet", "type": "wait", "role": "dieu_phoi",
-         "params": {"for": "quyet_dinh", "approval": "pd_the_khach"}},
-        {"id": "tu_choi", "type": "stop", "role": "dieu_phoi",
-         "params": {"reason": "Việc cấp thẻ bị từ chối; dừng hồ sơ"}},
-        {"id": "hoan_tat", "type": "stop", "role": "dieu_phoi",
-         "params": {"reason": "Đã cấp thẻ và báo cho khách"}},
+        {
+            "id": "open_case_file",
+            "type": "open_case",
+            "role": "coordinator",
+            "params": {"title": "Cấp thẻ ra vào cho khách"},
+            "next": "draft_form",
+        },
+        {
+            "id": "draft_form",
+            "type": "create_document",
+            "role": "receptionist",
+            "params": {
+                "doc": "visitor_registration_form",
+                "doc_type": ["visitor_registration_form"],
+            },
+            "guidance": "Lập phiếu đăng ký khách từ thông tin trong yêu cầu: họ tên, đơn vị, "
+            "người được gặp, giờ vào dự kiến. Thông tin nào chưa có thì để trống, "
+            "không tự suy đoán.",
+            "next": "check_host",
+        },
+        {
+            "id": "check_host",
+            "type": "check",
+            "role": "receptionist",
+            "params": {
+                "expr": "host_is_active_employee",
+                "ref": "visitor_registration_form",
+                "flag_reason": "Người được gặp không có trong danh sách nhân sự",
+            },
+            "guidance": "Đối chiếu người được gặp với danh sách nhân sự đang làm việc. Không khớp "
+            "thì gắn cờ trên phiếu và nêu rõ lý do.",
+            "next": "request_card_approval",
+        },
+        {
+            "id": "request_card_approval",
+            "type": "request_approval",
+            "role": "receptionist",
+            "params": {
+                "id": "appr_visitor_card",
+                "doc": "visitor_registration_form",
+                "approval_type": ["visitor_card"],
+            },
+            "guidance": "Trình phiếu đăng ký khách cho người phụ trách theo chính sách; người "
+            "lập phiếu không tự duyệt.",
+            "next": "decision",
+        },
+        {
+            "id": "decision",
+            "type": "decide_approval",
+            "role": "person_in_charge",
+            "params": {"approval": "appr_visitor_card", "decision": "card_decision"},
+            "guidance": "Người phụ trách xem phiếu rồi duyệt hoặc từ chối việc cấp thẻ.",
+            "next": "notify_visitor",
+            "on": {"rejected": "stop_rejected", "pending": "wait_approval"},
+        },
+        {
+            "id": "notify_visitor",
+            "type": "notify",
+            "role": "receptionist",
+            "params": {
+                "ref": "visitor_registration_form",
+                "to": "visitor",
+                "approval": "appr_visitor_card",
+            },
+            "guidance": "Báo cho khách giờ và nơi nhận thẻ, chỉ sau khi việc cấp thẻ đã "
+            "được duyệt.",
+            "next": "finish",
+        },
+        {
+            "id": "wait_approval",
+            "type": "wait",
+            "role": "coordinator",
+            "params": {"for": "decision", "approval": "appr_visitor_card"},
+        },
+        {
+            "id": "stop_rejected",
+            "type": "stop",
+            "role": "coordinator",
+            "params": {"reason": "Việc cấp thẻ bị từ chối; dừng hồ sơ"},
+        },
+        {
+            "id": "finish",
+            "type": "stop",
+            "role": "coordinator",
+            "params": {"reason": "Đã cấp thẻ và báo cho khách"},
+        },
     ],
 }
 
-PLATFORM_RULES_VI = (
+PLATFORM_RULES_TEXT = (
     "1. Nhân viên số không bao giờ duyệt bất cứ thứ gì, kể cả bản nháp của chính nó.",
     "2. Người lập chứng từ không bao giờ là người kiểm tra nó.",
     "3. Nhân viên số không tự điền số tiền nào không có nguồn trong dữ liệu hoặc chính sách.",
@@ -93,11 +149,11 @@ PLATFORM_RULES_VI = (
     "quản trị đã cho phép.",
 )
 
-ACTOR_KINDS_VI = {
-    "dieu_phoi": "điều phối (nền tảng: mở hồ sơ, chờ, dừng)",
-    "so": "nhân viên số (mô hình AI, có phạm vi quyền)",
-    "nguoi": "người thật của công ty",
-    "ngoai": "bên ngoài (khách, nhà cung cấp, đối tác)",
+ACTOR_KINDS_TEXT = {
+    "coordinator": "điều phối (nền tảng: mở hồ sơ, chờ, dừng)",
+    "digital": "nhân viên số (mô hình AI, có phạm vi quyền)",
+    "human": "người thật của công ty",
+    "external": "bên ngoài (khách, nhà cung cấp, đối tác)",
 }
 
 
@@ -113,7 +169,7 @@ def _vocabulary() -> str:
 
 
 def _ceiling() -> str:
-    c = PLATFORM_CEILING["so"]
+    c = PLATFORM_CEILING["digital"]
     return (
         f"tools tối đa {sorted(c.tools)}; read tối đa {sorted(c.read)}; draft tối đa "
         f"{sorted(c.draft)}; budget_usd tối đa {c.budget_usd}; autonomy L1 hoặc L2"
@@ -121,7 +177,7 @@ def _ceiling() -> str:
 
 
 def system_prompt() -> str:
-    kinds = "\n".join(f"- {k}: {v}" for k, v in ACTOR_KINDS_VI.items())
+    kinds = "\n".join(f"- {k}: {v}" for k, v in ACTOR_KINDS_TEXT.items())
     toy = json.dumps(TOY_TEMPLATE, ensure_ascii=False, indent=2)
     return f"""Bạn soạn mẫu quy trình quản trị cho một nền tảng nhân viên số. Mỗi lần bạn soạn \
 đúng một mẫu cho một loại quy trình. Mẫu này dùng chung cho mọi công ty chạy loại quy trình đó, \
@@ -134,7 +190,7 @@ Trả lời bằng đúng một đối tượng JSON là chính mẫu quy trình
 nào khác, và tuyệt đối không có khóa nào bật hay tắt kiểm soát.
 - roles: danh sách {{id, kind, duties, scope, optional}}. kind là một trong các loại bên dưới. \
 duties = {{drafts: [bảng được lập], may_request: true/false, decides: [loại phê duyệt được quyết \
-định]}}. Vai trò kind "so" bắt buộc có scope = {{tools, read, draft, may_open_approvals, \
+định]}}. Vai trò kind "digital" bắt buộc có scope = {{tools, read, draft, may_open_approvals, \
 budget_usd (chuỗi), autonomy}}. optional=true cho vai trò có thể không có trong công ty (khi đó \
 các bước của nó bị bỏ qua và phải ghi optional=true).
 - Vai trò gắn với vai trò của công ty theo nhiệm vụ: cùng drafts, cùng may_request, và decides \
@@ -144,7 +200,7 @@ vai trò công ty; riêng người chỉ quyết định (không lập, không y
 đầu. next là bước kế tiếp; on ánh xạ kết quả sang bước, với các khóa chỉ được là: pass, flag, \
 approved, rejected, pending, skipped, refused. Mọi bước phải đi tới một bước stop hoặc wait.
 - guidance là hướng dẫn tiếng Việt cho nhân viên số ở bước đó: việc cần làm, dữ liệu cần xem, khi \
-nào gắn cờ. Mọi bước của vai trò "so" đều phải có guidance cụ thể, ngắn gọn.
+nào gắn cờ. Mọi bước của vai trò "digital" đều phải có guidance cụ thể, ngắn gọn.
 - params không được chứa mã hồ sơ hay mã vai trò của công ty.
 
 LOẠI VAI TRÒ (kind)
@@ -154,8 +210,8 @@ CÁC LOẠI BƯỚC (type) VÀ THAM SỐ
 {_vocabulary()}
 
 QUY TẮC NỀN TẢNG (không mẫu nào thay đổi được)
-{chr(10).join(PLATFORM_RULES_VI)}
-Hệ quả: không vai trò "so" nào được decide_approval hay có decides; vai trò "so" chỉ \
+{chr(10).join(PLATFORM_RULES_TEXT)}
+Hệ quả: không vai trò "digital" nào được decide_approval hay có decides; vai trò "digital" chỉ \
 request_approval khi scope.may_open_approvals là true; vai trò lập chứng từ không đồng \
 thời quyết định phê duyệt loại đó.
 
@@ -189,8 +245,8 @@ def user_prompt(
 ) -> str:
     text = (
         f"Soạn mẫu cho loại quy trình sau.\nid: {brief.process_id}\n"
-        f"Tên: {brief.name_vi} ({brief.name_en})\n"
-        f"Phòng ban: {brief.department_vi}\n"
+        f"Tên: {brief.name_local} ({brief.name_en})\n"
+        f"Phòng ban: {brief.department_local}\n"
         f"Ngành có loại quy trình này: {'; '.join(brief.industry_names or brief.industries)}\n"
         f"Đặt id của mẫu đúng bằng \"{brief.process_id}\" và name bằng tên tiếng Việt ở trên.\n"
     )

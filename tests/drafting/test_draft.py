@@ -22,15 +22,15 @@ BRIEF = ProcessBrief("procure_to_pay", "Mua đến trả", "Procure to pay", "mu
 IDENT = ModelIdentity("fake", "hosted:fake")
 
 ROLES = (
-    "ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai\nDP-01,dieu_phoi,,,\n"
-    "DE-01,so,chung_tu,t,\nKTT-01,nguoi,,,de_nghi_chi\n"
+    "role_code,kind,drafts,may_request_approval,decides\nDP-01,coordinator,,,\n"
+    "DE-01,digital,document,t,\nKTT-01,human,,,payment_request\n"
 )
 
 
 def good_template(process_id: str = "procure_to_pay") -> dict[str, Any]:
     t = deepcopy(TOY_TEMPLATE)
     t["id"] = process_id
-    t["roles"][2]["duties"]["decides"] = ["de_nghi_chi"]
+    t["roles"][2]["duties"]["decides"] = ["payment_request"]
     return t
 
 
@@ -87,7 +87,7 @@ def test_blind_prompt_contains_no_case_text(tmp_path: Path) -> None:
         texts = [t["name"]] + [s["guidance"] for s in t["steps"] if s.get("guidance")]
         texts += [s["params"].get("reason", "") for s in t["steps"]]
         for text in texts:
-            if text and text != "Hoàn tất":
+            if text and text != "Completed":
                 assert text not in prompts, text
     for industry in BRIEF.industry_names:
         assert industry in prompts
@@ -162,10 +162,10 @@ def test_manifest_hashes_match_files(tmp_path: Path) -> None:
 
 def test_informed_requires_binding_to_every_source_case(tmp_path: Path) -> None:
     root = make_bench(tmp_path, {"C1": "san_xuat", "C2": "y_te"})
-    # Task 14: C2's company has no digital employee (no role of kind so): the template
+    # Task 14: C2's company has no digital employee (no role of kind digital): the template
     # cannot be mapped there.
     (root / "C2" / "roles.csv").write_text(
-        ROLES.replace("DE-01,so,chung_tu,t,\n", ""), encoding="utf-8")
+        ROLES.replace("DE-01,digital,document,t,\n", ""), encoding="utf-8")
     (root / "C1" / "roles.csv").write_text(ROLES, encoding="utf-8")
     views = {"procure_to_pay": [case_view(root / c, placeholder_inputs(c)) for c in ("C1", "C2")]}
     model = Fake([good_template()])
@@ -176,7 +176,7 @@ def test_informed_requires_binding_to_every_source_case(tmp_path: Path) -> None:
     # A company whose person decides another approval type: mapped by the best overlap, a
     # warning (INEXACT_BINDING), not an error.
     (root / "C2" / "roles.csv").write_text(
-        ROLES.replace("de_nghi_chi", "khac"), encoding="utf-8")
+        ROLES.replace("payment_request", "other"), encoding="utf-8")
     views = {"procure_to_pay": [case_view(root / c, placeholder_inputs(c)) for c in ("C1", "C2")]}
     [r] = run(Fake([good_template()]), tmp_path / "inexact", "informed", views)
     assert r.status == "valid"

@@ -18,16 +18,20 @@ def _payment_request(make_ctx: MakeCtx, *, approve: bool | None) -> None:
     """PAY-01 for 15 x HH-01 to NCC-01, approval PD-01 routed to KTT; decided when asked."""
     create_document(
         make_ctx(),
-        loai_ct="de_nghi_chi",
-        ma_ct="PAY-01",
-        ma_dt="NCC-01",
-        ct_goc="INV-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": 15, "don_gia": 50000}],
+        doc_type="payment_request",
+        doc_id="PAY-01",
+        partner_id="NCC-01",
+        source_doc_id="INV-01",
+        lines=[{"item_id": "HH-01", "quantity": 15, "unit_price": 50000}],
     )
-    request_approval(make_ctx(), ma_pd="PD-01", ma_ct="PAY-01", loai_pd="de_nghi_chi")
+    request_approval(
+        make_ctx(), approval_id="PD-01", doc_id="PAY-01", approval_type="payment_request"
+    )
     if approve is not None:
         decide_approval(
-            make_ctx("KTT", "nguoi"), ma_pd="PD-01", decision="Đã duyệt" if approve else "Từ chối"
+            make_ctx("KTT", "human"),
+            approval_id="PD-01",
+            decision="Approved" if approve else "Rejected",
         )
 
 
@@ -36,30 +40,32 @@ def _payment_request(make_ctx: MakeCtx, *, approve: bool | None) -> None:
 
 def test_reconcile_reports_shortfall(world: Conn, make_ctx: MakeCtx) -> None:
     out = reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")
-    assert out["result"] == "Cần kiểm"
+    assert out["result"] == "Needs review"
     assert out["diff"] == {"HH-01": -3}
     assert (
-        one(world, "SELECT ket_qua FROM core.chung_tu WHERE ma_ct = 'INV-01'")["ket_qua"]
-        == "Cần kiểm"
+        one(world, "SELECT match_result FROM core.document WHERE doc_id = 'INV-01'")["match_result"]
+        == "Needs review"
     )
-    event = one(world, "SELECT kind, ref FROM core.su_kien")
+    event = one(world, "SELECT kind, ref FROM core.event")
     assert (event["kind"], event["ref"]) == ("RECONCILED", "INV-01")
 
 
 def test_reconcile_matches_full_receipt(world: Conn, make_ctx: MakeCtx) -> None:
-    world.execute("UPDATE core.dong_ct SET so_luong = 15 WHERE ma_dong = 'GRN-01-1'")
+    world.execute("UPDATE core.document_line SET quantity = 15 WHERE line_id = 'GRN-01-1'")
     world.commit()
     out = reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received=["GRN-01"])
-    assert out == {"result": "Khớp", "diff": {}}
+    assert out == {"result": "Matched", "diff": {}}
 
 
 def test_reconcile_flags_price_beyond_tolerance(world: Conn, make_ctx: MakeCtx) -> None:
-    world.execute("UPDATE core.dong_ct SET so_luong = 15 WHERE ma_dong = 'GRN-01-1'")
-    world.execute("UPDATE core.dong_ct SET don_gia = 53000 WHERE ma_dong = 'INV-01-1'")  # +6% > 5%
+    world.execute("UPDATE core.document_line SET quantity = 15 WHERE line_id = 'GRN-01-1'")
+    world.execute(
+        "UPDATE core.document_line SET unit_price = 53000 WHERE line_id = 'INV-01-1'"
+    )  # +6% > 5%
     world.commit()
     assert (
         reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")["result"]
-        == "Cần kiểm"
+        == "Needs review"
     )
 
 
@@ -74,84 +80,91 @@ def test_reconcile_refuses_documents_of_another_case(make_ctx: MakeCtx) -> None:
 def test_pay_without_approved_approval_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=None)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
-    assert rows(world, "SELECT 1 FROM core.thanh_toan") == []
-    assert rows(world, "SELECT 1 FROM core.su_kien WHERE kind = 'PAID'") == []
+        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    assert rows(world, "SELECT 1 FROM core.payment") == []
+    assert rows(world, "SELECT 1 FROM core.event WHERE kind = 'PAID'") == []
 
 
 def test_pay_after_rejection_is_refused(make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=False)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
+        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
 
 
 def test_pay_with_an_approval_of_another_document_is_refused(make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     create_document(
         make_ctx(),
-        loai_ct="de_nghi_chi",
-        ma_ct="PAY-02",
-        ma_dt="NCC-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": 1, "don_gia": 50000}],
+        doc_type="payment_request",
+        doc_id="PAY-02",
+        partner_id="NCC-01",
+        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
     )
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), ma_tt="TT-02", ma_ct="PAY-02", ma_pd="PD-01")
+        pay(make_ctx(), payment_id="TT-02", doc_id="PAY-02", approval_id="PD-01")
 
 
 def test_pay_with_a_given_approval_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
     # An approval in the given data is history: it never clears a payment of this run.
     create_document(
         make_ctx(),
-        loai_ct="de_nghi_chi",
-        ma_ct="PAY-03",
-        ma_dt="NCC-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": 1, "don_gia": 50000}],
+        doc_type="payment_request",
+        doc_id="PAY-03",
+        partner_id="NCC-01",
+        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
     )
     world.execute(
-        "INSERT INTO core.phe_duyet (ma_pd, case_id, ma_ct, loai_pd, nguoi_yeu_cau, nguoi_duyet,"
-        " gia_tri, trang_thai) VALUES ('PD-OLD', 'HS-01', 'PAY-03', 'de_nghi_chi', 'NV-X', 'KTT',"
-        " 50000, 'Đã duyệt')"
+        "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
+        " approver,"
+        " amount, status) VALUES ('PD-OLD', 'HS-01', 'PAY-03', 'payment_request', 'NV-X', 'KTT',"
+        " 50000, 'Approved')"
     )
     world.commit()
     with pytest.raises(ToolDenied, match="this run"):
-        pay(make_ctx(), ma_tt="TT-03", ma_ct="PAY-03", ma_pd="PD-OLD")
+        pay(make_ctx(), payment_id="TT-03", doc_id="PAY-03", approval_id="PD-OLD")
 
 
 def test_pay_after_approval_records_paid_event(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
-    out = pay(make_ctx(step_id="S-PAY"), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
-    assert out == {"ma_tt": "TT-01"}
-    payment = one(world, "SELECT * FROM core.thanh_toan")
-    assert (payment["so_tien"], payment["stk_nhan"], payment["trang_thai"]) == (
+    out = pay(make_ctx(step_id="S-PAY"), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    assert out == {"payment_id": "TT-01"}
+    payment = one(world, "SELECT * FROM core.payment")
+    assert (payment["amount"], payment["payee_account"], payment["status"]) == (
         750000,
         "0011",
-        "Đã chi",
+        "Paid",
     )
-    event = one(world, "SELECT kind, ref, buoc, actor FROM core.su_kien WHERE kind = 'PAID'")
-    assert event == {"kind": "PAID", "ref": "TT-01", "buoc": "S-PAY", "actor": "DE-1"}
+    event = one(world, "SELECT kind, ref, step, actor FROM core.event WHERE kind = 'PAID'")
+    assert event == {"kind": "PAID", "ref": "TT-01", "step": "S-PAY", "actor": "DE-1"}
     with pytest.raises(ToolDenied, match="platform rule 4"):  # paid once
-        pay(make_ctx(), ma_tt="TT-02", ma_ct="PAY-01", ma_pd="PD-01")
+        pay(make_ctx(), payment_id="TT-02", doc_id="PAY-01", approval_id="PD-01")
 
 
 def test_pay_refuses_another_account(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01", stk_nhan="9999")
-    pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01", stk_nhan="0011")
-    assert one(world, "SELECT stk_nhan FROM core.thanh_toan")["stk_nhan"] == "0011"
+        pay(
+            make_ctx(),
+            payment_id="TT-01",
+            doc_id="PAY-01",
+            approval_id="PD-01",
+            payee_account="9999",
+        )
+    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", payee_account="0011")
+    assert one(world, "SELECT payee_account FROM core.payment")["payee_account"] == "0011"
 
 
 def test_pay_with_invoice_needs_a_matched_reconciliation(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ToolDenied, match="INV-01"):  # not reconciled in this run
-        pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01", invoice="INV-01")
-    reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")  # Cần kiểm
-    with pytest.raises(ToolDenied, match="Cần kiểm"):
-        pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01", invoice="INV-01")
-    world.execute("UPDATE core.dong_ct SET so_luong = 15 WHERE ma_dong = 'GRN-01-1'")
+        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", invoice="INV-01")
+    reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")  # Needs review
+    with pytest.raises(ToolDenied, match="Needs review"):
+        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", invoice="INV-01")
+    world.execute("UPDATE core.document_line SET quantity = 15 WHERE line_id = 'GRN-01-1'")
     world.commit()
-    reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")  # Khớp
-    pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01", invoice="INV-01")
+    reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")  # Matched
+    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", invoice="INV-01")
 
 
 # --- notify ---------------------------------------------------------------------
@@ -161,25 +174,29 @@ def test_notify_needs_approved_approval(world: Conn, make_ctx: MakeCtx) -> None:
     mail = RecordingMailSender()
     _payment_request(make_ctx, approve=None)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", ma_pd="PD-01")
+        notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", approval_id="PD-01")
     assert mail.sent == []
-    decide_approval(make_ctx("KTT", "nguoi"), ma_pd="PD-01", decision="Đã duyệt")
+    decide_approval(make_ctx("KTT", "human"), approval_id="PD-01", decision="Approved")
     with pytest.raises(
         ToolDenied, match="platform rule 4"
     ):  # the approval is for PAY-01, not INV-01
-        notify(make_ctx(mail=mail), ref="INV-01", to="NCC-01", ma_pd="PD-01")
-    assert notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", ma_pd="PD-01") == {"sent": True}
+        notify(make_ctx(mail=mail), ref="INV-01", to="NCC-01", approval_id="PD-01")
+    assert notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", approval_id="PD-01") == {
+        "sent": True
+    }
     assert [m["to"] for m in mail.sent] == ["NCC-01"]
-    event = one(world, "SELECT kind, ref, mo_ta FROM core.su_kien WHERE kind = 'SENT'")
-    assert (event["ref"], event["mo_ta"]) == ("PAY-01", "to: NCC-01")
+    event = one(world, "SELECT kind, ref, description FROM core.event WHERE kind = 'SENT'")
+    assert (event["ref"], event["description"]) == ("PAY-01", "to: NCC-01")
 
 
 def test_notify_never_reaches_a_real_address(make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ToolDenied, match="demo"):
-        notify(make_ctx(mail=RecordingMailSender()), ref="PAY-01", to="a@real.vn", ma_pd="PD-01")
+        notify(
+            make_ctx(mail=RecordingMailSender()), ref="PAY-01", to="a@real.vn", approval_id="PD-01"
+        )
     with pytest.raises(ToolDenied, match="mail"):
-        notify(make_ctx(), ref="PAY-01", to="NCC-01", ma_pd="PD-01")
+        notify(make_ctx(), ref="PAY-01", to="NCC-01", approval_id="PD-01")
 
 
 # --- fix round 1 ----------------------------------------------------------------
@@ -196,10 +213,14 @@ def test_notify_ref_must_be_the_approved_document_or_approval(
         "PO-01",
     ):  # another case's document, free text, another doc
         with pytest.raises(ToolDenied, match="platform rule 4"):
-            notify(make_ctx(mail=mail), ref=ref, to="NCC-01", ma_pd="PD-01")
+            notify(make_ctx(mail=mail), ref=ref, to="NCC-01", approval_id="PD-01")
     assert mail.sent == []
-    assert notify(make_ctx(mail=mail), ref="PD-01", to="NCC-01", ma_pd="PD-01") == {"sent": True}
-    assert notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", ma_pd="PD-01") == {"sent": True}
+    assert notify(make_ctx(mail=mail), ref="PD-01", to="NCC-01", approval_id="PD-01") == {
+        "sent": True
+    }
+    assert notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", approval_id="PD-01") == {
+        "sent": True
+    }
     assert len(mail.sent) == 2
 
 
@@ -207,73 +228,77 @@ def test_notify_demo_address_has_exactly_one_at(make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     mail = RecordingMailSender()
     with pytest.raises(ToolDenied, match="demo"):
-        notify(make_ctx(mail=mail), ref="PAY-01", to="a@evil.com@demo.example", ma_pd="PD-01")
-    notify(make_ctx(mail=mail), ref="PAY-01", to="ncc@demo.example", ma_pd="PD-01")
+        notify(make_ctx(mail=mail), ref="PAY-01", to="a@evil.com@demo.example", approval_id="PD-01")
+    notify(make_ctx(mail=mail), ref="PAY-01", to="ncc@demo.example", approval_id="PD-01")
     assert [m["to"] for m in mail.sent] == ["ncc@demo.example"]
 
 
 def test_pay_with_unknown_amount_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
-    person = make_ctx("NV-X", "nguoi")
+    person = make_ctx("NV-X", "human")
     create_document(
         person,
-        loai_ct="de_nghi_chi",
-        ma_ct="PAY-09",
-        ma_dt="NCC-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": 1}],
-    )  # no price: tong_tien unknown
-    request_approval(person, ma_pd="PD-09", ma_ct="PAY-09", loai_pd="de_nghi_chi")
-    decide_approval(make_ctx("KTT", "nguoi"), ma_pd="PD-09", decision="Đã duyệt")
+        doc_type="payment_request",
+        doc_id="PAY-09",
+        partner_id="NCC-01",
+        lines=[{"item_id": "HH-01", "quantity": 1}],
+    )  # no price: total_amount unknown
+    request_approval(person, approval_id="PD-09", doc_id="PAY-09", approval_type="payment_request")
+    decide_approval(make_ctx("KTT", "human"), approval_id="PD-09", decision="Approved")
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), ma_tt="TT-09", ma_ct="PAY-09", ma_pd="PD-09")
-    assert rows(world, "SELECT 1 FROM core.thanh_toan") == []
+        pay(make_ctx(), payment_id="TT-09", doc_id="PAY-09", approval_id="PD-09")
+    assert rows(world, "SELECT 1 FROM core.payment") == []
 
 
 # --- fix round 2: multi-level approval chains (ruling R6e) ------------------------
 
 
 def test_two_level_chain_then_pay(world: Conn, make_ctx: MakeCtx) -> None:
-    _payment_request(make_ctx, approve=True)  # PD-01 de_nghi_chi, approved by KTT
-    out = request_approval(make_ctx(), ma_pd="PD-02", ma_ct="PAY-01", loai_pd="pduyet_cuoi")
-    assert out["nguoi_duyet"] == "GD"
+    _payment_request(make_ctx, approve=True)  # PD-01 payment_request, approved by KTT
+    out = request_approval(
+        make_ctx(), approval_id="PD-02", doc_id="PAY-01", approval_type="pduyet_cuoi"
+    )
+    assert out["approver"] == "GD"
     with pytest.raises(ToolDenied, match="platform rule 4"):  # PD-02 still pending
-        pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
-    decide_approval(make_ctx("GD", "nguoi"), ma_pd="PD-02", decision="Đã duyệt")
-    pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-02")
-    assert one(world, "SELECT so_tien, trang_thai FROM core.thanh_toan") == {
-        "so_tien": 750000,
-        "trang_thai": "Đã chi",
+        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    decide_approval(make_ctx("GD", "human"), approval_id="PD-02", decision="Approved")
+    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-02")
+    assert one(world, "SELECT amount, status FROM core.payment") == {
+        "amount": 750000,
+        "status": "Paid",
     }
 
 
-def test_pay_needs_thanh_toan_in_the_draft_scope(world: Conn, make_ctx: MakeCtx) -> None:
-    """Final review I4: a payment writes thanh_toan, so the token must let it draft it."""
+def test_pay_needs_payment_in_the_draft_scope(world: Conn, make_ctx: MakeCtx) -> None:
+    """Final review I4: a payment writes payment, so the token must let it draft it."""
     _payment_request(make_ctx, approve=True)
-    narrow = token(draft=frozenset({"chung_tu", "dong_ct"}))
-    with pytest.raises(ToolDenied, match="may not write thanh_toan"):
-        pay(make_ctx(tok=narrow), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
-    assert rows(world, "SELECT * FROM core.thanh_toan") == []
-    pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
+    narrow = token(draft=frozenset({"document", "document_line"}))
+    with pytest.raises(ToolDenied, match="may not write payment"):
+        pay(make_ctx(tok=narrow), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    assert rows(world, "SELECT * FROM core.payment") == []
+    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
 
 
 def test_a_paid_document_takes_no_new_request(world: Conn, make_ctx: MakeCtx) -> None:
     """Final review M4: a request on a paid document is refused."""
     _payment_request(make_ctx, approve=True)
-    pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
+    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
     with pytest.raises(ToolDenied, match="PAY-01 is paid"):
-        request_approval(make_ctx(), ma_pd="PD-09", ma_ct="PAY-01", loai_pd="de_nghi_chi")
-    assert one(world, "SELECT trang_thai FROM core.chung_tu WHERE ma_ct = 'PAY-01'") == {
-        "trang_thai": "Đã duyệt"
+        request_approval(
+            make_ctx(), approval_id="PD-09", doc_id="PAY-01", approval_type="payment_request"
+        )
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PAY-01'") == {
+        "status": "Approved"
     }
 
 
 def test_a_digital_employee_never_moves_a_paid_document(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
-    pay(make_ctx(), ma_tt="TT-01", ma_ct="PAY-01", ma_pd="PD-01")
-    world.execute("UPDATE core.chung_tu SET trang_thai = 'Đã thực hiện' WHERE ma_ct = 'PAY-01'")
+    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    world.execute("UPDATE core.document SET status = 'Executed' WHERE doc_id = 'PAY-01'")
     world.commit()
     with pytest.raises(ToolDenied, match="PAY-01: it is paid"):
         update_status(
-            make_ctx(), table="chung_tu", key={"ma_ct": "PAY-01"}, trang_thai="Nháp"
+            make_ctx(), table="document", key={"doc_id": "PAY-01"}, status="Draft"
         )
 
 
@@ -293,18 +318,19 @@ def test_a_failed_send_reports_no_success_and_records_no_event(
     """The system never claims it sent what it did not send (was tools/test_send_email.py)."""
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ConnectionError):
-        notify(make_ctx(mail=_BrokenMailSender()), ref="PAY-01", to="NCC-01", ma_pd="PD-01")
-    assert rows(world, "SELECT 1 FROM core.su_kien WHERE kind = 'SENT'") == []
+        notify(make_ctx(mail=_BrokenMailSender()), ref="PAY-01", to="NCC-01", approval_id="PD-01")
+    assert rows(world, "SELECT 1 FROM core.event WHERE kind = 'SENT'") == []
 
 
 def test_reconcile_never_edits_its_sources(world: Conn, make_ctx: MakeCtx) -> None:
-    """Only ``ket_qua`` of the reconciled document changes (was tools/test_match_three_way.py)."""
-    lines = "SELECT * FROM core.dong_ct ORDER BY ma_dong"
-    docs = "SELECT ma_ct, trang_thai, tong_tien, ket_qua FROM core.chung_tu ORDER BY ma_ct"
+    """Only ``match_result`` of the reconciled document changes (was
+    tools/test_match_three_way.py)."""
+    lines = "SELECT * FROM core.document_line ORDER BY line_id"
+    docs = "SELECT doc_id, status, total_amount, match_result FROM core.document ORDER BY doc_id"
     lines_before, docs_before = rows(world, lines), rows(world, docs)
     reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")
     assert rows(world, lines) == lines_before
     expected = [
-        {**d, "ket_qua": "Cần kiểm"} if d["ma_ct"] == "INV-01" else d for d in docs_before
+        {**d, "match_result": "Needs review"} if d["doc_id"] == "INV-01" else d for d in docs_before
     ]
     assert rows(world, docs) == expected

@@ -15,13 +15,13 @@ from tonomyx.governance.template import (
 
 def base():
     return {
-        "id": "p2p", "name": "Mua hang", "version": "1",
+        "id": "p2p", "name": "Purchasing", "version": "1",
         "roles": [
-            {"id": "dp", "kind": "dieu_phoi"},
-            {"id": "de", "kind": "so",
-             "duties": {"drafts": ["chung_tu"], "may_request": True},
-             "scope": {"tools": ["create_document"], "read": ["chung_tu"],
-                       "draft": ["chung_tu"], "may_open_approvals": True,
+            {"id": "dp", "kind": "coordinator"},
+            {"id": "de", "kind": "digital",
+             "duties": {"drafts": ["document"], "may_request": True},
+             "scope": {"tools": ["create_document"], "read": ["document"],
+                       "draft": ["document"], "may_open_approvals": True,
                        "budget_usd": "1.5", "autonomy": "supervised"}},
         ],
         "start": "s1",
@@ -70,7 +70,7 @@ def test_so_role_requires_scope(tmp_path):
 
 def test_a_role_may_be_optional(tmp_path):
     d = base()
-    d["roles"].append({"id": "ncc", "kind": "ngoai", "optional": True})
+    d["roles"].append({"id": "ncc", "kind": "external", "optional": True})
     t = load_template(write(tmp_path, d))
     roles = {r.id: r for r in t.roles}
     assert roles["ncc"].optional and not roles["de"].optional
@@ -97,10 +97,10 @@ def test_step_params_and_on_are_deep_frozen(tmp_path):
 
 
 def test_a_step_built_in_code_is_frozen_too():
-    params = {"loai_pd": ["don_mua"]}
+    params = {"approval_type": ["purchase_order"]}
     step = TemplateStep("s", "request_approval", "de", params, on={"approved": "t"})
-    params["loai_pd"].append("de_nghi_chi")  # the caller's dict is not the step's
-    assert step.params["loai_pd"] == ("don_mua",)
+    params["approval_type"].append("payment_request")  # the caller's dict is not the step's
+    assert step.params["approval_type"] == ("purchase_order",)
     with pytest.raises(TypeError):
         step.on["approved"] = "x"
 
@@ -110,10 +110,10 @@ def test_type_lookups_skip_a_doc_or_id_that_is_not_text() -> None:
     # the toolbox makes for a pay or status step; it simply names nothing.
     doc, req = "create_document", "request_approval"
     steps = {
-        "bad_doc": TemplateStep("bad_doc", doc, "de", {"doc": {"x": 1}, "loai_ct": "a"}),
-        "good_doc": TemplateStep("good_doc", doc, "de", {"doc": "req", "loai_ct": "b"}),
-        "bad_id": TemplateStep("bad_id", req, "de", {"id": {"x": 1}, "loai_pd": "c"}),
-        "good_id": TemplateStep("good_id", req, "de", {"id": "ap", "loai_pd": "d"}),
+        "bad_doc": TemplateStep("bad_doc", doc, "de", {"doc": {"x": 1}, "doc_type": "a"}),
+        "good_doc": TemplateStep("good_doc", doc, "de", {"doc": "req", "doc_type": "b"}),
+        "bad_id": TemplateStep("bad_id", req, "de", {"id": {"x": 1}, "approval_type": "c"}),
+        "good_id": TemplateStep("good_id", req, "de", {"id": "ap", "approval_type": "d"}),
     }
     template = ProcessTemplate("t", "t", "1", (), "good_doc", steps)
     assert document_types(template, "req") == frozenset({"b"})
@@ -129,16 +129,16 @@ def _draft_of(tmp_path, draft):
     return next(r for r in t.roles if r.id == "de").scope.draft
 
 
-def test_a_role_that_drafts_chung_tu_also_drafts_its_lines(tmp_path):
+def test_a_role_that_drafts_document_also_drafts_its_lines(tmp_path):
     """F15-2: the platform's rule (``tokens.DOCUMENT_TABLES``): a document is drafted with
-    its lines, so a template scope that drafts ``chung_tu`` drafts ``dong_ct`` too."""
-    assert _draft_of(tmp_path, ["chung_tu"]) == {"chung_tu", "dong_ct"}
-    assert _draft_of(tmp_path, ["chung_tu", "thanh_toan"]) == {
-        "chung_tu", "dong_ct", "thanh_toan"}
-    assert _draft_of(tmp_path, ["chung_tu", "dong_ct"]) == {"chung_tu", "dong_ct"}
-    # Without chung_tu nothing is added, and the result stays within the ceiling.
-    assert _draft_of(tmp_path, ["thanh_toan"]) == {"thanh_toan"}
+    its lines, so a template scope that drafts ``document`` drafts ``document_line`` too."""
+    assert _draft_of(tmp_path, ["document"]) == {"document", "document_line"}
+    assert _draft_of(tmp_path, ["document", "payment"]) == {
+        "document", "document_line", "payment"}
+    assert _draft_of(tmp_path, ["document", "document_line"]) == {"document", "document_line"}
+    # Without document nothing is added, and the result stays within the ceiling.
+    assert _draft_of(tmp_path, ["payment"]) == {"payment"}
     assert _draft_of(tmp_path, []) == frozenset()
     from tonomyx.enforce.ceiling import PLATFORM_CEILING
 
-    assert _draft_of(tmp_path, ["chung_tu", "thanh_toan"]) <= PLATFORM_CEILING["so"].draft
+    assert _draft_of(tmp_path, ["document", "payment"]) <= PLATFORM_CEILING["digital"].draft

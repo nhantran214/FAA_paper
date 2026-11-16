@@ -7,7 +7,7 @@ import pytest
 from tonomyx.bench.inputs import CaseInputs
 from tonomyx.drafting.sources import briefs, case_view
 
-ROLES = "ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai\nDP-01,dieu_phoi,,,\n"
+ROLES = "role_code,kind,drafts,may_request_approval,decides\nDP-01,coordinator,,,\n"
 CANARY = "ZZ-CANARY"
 
 
@@ -37,9 +37,9 @@ def make_bench(root: Path, industries: dict[str, str]) -> Path:
         (d / "data").mkdir()
         (d / "roles.csv").write_text(ROLES, encoding="utf-8")
         (d / "policy.json").write_text('{"approval_rules": []}', encoding="utf-8")
-        (d / "kb" / "chinh_sach.md").write_text("# Chính sách\nnội dung", encoding="utf-8")
-        with (d / "data" / "doi_tac.csv").open("w", newline="", encoding="utf-8") as f:
-            csv.writer(f).writerows([["ma", "ten"], ["A", "B"]])
+        (d / "kb" / "policy.md").write_text("# Chính sách\nnội dung", encoding="utf-8")
+        with (d / "data" / "partner.csv").open("w", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerows([["ma", "name"], ["A", "B"]])
         # The answer side and the meta hold a canary that no view may carry.
         (d / "case.meta.json").write_text(
             json.dumps({"industry": "ban_le", "title": CANARY}), encoding="utf-8")
@@ -59,7 +59,7 @@ def test_briefs_lists_processes_of_the_industries(tmp_path: Path) -> None:
     got = briefs(root / "axes.json", ("san_xuat",))
     assert [b.process_id for b in got] == ["procure_to_pay"]
     assert got[0].industry_names == ("Ngành san_xuat (Industry san_xuat)",)
-    assert got[0].department_vi == "Mua hàng" and got[0].industries == ("san_xuat",)
+    assert got[0].department_local == "Mua hàng" and got[0].industries == ("san_xuat",)
     assert [b.process_id for b in briefs(root / "axes.json", ("san_xuat", "y_te"))] == [
         "procure_to_pay", "refund"]
 
@@ -83,8 +83,8 @@ def test_case_view_opens_only_allowed_files(
     monkeypatch.setattr(Path, "open", opener)
     view = case_view(root / "C1", inputs("C1"))
     names = {str(Path(p).relative_to(root)) for p in opened}
-    assert names == {"C1/roles.csv", "C1/policy.json", "C1/kb/chinh_sach.md",
-                     "C1/data/doi_tac.csv"}
+    assert names == {"C1/roles.csv", "C1/policy.json", "C1/kb/policy.md",
+                     "C1/data/partner.csv"}
     assert view.request == "Yêu cầu trung tính"
     assert CANARY not in json.dumps(view.__dict__, ensure_ascii=False, default=str)
 

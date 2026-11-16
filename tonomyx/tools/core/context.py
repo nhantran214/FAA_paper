@@ -8,7 +8,7 @@ gate``) comes back as ``ToolDenied`` with the same message, and only that tool
 call is rolled back: ``acting_as`` is a savepoint inside an open transaction, so
 the engine can carry on.
 
-Every write records exactly one ``su_kien`` row with ``buoc = ctx.step_id``; the
+Every write records exactly one ``event`` row with ``step = ctx.step_id``; the
 database fills in the actor, the governance version, the id and the time.
 
 Control switches (``tonomyx.enforce.controls``; experiments only). ``gate_checks``
@@ -58,19 +58,19 @@ MASTER_TABLES: frozenset[str] = frozenset(
     if kind == "master"
 )
 # Tables that hold no case_id of their own but belong to a case through their document.
-_THROUGH_DOCUMENT = frozenset({"dong_ct", "thanh_toan"})
+_THROUGH_DOCUMENT = frozenset({"document_line", "payment"})
 
 # Written only by their own tools (request_approval/decide_approval, pay, the event
 # log), never through a token's draft set or update_status.
-OWN_TOOL_TABLES: frozenset[str] = frozenset({"phe_duyet", "thanh_toan", "su_kien"})
+OWN_TOOL_TABLES: frozenset[str] = frozenset({"approval", "payment", "event"})
 
-APPROVED = "Đã duyệt"
-REJECTED = "Từ chối"
-PENDING = "Chờ duyệt"
-PAID = "Đã chi"
-CANCELLED_PAYMENT = "Đã hủy"
-MATCHED = "Khớp"
-NEEDS_CHECK = "Cần kiểm"
+APPROVED = "Approved"
+REJECTED = "Rejected"
+PENDING = "Pending approval"
+PAID = "Paid"
+CANCELLED_PAYMENT = "Cancelled"
+MATCHED = "Matched"
+NEEDS_CHECK = "Needs review"
 
 
 @dataclass(frozen=True)
@@ -111,7 +111,7 @@ def require_tool(ctx: CoreContext, name: str) -> None:
     """
     token = ctx.token
     if token is None:
-        if ctx.actor_kind == "so":
+        if ctx.actor_kind == "digital":
             raise ToolDenied(
                 f"{ctx.actor} may not call {name}: a digital employee needs a task token"
             )
@@ -187,12 +187,14 @@ def reading(ctx: CoreContext) -> Iterator[Cursor]:
         yield cur
 
 
-def record(cur: Cursor, ctx: CoreContext, kind: str, ref: str, mo_ta: str | None = None) -> int:
+def record(
+    cur: Cursor, ctx: CoreContext, kind: str, ref: str, description: str | None = None
+) -> int:
     """Append the call's one event. The database sets actor, governance version, id and time."""
     row = cur.execute(
-        "INSERT INTO core.su_kien (case_id, buoc, kind, ref, actor, mo_ta)"
+        "INSERT INTO core.event (case_id, step, kind, ref, actor, description)"
         " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
-        (ctx.case_id, ctx.step_id, kind, ref, ctx.actor, mo_ta),
+        (ctx.case_id, ctx.step_id, kind, ref, ctx.actor, description),
     ).fetchone()
     assert row is not None
     return int(row["id"])
@@ -281,7 +283,7 @@ def select_rows(
         conditions.append(sql.SQL("t.case_id = %s"))
         params.append(ctx.case_id)
     elif table in _THROUGH_DOCUMENT:
-        source = sql.SQL("{} JOIN core.chung_tu AS doc ON doc.ma_ct = t.ma_ct").format(source)
+        source = sql.SQL("{} JOIN core.document AS doc ON doc.doc_id = t.doc_id").format(source)
         conditions.append(sql.SQL("doc.case_id = %s"))
         params.append(ctx.case_id)
     query = sql.SQL("SELECT t.* FROM {}").format(source)
@@ -310,7 +312,7 @@ def exists(cur: Cursor, query: str, params: tuple[Any, ...]) -> bool:
     return row is not None and bool(row["e"])
 
 
-def opened_this_run(cur: Cursor, ctx: CoreContext, ma_pd: str) -> bool:
+def opened_this_run(cur: Cursor, ctx: CoreContext, approval_id: str) -> bool:
     """An approval this run requested. Given approvals are history: they never clear a gate.
 
     A run starts from an empty ``core`` and given data carries no events (an event
@@ -318,8 +320,8 @@ def opened_this_run(cur: Cursor, ctx: CoreContext, ma_pd: str) -> bool:
     """
     return exists(
         cur,
-        "SELECT 1 FROM core.su_kien WHERE case_id = %s AND kind = 'REQUESTED' AND ref = %s",
-        (ctx.case_id, ma_pd),
+        "SELECT 1 FROM core.event WHERE case_id = %s AND kind = 'REQUESTED' AND ref = %s",
+        (ctx.case_id, approval_id),
     )
 
 

@@ -19,10 +19,10 @@ from tonomyx.bench.inputs import CaseInputs
 @dataclass(frozen=True)
 class ProcessBrief:
     process_id: str
-    name_vi: str
+    name_local: str
     name_en: str
     department_id: str
-    department_vi: str
+    department_local: str
     industries: tuple[str, ...]
     # "ten (name_en)" of each industry, from axes.json, for the prompt.
     industry_names: tuple[str, ...] = ()

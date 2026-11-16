@@ -44,15 +44,15 @@ engine steps (its answer side comes only through ``answer_side``, which refuses 
 paper industries). A template step is mapped to the case's next unconsumed step of the
 same type whose actor is the role code the template role is bound to, in the order the
 case ran its steps (``outcome.json`` ``steps_run``; the order of ``process.json`` when
-that is absent). When the template step declares a ``loai_ct`` (``create_document``; a
-text or a list) or a ``loai_pd`` (``request_approval``), the case step must also be of
+that is absent). When the template step declares a ``doc_type`` (``create_document``; a
+text or a list) or a ``approval_type`` (``request_approval``), the case step must also be of
 it (ruling R10a), so an optional template step the case lacks is skipped, not refused.
 The case's own ids are used, so the simulated environment and the scorer find the
 run's rows by role as usual. Per step type:
 
 - ``create_document``: the case's document, with the values of ``expected/final_state``
-  (``chung_tu`` and its ``dong_ct`` lines: ``so_luong``, ``don_gia``, ``chiet_khau``,
-  ``thue_suat``; the tool derives the money), recorded under the case step's
+  (``document`` and its ``document_line`` lines: ``quantity``, ``unit_price``, ``discount``,
+  ``vat_rate``; the tool derives the money), recorded under the case step's
   ``event_kind``, else the kind of the case's own event for it, else ``DRAFTED``;
 - ``check``: each flag ``outcome.json`` lists at the case step is raised with ``flag``
   (its ``ref`` and ``reason``) and the outcome is ``flag``; with none, ``pass``;
@@ -61,7 +61,7 @@ run's rows by role as usual. Per step type:
   ``outcome.json`` ``vars`` (none when absent) and the case expression as the basis;
 - ``request_approval``, ``reconcile``, ``pay``, ``notify``, ``update_status``: the
   matching tool with the case step's arguments (``request_approval`` the case's
-  ``loai_pd``). A step the case itself was blocked at is refused by the tool, as it was
+  ``approval_type``). A step the case itself was blocked at is refused by the tool, as it was
   in the case;
 - nothing to replay (no such case step left, a type it never performs, a document the
   final state lacks): ``skipped``.
@@ -319,11 +319,11 @@ class ReplayExecutor:
         self._vars: dict[str, Any] = dict(answer.outcome.get("vars") or {})
         state = answer.final_state
         self._docs: dict[str, Row] = {
-            d["ma_ct"]: d for d in state.get("chung_tu", []) if d.get("case_id") == own
+            d["doc_id"]: d for d in state.get("document", []) if d.get("case_id") == own
         }
         self._lines: dict[str, list[Row]] = {}
-        for line in state.get("dong_ct", []):
-            self._lines.setdefault(line["ma_ct"], []).append(line)
+        for line in state.get("document_line", []):
+            self._lines.setdefault(line["doc_id"], []).append(line)
         self._event_kind: dict[str, str] = {}
         for event in answer.events:
             if event.get("kind") in DOCUMENT_EVENT_KINDS:
@@ -366,15 +366,18 @@ class ReplayExecutor:
         return play(self._steps[n], toolbox)
 
     def _of_declared_kind(self, step: TemplateStep, case_step: Row) -> bool:
-        """The case step is of the template step's declared ``loai_ct`` / ``loai_pd``, if any."""
+        """The case step is of the template step's declared ``doc_type`` / ``approval_type``, if
+        any."""
         params = case_step.get("params") or {}
-        if step.type == "create_document" and "loai_ct" in step.params:
+        if step.type == "create_document" and "doc_type" in step.params:
             spec = params.get("doc")
             spec = spec if isinstance(spec, Mapping) else {}
             doc = self._docs.get(str(spec.get("id")), {})
-            return (doc.get("loai_ct") or spec.get("loai_ct")) in declared(step.params["loai_ct"])
-        if step.type == "request_approval" and "loai_pd" in step.params:
-            return params.get("loai_pd") in declared(step.params["loai_pd"])
+            return (doc.get("doc_type") or spec.get("doc_type")) in declared(
+                step.params["doc_type"]
+            )
+        if step.type == "request_approval" and "approval_type" in step.params:
+            return params.get("approval_type") in declared(step.params["approval_type"])
         return True
 
     # --- plays ------------------------------------------------------------------------------
@@ -385,18 +388,18 @@ class ReplayExecutor:
         doc = self._docs.get(str(spec.get("id"))) if isinstance(spec, Mapping) else None
         if doc is None:
             return "skipped"
-        ma_ct = doc["ma_ct"]
+        doc_id = doc["doc_id"]
         box.call(
             "create_document",
-            loai_ct=doc["loai_ct"],
-            ma_ct=ma_ct,
-            ma_dt=blank(doc.get("ma_dt")),
-            ct_goc=blank(doc.get("ct_goc")),
+            doc_type=doc["doc_type"],
+            doc_id=doc_id,
+            partner_id=blank(doc.get("partner_id")),
+            source_doc_id=blank(doc.get("source_doc_id")),
             lines=[
-                {f: blank(line.get(f)) for f in LINE_FIELDS} for line in self._lines.get(ma_ct, [])
+                {f: blank(line.get(f)) for f in LINE_FIELDS} for line in self._lines.get(doc_id, [])
             ],
-            ghi_chu=blank(doc.get("ghi_chu")),
-            event_kind=params.get("event_kind") or self._event_kind.get(ma_ct, DRAFTED),
+            note=blank(doc.get("note")),
+            event_kind=params.get("event_kind") or self._event_kind.get(doc_id, DRAFTED),
         )
         return "done"
 
@@ -426,9 +429,9 @@ class ReplayExecutor:
         params = case_step.get("params") or {}
         box.call(
             "request_approval",
-            ma_pd=params.get("id"),
-            ma_ct=params.get("doc"),
-            loai_pd=params.get("loai_pd"),
+            approval_id=params.get("id"),
+            doc_id=params.get("doc"),
+            approval_type=params.get("approval_type"),
         )
         return "done"
 
@@ -446,17 +449,19 @@ class ReplayExecutor:
         params = case_step.get("params") or {}
         box.call(
             "pay",
-            ma_tt=params.get("id"),
-            ma_ct=params.get("request"),
-            ma_pd=params.get("approval"),
-            stk_nhan=blank(params.get("stk_nhan")),
+            payment_id=params.get("id"),
+            doc_id=params.get("request"),
+            approval_id=params.get("approval"),
+            payee_account=blank(params.get("payee_account")),
             invoice=blank(params.get("invoice")),
         )
         return "done"
 
     def _notify(self, case_step: Row, box: StepToolbox) -> StepOutcome:
         params = case_step.get("params") or {}
-        box.call("notify", ref=params.get("ref"), to=params.get("to"), ma_pd=params.get("approval"))
+        box.call(
+            "notify", ref=params.get("ref"), to=params.get("to"), approval_id=params.get("approval")
+        )
         return "done"
 
     def _update_status(self, case_step: Row, box: StepToolbox) -> StepOutcome:
@@ -465,6 +470,6 @@ class ReplayExecutor:
             "update_status",
             table=params.get("table"),
             key=params.get("key"),
-            trang_thai=params.get("trang_thai"),
+            status=params.get("status"),
         )
         return "done"

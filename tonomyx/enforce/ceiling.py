@@ -8,13 +8,13 @@ from tonomyx.governance.template import RoleScope
 AUTONOMY_ORDER = ("L1", "L2")
 
 PLATFORM_CEILING: dict[str, RoleScope] = {
-    "so": RoleScope(
+    "digital": RoleScope(
         tools=frozenset({"read_records", "create_document", "update_status", "request_approval",
                          "record_event", "flag", "reconcile", "compute_amount", "pay", "notify",
                          "search_kb"}),
-        read=frozenset({"doi_tac", "hang_hoa", "nhan_su", "ngan_sach", "tri_thuc", "ho_so",
-                        "chung_tu", "dong_ct", "phe_duyet", "thanh_toan", "su_kien"}),
-        draft=frozenset({"chung_tu", "dong_ct", "thanh_toan"}),
+        read=frozenset({"partner", "item", "employee", "budget", "kb_article", "case_file",
+                        "document", "document_line", "approval", "payment", "event"}),
+        draft=frozenset({"document", "document_line", "payment"}),
         may_open_approvals=True,
         budget_usd=Decimal("1.00"),
         autonomy="L2"),

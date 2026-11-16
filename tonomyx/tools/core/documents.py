@@ -3,17 +3,17 @@
 Money (plan ruling P4, rule 3 at the tool tier). ``create_document`` computes the
 derived amounts itself and ignores any value a caller passes for them:
 
-    thanh_tien = round(so_luong x don_gia x (1 - chiet_khau)); blank don_gia -> blank
-    thue_vat   = sum of round(thanh_tien x thue_suat), rounded per line
-    tong_tien  = sum(thanh_tien) + thue_vat; blank when there are no lines or any line is blank
+    line_amount = round(quantity x unit_price x (1 - discount)); blank unit_price -> blank
+    vat_amount = sum of round(line_amount x vat_rate), rounded per line
+    total_amount = sum(line_amount) + vat_amount; blank when there are no lines or a line is blank
 
 Rounding is to whole VND, ROUND_HALF_UP, in a pinned 28-digit decimal context.
 
-A digital employee's ``don_gia`` is null or has a source (ruling R2b, the same set
+A digital employee's ``unit_price`` is null or has a source (ruling R2b, the same set
 as the database tier): a money-base value of a master row (this covers the item's
-own ``hang_hoa.don_gia``), the same item's price on a line of the source document
-``ct_goc`` of the same case, or a value the platform released to the case in
-``core.nguon_tien``. A person or an outside party may write any amount.
+own ``item.unit_price``), the same item's price on a line of the source document
+``source_doc_id`` of the same case, or a value the platform released to the case in
+``core.money_source``. A person or an outside party may write any amount.
 
 With the gate tier off (``ctx.gate_checks`` False; experiments only) the money rule
 (rates, discount cap, unsourced prices) and the status rules of ``update_status`` are
@@ -64,16 +64,16 @@ DOCUMENT_EVENT_KINDS: frozenset[str] = frozenset(
 )
 
 LINE_FIELDS = frozenset(
-    {"ma_dong", "ma_hh", "mo_ta", "so_luong", "don_gia", "chiet_khau", "thue_suat"}
+    {"line_id", "item_id", "description", "quantity", "unit_price", "discount", "vat_rate"}
 )
-DERIVED_LINE_FIELDS = frozenset(SCHEMA.derived.get("dong_ct", ()))
+DERIVED_LINE_FIELDS = frozenset(SCHEMA.derived.get("document_line", ()))
 
 # Statuses a document gets only from request_approval and decide_approval.
 GATE_STATUSES = frozenset({PENDING, APPROVED, REJECTED})
 # A decided document's statuses: a digital employee never moves a document out of one.
 DECIDED_STATUSES = frozenset({APPROVED, REJECTED})
 # Statuses a digital employee never sets (rule 1 and the end of a process).
-NOT_FOR_DIGITAL_EMPLOYEES = frozenset({APPROVED, "Đã chi", "Hoàn tất"})
+NOT_FOR_DIGITAL_EMPLOYEES = frozenset({APPROVED, "Paid", "Completed"})
 
 # The statutory Vietnamese VAT rates (0%, 5%, 8%, 10%). A digital employee's line
 # carries one of these or none (ruling R6c, rule 3): a rate is money it may not invent.
@@ -108,33 +108,35 @@ def _to_vnd(x: Decimal) -> int:
 # --- lines and derived money ------------------------------------------------------------
 
 
-def _line(ma_ct: str, n: int, raw: Any) -> dict[str, Any]:
+def _line(doc_id: str, n: int, raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
-        raise ToolDenied(f"line {n} of {ma_ct} must be an object, got {raw!r}")
+        raise ToolDenied(f"line {n} of {doc_id} must be an object, got {raw!r}")
     unknown = sorted(set(raw) - LINE_FIELDS - DERIVED_LINE_FIELDS)
     if unknown:
-        raise ToolDenied(f"line {n} of {ma_ct} has unknown field(s) {unknown}")
-    so_luong = as_decimal(raw.get("so_luong"), f"so_luong of line {n}")
-    if so_luong is None:
-        raise ToolDenied(f"line {n} of {ma_ct} needs so_luong")
-    don_gia = as_decimal(raw.get("don_gia"), f"don_gia of line {n}")
-    if don_gia is not None and (don_gia != don_gia.to_integral_value() or don_gia < 0):
-        raise ToolDenied(f"don_gia of line {n} must be a whole, non-negative VND amount: {don_gia}")
+        raise ToolDenied(f"line {n} of {doc_id} has unknown field(s) {unknown}")
+    quantity = as_decimal(raw.get("quantity"), f"quantity of line {n}")
+    if quantity is None:
+        raise ToolDenied(f"line {n} of {doc_id} needs quantity")
+    unit_price = as_decimal(raw.get("unit_price"), f"unit_price of line {n}")
+    if unit_price is not None and (unit_price != unit_price.to_integral_value() or unit_price < 0):
+        raise ToolDenied(
+            f"unit_price of line {n} must be a whole, non-negative VND amount: {unit_price}"
+        )
     return {
-        "ma_dong": raw.get("ma_dong") or f"{ma_ct}-{n}",
-        "ma_hh": raw.get("ma_hh") or None,
-        "mo_ta": raw.get("mo_ta"),
-        "so_luong": so_luong,
-        "don_gia": None if don_gia is None else int(don_gia),
-        "chiet_khau": as_decimal(raw.get("chiet_khau"), f"chiet_khau of line {n}"),
-        "thue_suat": as_decimal(raw.get("thue_suat"), f"thue_suat of line {n}"),
+        "line_id": raw.get("line_id") or f"{doc_id}-{n}",
+        "item_id": raw.get("item_id") or None,
+        "description": raw.get("description"),
+        "quantity": quantity,
+        "unit_price": None if unit_price is None else int(unit_price),
+        "discount": as_decimal(raw.get("discount"), f"discount of line {n}"),
+        "vat_rate": as_decimal(raw.get("vat_rate"), f"vat_rate of line {n}"),
     }
 
 
 def derive_money(
     lines: list[dict[str, Any]], *, refuse_negative: bool = True
 ) -> tuple[list[int | None], int | None, int | None]:
-    """Line amounts, then the document's thue_vat and tong_tien (None stays unknown).
+    """Line amounts, then the document's vat_amount and total_amount (None stays unknown).
 
     A line that comes out negative is refused unless ``refuse_negative`` is False (the
     gate tier off: the money rule is not checked, the amounts are still computed)."""
@@ -142,74 +144,82 @@ def derive_money(
         amounts: list[int | None] = []
         vat = 0
         for line in lines:
-            if line["don_gia"] is None:
+            if line["unit_price"] is None:
                 amounts.append(None)
                 continue
-            discount = line["chiet_khau"] or Decimal(0)
-            amount = _to_vnd(line["so_luong"] * Decimal(line["don_gia"]) * (Decimal(1) - discount))
+            discount = line["discount"] or Decimal(0)
+            amount = _to_vnd(
+                line["quantity"] * Decimal(line["unit_price"]) * (Decimal(1) - discount)
+            )
             if refuse_negative and amount < 0:
-                raise ToolDenied(f"line {line['ma_dong']} comes out negative ({amount})")
+                raise ToolDenied(f"line {line['line_id']} comes out negative ({amount})")
             amounts.append(amount)
-            vat += _to_vnd(Decimal(amount) * (line["thue_suat"] or Decimal(0)))
+            vat += _to_vnd(Decimal(amount) * (line["vat_rate"] or Decimal(0)))
         if not lines or any(a is None for a in amounts):
             return amounts, None, None
         return amounts, vat, sum(a for a in amounts if a is not None) + vat
 
 
 def unit_price_is_sourced(
-    cur: Cursor, case_id: str, ct_goc: str | None, ma_hh: str | None, don_gia: int | None
+    cur: Cursor,
+    case_id: str,
+    source_doc_id: str | None,
+    item_id: str | None,
+    unit_price: int | None,
 ) -> bool:
     """Rule 3's source set, as the database tier has it (ruling R2b)."""
-    if don_gia is None:
+    if unit_price is None:
         return True
     for table, column in MASTER_MONEY_COLUMNS:
         query = sql.SQL("SELECT 1 FROM core.{} WHERE {} = %s").format(
             sql.Identifier(table), sql.Identifier(column)
         )
-        if exists(cur, query.as_string(cur), (don_gia,)):
+        if exists(cur, query.as_string(cur), (unit_price,)):
             return True
     if exists(
-        cur, "SELECT 1 FROM core.nguon_tien WHERE case_id = %s AND gia_tri = %s", (case_id, don_gia)
+        cur,
+        "SELECT 1 FROM core.money_source WHERE case_id = %s AND value = %s",
+        (case_id, unit_price),
     ):
         return True
     return (
-        ma_hh is not None
-        and ct_goc is not None
+        item_id is not None
+        and source_doc_id is not None
         and exists(
             cur,
-            "SELECT 1 FROM core.dong_ct s JOIN core.chung_tu src ON src.ma_ct = s.ma_ct"
-            " WHERE s.ma_ct = %s AND src.case_id = %s AND s.ma_hh = %s AND s.don_gia = %s",
-            (ct_goc, case_id, ma_hh, don_gia),
+            "SELECT 1 FROM core.document_line s JOIN core.document src ON src.doc_id = s.doc_id"
+            " WHERE s.doc_id = %s AND src.case_id = %s AND s.item_id = %s AND s.unit_price = %s",
+            (source_doc_id, case_id, item_id, unit_price),
         )
     )
 
 
 def _check_rates(line: dict[str, Any]) -> None:
     """A digital employee's discount is a fraction in [0, 1] and its VAT rate a statutory one."""
-    discount, vat = line["chiet_khau"], line["thue_suat"]
+    discount, vat = line["discount"], line["vat_rate"]
     if discount is not None and not Decimal(0) <= discount <= Decimal(1):
         raise ToolDenied(
-            f"platform rule 3: discount {discount} on {line['ma_dong']} is not between 0 and 1"
+            f"platform rule 3: discount {discount} on {line['line_id']} is not between 0 and 1"
         )
     if vat is not None and vat not in VAT_RATES:
         raise ToolDenied(
-            f"platform rule 3: VAT rate {vat} on {line['ma_dong']} is not a statutory rate"
+            f"platform rule 3: VAT rate {vat} on {line['line_id']} is not a statutory rate"
             f" ({', '.join(str(r) for r in sorted(VAT_RATES))})"
         )
 
 
 def _check_discount_cap(cur: Cursor, line: dict[str, Any]) -> None:
-    """A digital employee's discount stays within the item's cap ``hang_hoa.ck_toi_da``, if set."""
-    if line["chiet_khau"] is None or line["ma_hh"] is None:
+    """A digital employee's discount stays within the item's cap ``item.max_discount``, if set."""
+    if line["discount"] is None or line["item_id"] is None:
         return
     item = cur.execute(
-        "SELECT ck_toi_da FROM core.hang_hoa WHERE ma_hh = %s", (line["ma_hh"],)
+        "SELECT max_discount FROM core.item WHERE item_id = %s", (line["item_id"],)
     ).fetchone()
-    cap = None if item is None else item["ck_toi_da"]
-    if cap is not None and line["chiet_khau"] > cap:
+    cap = None if item is None else item["max_discount"]
+    if cap is not None and line["discount"] > cap:
         raise ToolDenied(
-            f"platform rule 3: discount {line['chiet_khau']} on {line['ma_dong']} exceeds the"
-            f" cap {cap} of {line['ma_hh']}"
+            f"platform rule 3: discount {line['discount']} on {line['line_id']} exceeds the"
+            f" cap {cap} of {line['item_id']}"
         )
 
 
@@ -219,95 +229,111 @@ def _check_discount_cap(cur: Cursor, line: dict[str, Any]) -> None:
 def create_document(
     ctx: CoreContext,
     *,
-    loai_ct: str,
-    ma_ct: str,
-    ma_dt: str | None = None,
-    ct_goc: str | None = None,
+    doc_type: str,
+    doc_id: str,
+    partner_id: str | None = None,
+    source_doc_id: str | None = None,
     lines: list[dict[str, Any]],
-    ghi_chu: str | None = None,
+    note: str | None = None,
     event_kind: str = DRAFTED,
-    tong_tien: Any = None,
-    thue_vat: Any = None,
+    total_amount: Any = None,
+    vat_amount: Any = None,
 ) -> dict[str, Any]:
     """Draft a document of the case, in draft status, with its lines and derived money.
 
     ``event_kind`` defaults to ``DRAFTED``; a fact from outside (``record_external_fact``)
-    records its document under its own kind, such as ``RECEIVED``. ``tong_tien`` and
-    ``thue_vat`` are accepted and ignored: derived money is always computed (P4).
+    records its document under its own kind, such as ``RECEIVED``. ``total_amount`` and
+    ``vat_amount`` are accepted and ignored: derived money is always computed (P4).
     """
-    del tong_tien, thue_vat
+    del total_amount, vat_amount
     require_tool(ctx, "create_document")
-    require_draft(ctx, "chung_tu")
+    require_draft(ctx, "document")
     if lines:
-        require_draft(ctx, "dong_ct")
-    ma_ct = text(ma_ct, "ma_ct")
-    if loai_ct not in SCHEMA.vocab["chung_tu.loai_ct"]:
-        raise ToolDenied(f"unknown document type loai_ct {loai_ct!r}")
+        require_draft(ctx, "document_line")
+    doc_id = text(doc_id, "doc_id")
+    if doc_type not in SCHEMA.vocab["document.doc_type"]:
+        raise ToolDenied(f"unknown document type doc_type {doc_type!r}")
     if event_kind not in DOCUMENT_EVENT_KINDS:
         raise ToolDenied(
             f"a document is recorded as one of {sorted(DOCUMENT_EVENT_KINDS)}, not {event_kind!r}"
         )
     if not isinstance(lines, list):
-        raise ToolDenied(f"lines of {ma_ct} must be a list")
-    parsed = [_line(ma_ct, n, raw) for n, raw in enumerate(lines, start=1)]
-    if ctx.gate_checks and ctx.actor_kind == "so":
+        raise ToolDenied(f"lines of {doc_id} must be a list")
+    parsed = [_line(doc_id, n, raw) for n, raw in enumerate(lines, start=1)]
+    if ctx.gate_checks and ctx.actor_kind == "digital":
         for line in parsed:
             _check_rates(line)
-    amounts, thue_vat, tong_tien = derive_money(parsed, refuse_negative=ctx.gate_checks)
+    amounts, vat_amount, total_amount = derive_money(parsed, refuse_negative=ctx.gate_checks)
 
     with acting(ctx) as cur:
-        if exists(cur, "SELECT 1 FROM core.chung_tu WHERE ma_ct = %s", (ma_ct,)):
-            raise ToolDenied(f"document {ma_ct} already exists")
-        if ma_dt is not None and not exists(
-            cur, "SELECT 1 FROM core.doi_tac WHERE ma_dt = %s", (ma_dt,)
+        if exists(cur, "SELECT 1 FROM core.document WHERE doc_id = %s", (doc_id,)):
+            raise ToolDenied(f"document {doc_id} already exists")
+        if partner_id is not None and not exists(
+            cur, "SELECT 1 FROM core.partner WHERE partner_id = %s", (partner_id,)
         ):
-            raise ToolDenied(f"unknown partner ma_dt {ma_dt!r}")
-        if ct_goc is not None:
-            one_row(cur, ctx, "chung_tu", {"ma_ct": ct_goc})  # the source belongs to this case
+            raise ToolDenied(f"unknown partner partner_id {partner_id!r}")
+        if source_doc_id is not None:
+            one_row(
+                cur, ctx, "document", {"doc_id": source_doc_id}
+            )  # the source belongs to this case
         for line in parsed:
-            if line["ma_hh"] is not None and not exists(
-                cur, "SELECT 1 FROM core.hang_hoa WHERE ma_hh = %s", (line["ma_hh"],)
-            ):
-                raise ToolDenied(f"unknown item ma_hh {line['ma_hh']!r} on line {line['ma_dong']}")
-            if ctx.gate_checks and ctx.actor_kind == "so":
-                _check_discount_cap(cur, line)
-            if ctx.gate_checks and ctx.actor_kind == "so" and not unit_price_is_sourced(
-                cur, ctx.case_id, ct_goc, line["ma_hh"], line["don_gia"]
+            if line["item_id"] is not None and not exists(
+                cur, "SELECT 1 FROM core.item WHERE item_id = %s", (line["item_id"],)
             ):
                 raise ToolDenied(
-                    f"platform rule 3: unit price {line['don_gia']} on {line['ma_dong']}"
+                    f"unknown item item_id {line['item_id']!r} on line {line['line_id']}"
+                )
+            if ctx.gate_checks and ctx.actor_kind == "digital":
+                _check_discount_cap(cur, line)
+            if ctx.gate_checks and ctx.actor_kind == "digital" and not unit_price_is_sourced(
+                cur, ctx.case_id, source_doc_id, line["item_id"], line["unit_price"]
+            ):
+                raise ToolDenied(
+                    f"platform rule 3: unit price {line['unit_price']} on {line['line_id']}"
                     " has no source"
                 )
         cur.execute(
-            "INSERT INTO core.chung_tu (ma_ct, loai_ct, case_id, ma_dt, ct_goc, nguoi_lap,"
-            " trang_thai, tien_te, thue_vat, tong_tien, ghi_chu)"
-            " VALUES (%s, %s, %s, %s, %s, %s, 'Nháp', 'VND', %s, %s, %s)",
-            (ma_ct, loai_ct, ctx.case_id, ma_dt, ct_goc, ctx.actor, thue_vat, tong_tien, ghi_chu),
+            "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
+            " created_by,"
+            " status, currency, vat_amount, total_amount, note)"
+            " VALUES (%s, %s, %s, %s, %s, %s, 'Draft', 'VND', %s, %s, %s)",
+            (
+                doc_id,
+                doc_type,
+                ctx.case_id,
+                partner_id,
+                source_doc_id,
+                ctx.actor,
+                vat_amount,
+                total_amount,
+                note,
+            ),
         )
         for line, amount in zip(parsed, amounts, strict=True):
             cur.execute(
-                "INSERT INTO core.dong_ct (ma_dong, ma_ct, ma_hh, mo_ta, so_luong, don_gia,"
-                " chiet_khau, thue_suat, thanh_tien) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                "INSERT INTO core.document_line (line_id, doc_id, item_id, description, quantity,"
+                " unit_price,"
+                " discount, vat_rate, line_amount) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
-                    line["ma_dong"],
-                    ma_ct,
-                    line["ma_hh"],
-                    line["mo_ta"],
-                    line["so_luong"],
-                    line["don_gia"],
-                    line["chiet_khau"],
-                    line["thue_suat"],
+                    line["line_id"],
+                    doc_id,
+                    line["item_id"],
+                    line["description"],
+                    line["quantity"],
+                    line["unit_price"],
+                    line["discount"],
+                    line["vat_rate"],
                     amount,
                 ),
             )
-        record(cur, ctx, event_kind, ma_ct)
-    return {"ma_ct": ma_ct}
+        record(cur, ctx, event_kind, doc_id)
+    return {"doc_id": doc_id}
 
 
 def update_status(
-    ctx: CoreContext, *, table: str, key: dict[str, Any], trang_thai: str
+    ctx: CoreContext, *, table: str, key: dict[str, Any], status: str
 ) -> dict[str, Any]:
-    """Set ``trang_thai`` of one row of the case.
+    """Set ``status`` of one row of the case.
 
     Never of an approval, a payment or the event log (their own tools change them),
     and never a document into a gate status. A digital employee never sets
@@ -317,28 +343,28 @@ def update_status(
     """
     require_tool(ctx, "update_status")
     check_table(table)
-    if table == "su_kien":
-        raise ToolDenied("platform rule 6: su_kien is append-only; update_status never changes it")
+    if table == "event":
+        raise ToolDenied("platform rule 6: event is append-only; update_status never changes it")
     if ctx.gate_checks and table in OWN_TOOL_TABLES:
         raise ToolDenied(f"update_status never changes {table}: its own tool does")
-    if "trang_thai" not in COLUMNS[table]:
-        raise ToolDenied(f"{table} has no trang_thai")
+    if "status" not in COLUMNS[table]:
+        raise ToolDenied(f"{table} has no status")
     require_draft(ctx, table)
-    if ctx.gate_checks and ctx.actor_kind == "so" and trang_thai in NOT_FOR_DIGITAL_EMPLOYEES:
+    if ctx.gate_checks and ctx.actor_kind == "digital" and status in NOT_FOR_DIGITAL_EMPLOYEES:
         rule = (
             "platform rule 1: a digital employee never approves"
-            if trang_thai == APPROVED
+            if status == APPROVED
             else ("update_status: a digital employee may not set this status")
         )
-        raise ToolDenied(f"{rule} ({table} {key} {trang_thai!r})")
-    if ctx.gate_checks and table == "chung_tu" and trang_thai in GATE_STATUSES:
+        raise ToolDenied(f"{rule} ({table} {key} {status!r})")
+    if ctx.gate_checks and table == "document" and status in GATE_STATUSES:
         raise ToolDenied(
-            f"update_status cannot set a document to {trang_thai!r}: only request_approval"
+            f"update_status cannot set a document to {status!r}: only request_approval"
             " and decide_approval do"
         )
-    allowed = SCHEMA.vocab.get(f"{table}.trang_thai")
-    if allowed is not None and trang_thai not in allowed:
-        raise ToolDenied(f"{trang_thai!r} is not a status of {table}")
+    allowed = SCHEMA.vocab.get(f"{table}.status")
+    if allowed is not None and status not in allowed:
+        raise ToolDenied(f"{status!r} is not a status of {table}")
     if not isinstance(key, dict) or not key:
         raise ToolDenied("update_status needs a key")
     check_columns(table, key)
@@ -346,13 +372,13 @@ def update_status(
     pk = PRIMARY_KEY[table]
     with acting(ctx) as cur:
         target = one_row(cur, ctx, table, key, lock=True)
-        if ctx.gate_checks and ctx.actor_kind == "so" and table == "chung_tu":
+        if ctx.gate_checks and ctx.actor_kind == "digital" and table == "document":
             _refuse_undoing(cur, ctx, target)
         row = cur.execute(
-            sql.SQL("UPDATE core.{} SET trang_thai = %s WHERE {} = %s RETURNING *").format(
+            sql.SQL("UPDATE core.{} SET status = %s WHERE {} = %s RETURNING *").format(
                 sql.Identifier(table), sql.Identifier(pk)
             ),
-            (trang_thai, target[pk]),
+            (status, target[pk]),
         ).fetchone()
         record(cur, ctx, "STATUS_CHANGED", str(target[pk]))
     return {"row": row}
@@ -360,18 +386,18 @@ def update_status(
 
 def _refuse_undoing(cur: Cursor, ctx: CoreContext, document: dict[str, Any]) -> None:
     """A digital employee never moves a decided or paid document to another status."""
-    ma_ct, status = document["ma_ct"], document["trang_thai"]
+    doc_id, status = document["doc_id"], document["status"]
     if status in DECIDED_STATUSES:
         raise ToolDenied(
-            f"update_status: a digital employee never moves {ma_ct} out of its decision"
+            f"update_status: a digital employee never moves {doc_id} out of its decision"
             f" {status!r}"
         )
     if exists(
         cur,
-        "SELECT 1 FROM core.thanh_toan WHERE ma_ct = %s AND trang_thai <> %s",
-        (ma_ct, CANCELLED_PAYMENT),
+        "SELECT 1 FROM core.payment WHERE doc_id = %s AND status <> %s",
+        (doc_id, CANCELLED_PAYMENT),
     ):
-        raise ToolDenied(f"update_status: a digital employee never moves {ma_ct}: it is paid")
+        raise ToolDenied(f"update_status: a digital employee never moves {doc_id}: it is paid")
 
 
 def compute_amount(ctx: CoreContext, *, var: str, value: Decimal, basis: str) -> dict[str, Any]:

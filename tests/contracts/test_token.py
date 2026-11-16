@@ -36,7 +36,7 @@ def _task_token(issuer: TokenIssuer):
         case_id="CASE-0031",
         tools={"read_records", "write_draft"},
         read={"cust", "item", "policy"},
-        draft={"so", "soline"},
+        draft={"digital", "soline"},
         kb_domain="sales",
         autonomy="L2",
         budget_usd=Decimal("0.05"),

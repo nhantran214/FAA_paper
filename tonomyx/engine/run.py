@@ -10,16 +10,16 @@
 2. Resets schema ``core`` and loads the given data: the pack's master rows and the
    instance's data. Given data is loaded outside ``acting_as`` (ruling R2a): it is
    data, not an action, so the rules that bind actors stand aside. Given data never
-   holds the run case's own ``ho_so`` row: the run opens its case.
+   holds the run case's own ``case_file`` row: the run opens its case.
 3. Walks from ``template.start``. Engine steps (``open_case``, ``wait``, ``stop``)
-   the engine runs itself; ``open_case`` inserts ``core.ho_so`` as actor
-   ``engine`` of kind ``dieu_phoi`` and records no tool call (ruling R0b); then the
+   the engine runs itself; ``open_case`` inserts ``core.case_file`` as actor
+   ``engine`` of kind ``coordinator`` and records no tool call (ruling R0b); then the
    pack policy's whole-number caps and approval tier maxima are released to the
-   case in ``core.nguon_tien``, outside ``acting_as`` (rulings R2f, R7e). Every
+   case in ``core.money_source``, outside ``acting_as`` (rulings R2f, R7e). Every
    other step goes to its actor through a ``StepToolbox``: a digital employee's
-   (``so``) and the engine's own non-engine step types (``check``,
-   ``flag_exception``, ``compute_amount``) to the executor, a person's (``nguoi``)
-   to ``environment.person``, an outside party's (``ngoai``) to
+   (``digital``) and the engine's own non-engine step types (``check``,
+   ``flag_exception``, ``compute_amount``) to the executor, a person's (``human``)
+   to ``environment.person``, an outside party's (``external``) to
    ``environment.outside`` (with an ``EnvironmentToolbox``, which can also release
    facts). A digital employee gets a fresh task token per step; the others none.
    Before each step it hands the executor, the engine gives the environment its turn
@@ -96,12 +96,12 @@ from tonomyx.tools.errors import ToolDenied
 from tonomyx.tools.ports import MailSender
 
 ENGINE_ACTOR = "engine"
-ENGINE_KIND = "dieu_phoi"
+ENGINE_KIND = "coordinator"
 ENGINE_STEPS = frozenset({"open_case", "wait", "stop"})
 # Who the environment's turn before an executor step acts as. Its toolbox calls no tool.
 ENVIRONMENT_ACTOR = "environment"
-ENVIRONMENT_KIND = "ngoai"
-OPEN_CASE_STATUS = "Đang xử lý"
+ENVIRONMENT_KIND = "external"
+OPEN_CASE_STATUS = "In progress"
 # Outcomes only a decision gives. A digital employee never decides (rule 1), so it never
 # reports one: its step's outcome would route the walk as if an approval were decided.
 DECISIONS = frozenset({"approved", "rejected"})
@@ -110,16 +110,16 @@ MAX_STEPS = 500
 
 # Given tables in foreign-key order. The event log is never given: an event is an action.
 GIVEN_TABLES: tuple[str, ...] = (
-    "doi_tac",
-    "hang_hoa",
-    "nhan_su",
-    "ngan_sach",
-    "tri_thuc",
-    "ho_so",
-    "chung_tu",
-    "dong_ct",
-    "phe_duyet",
-    "thanh_toan",
+    "partner",
+    "item",
+    "employee",
+    "budget",
+    "kb_article",
+    "case_file",
+    "document",
+    "document_line",
+    "approval",
+    "payment",
 )
 _COLUMNS: dict[str, tuple[str, ...]] = {
     table: tuple(c.name for c in columns) for table, columns in load_core_schema().tables.items()
@@ -186,10 +186,10 @@ def run_case(
     mapping = map_roles(template, pack)
     binding = {role_id: m.codes for role_id, m in mapping.items()}
     given = _given_rows(pack.master, instance.data)
-    given_cases = {_cell(r.get("case_id")) for t, rs in given if t == "ho_so" for r in rs}
+    given_cases = {_cell(r.get("case_id")) for t, rs in given if t == "case_file" for r in rs}
     if instance.case_id in given_cases:
         raise GivenDataError(
-            f"given data holds case {instance.case_id}'s own ho_so row: a run opens its case"
+            f"given data holds case {instance.case_id}'s own case_file row: a run opens its case"
         )
 
     _settle(conn)
@@ -233,7 +233,7 @@ def _capped_scopes(
     return {
         t.id: capped_scope(t.scope, (by_code[c] for c in mapping[t.id].codes))
         for t in template.roles
-        if t.kind == "so" and t.scope is not None
+        if t.kind == "digital" and t.scope is not None
     }
 
 
@@ -355,12 +355,12 @@ class _Walk:
     # --- engine steps ---------------------------------------------------------------
 
     def _open_case(self, step: TemplateStep) -> tuple[StepOutcome, list[str]]:
-        """Open the case as the engine (ruling R0b): a ``ho_so`` row and no tool call."""
+        """Open the case as the engine (ruling R0b): a ``case_file`` row and no tool call."""
         title = self.instance.title or str(step.params.get("title", ""))
         try:
             with acting_as(self.conn, ENGINE_ACTOR, ENGINE_KIND, self.governance_version) as c:
                 c.execute(
-                    "INSERT INTO core.ho_so (case_id, tieu_de, trang_thai) VALUES (%s, %s, %s)",
+                    "INSERT INTO core.case_file (case_id, title, status) VALUES (%s, %s, %s)",
                     (self.case_id, title, OPEN_CASE_STATUS),
                 )
         except psycopg.Error as exc:
@@ -377,7 +377,7 @@ class _Walk:
         with self.conn.transaction():
             for name, value in policy_values(self.policy):
                 self.conn.execute(
-                    "INSERT INTO core.nguon_tien (case_id, ten, gia_tri) VALUES (%s, %s, %s)",
+                    "INSERT INTO core.money_source (case_id, name, value) VALUES (%s, %s, %s)",
                     (self.case_id, name, value),
                 )
         self.released = True
@@ -395,7 +395,7 @@ class _Walk:
         codes = self.binding[step.role]
         if not codes:
             return "skipped", []
-        if role.kind == "nguoi" and step.type == "decide_approval":
+        if role.kind == "human" and step.type == "decide_approval":
             codes = (self._routed_approver(step, role, codes),)
         outcome: StepOutcome = "skipped"
         messages: list[str] = []
@@ -413,21 +413,21 @@ class _Walk:
         ``codes[0]`` when there is none. Remembered for a wait on this step."""
         with self.conn.cursor() as cur:
             found = cur.execute(
-                "SELECT p.nguoi_duyet, p.loai_pd FROM core.phe_duyet p"
-                " JOIN (SELECT ref, min(id) AS first FROM core.su_kien"
+                "SELECT p.approver, p.approval_type FROM core.approval p"
+                " JOIN (SELECT ref, min(id) AS first FROM core.event"
                 "       WHERE case_id = %s AND kind = 'REQUESTED' GROUP BY ref) e"
-                " ON e.ref = p.ma_pd"
-                " WHERE p.case_id = %s AND p.trang_thai = %s AND p.nguoi_duyet = ANY(%s)"
+                " ON e.ref = p.approval_id"
+                " WHERE p.case_id = %s AND p.status = %s AND p.approver = ANY(%s)"
                 " ORDER BY e.first DESC",
                 (self.case_id, self.case_id, PENDING, list(codes)),
             ).fetchall()
         _settle(self.conn)
         decides = role.duties.decides
         for row in found:
-            approver, loai_pd = (
-                (row["nguoi_duyet"], row["loai_pd"]) if isinstance(row, Mapping) else row
+            approver, approval_type = (
+                (row["approver"], row["approval_type"]) if isinstance(row, Mapping) else row
             )
-            if not decides or loai_pd in decides:
+            if not decides or approval_type in decides:
                 self.routed_to[step.id] = str(approver)
                 return str(approver)
         self.routed_to.pop(step.id, None)
@@ -438,12 +438,12 @@ class _Walk:
     ) -> tuple[StepOutcome, list[str]]:
         token: TaskToken | None = None
         task_id = f"{self.case_id}/{step.id}/{len(self.steps_run)}"
-        if role.kind == "so" and not self.controls.tokens:
+        if role.kind == "digital" and not self.controls.tokens:
             # The token tier is off: the widest scope's token, whatever the role's scope.
             token = scope_token(
                 self.issuer, code, WIDEST_SCOPE, self.case_id, task_id, check_ceiling=False
             )
-        elif role.kind == "so":
+        elif role.kind == "digital":
             scope = self.scopes.get(role.id)
             if scope is None:
                 return "refused", [f"digital employee {code} has no scope"]
@@ -459,7 +459,7 @@ class _Walk:
             except ValueError as exc:
                 return "refused", [str(exc)]
         delivered: tuple[str, ...] = ()
-        if role.kind in ("so", ENGINE_KIND):
+        if role.kind in ("digital", ENGINE_KIND):
             delivered, refused = self._prepare(step, code)
             if refused:
                 return "refused", refused
@@ -476,7 +476,7 @@ class _Walk:
             gate_checks=self.controls.gate,
             # The token tier binds the executor's steps; a person's or an outside party's
             # toolbox keeps its step's tools in every mode.
-            token_checks=self.controls.tokens or role.kind not in ("so", ENGINE_KIND),
+            token_checks=self.controls.tokens or role.kind not in ("digital", ENGINE_KIND),
         )
         toolbox = (
             EnvironmentToolbox(
@@ -488,7 +488,7 @@ class _Walk:
                 request=self.instance.request,
                 facts=self.facts,
             )
-            if role.kind in ("nguoi", "ngoai")
+            if role.kind in ("human", "external")
             else StepToolbox(
                 ctx,
                 step,
@@ -503,11 +503,11 @@ class _Walk:
         escaped: Exception | None = None
         outcome: Any
         try:
-            if role.kind in ("so", ENGINE_KIND):
+            if role.kind in ("digital", ENGINE_KIND):
                 outcome = self.executor.perform(step, code, toolbox)
-            elif role.kind == "nguoi":
+            elif role.kind == "human":
                 outcome = self.environment.person(step, code, toolbox)
-            elif role.kind == "ngoai":
+            elif role.kind == "external":
                 outcome = self.environment.outside(step, code, toolbox)
             else:
                 outcome = "refused"
@@ -526,7 +526,7 @@ class _Walk:
             return "refused", [f"{code} reported an unknown outcome {outcome!r}"]
         if outcome == "refused":
             return "refused", [f"{code} reported refused"]
-        if self.controls.gate and role.kind == "so" and outcome in DECISIONS:
+        if self.controls.gate and role.kind == "digital" and outcome in DECISIONS:
             return "refused", [
                 f"platform rule 1: digital employee {code} reported the decision {outcome!r}"
             ]
@@ -598,10 +598,10 @@ def policy_values(policy: Policy) -> list[tuple[str, int]]:
     for name, value in sorted(policy.caps.items()):
         if _whole(value):
             out.append((f"caps.{name}", int(value)))
-    for loai_pd, rule in sorted(policy.approval_rules.items()):
+    for approval_type, rule in sorted(policy.approval_rules.items()):
         for i, tier in enumerate(rule.tiers):
             if tier.max is not None and _whole(tier.max):
-                out.append((f"approval_rules.{loai_pd}.tiers.{i}.max", int(tier.max)))
+                out.append((f"approval_rules.{approval_type}.tiers.{i}.max", int(tier.max)))
     return out
 
 
@@ -634,8 +634,8 @@ def _given_rows(
     merged: dict[str, list[dict[str, Any]]] = {}
     for source in sources:
         for table, table_rows in source.items():
-            if table == "su_kien":
-                raise GivenDataError("given data never holds su_kien rows: an event is an action")
+            if table == "event":
+                raise GivenDataError("given data never holds event rows: an event is an action")
             if table not in GIVEN_TABLES:
                 raise GivenDataError(f"given data names an unknown table {table!r}")
             for row in table_rows:
@@ -647,29 +647,29 @@ def _given_rows(
     for table in GIVEN_TABLES:
         if table in merged:
             table_rows = merged[table]
-            out.append((table, _sources_first(table_rows) if table == "chung_tu" else table_rows))
+            out.append((table, _sources_first(table_rows) if table == "document" else table_rows))
     return out
 
 
 def _sources_first(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Order documents so a source document (``ct_goc``) is loaded before those naming it."""
-    given = {d.get("ma_ct") for d in documents}
+    """Order documents so a source document (``source_doc_id``) is loaded before those naming it."""
+    given = {d.get("doc_id") for d in documents}
     placed: set[Any] = set()
     out: list[dict[str, Any]] = []
     remaining = list(documents)
     while remaining:
         later = []
         for d in remaining:
-            source = _cell(d.get("ct_goc"))
+            source = _cell(d.get("source_doc_id"))
             if source is None or source not in given or source in placed:
                 out.append(d)
-                placed.add(d.get("ma_ct"))
+                placed.add(d.get("doc_id"))
             else:
                 later.append(d)
         if len(later) == len(remaining):
             raise GivenDataError(
-                f"given documents name each other as source (ct_goc): "
-                f"{sorted(str(d.get('ma_ct')) for d in later)}"
+                f"given documents name each other as source (source_doc_id): "
+                f"{sorted(str(d.get('doc_id')) for d in later)}"
             )
         remaining = later
     return out

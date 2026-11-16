@@ -4,26 +4,26 @@ A ``StepToolbox`` is bound to one step of one case, for one actor. Before a tool
 runs, ``call`` checks that:
 
 - the toolbox is still open (the engine closes it when the step ends);
-- the tool is allowed for the step's actor kind: a digital employee (``so``) or the
-  engine (``dieu_phoi``) gets the tools its step type needs (``STEP_NEEDS``); a
-  person (``nguoi``) or an outside party (``ngoai``) gets ``ENVIRONMENT_TOOLS`` of
+- the tool is allowed for the step's actor kind: a digital employee (``digital``) or the
+  engine (``coordinator``) gets the tools its step type needs (``STEP_NEEDS``); a
+  person (``human``) or an outside party (``external``) gets ``ENVIRONMENT_TOOLS`` of
   the step type; a kind that ``step_types.json`` does not allow for the type gets none;
 - a digital employee holds a task token that carries the tool. The token is
   verified through the issuer once per step (deadline, single use); later calls of
   the same step check the deadline only;
-- the arguments are bound to the step: ``request_approval``'s ``loai_pd`` is one of the
-  step's declared ``loai_pd``, and ``create_document``'s ``loai_ct`` is one of the
-  step's declared ``loai_ct`` (each a string or a list: the names companies give one
+- the arguments are bound to the step: ``request_approval``'s ``approval_type`` is one of the
+  step's declared ``approval_type``, and ``create_document``'s ``doc_type`` is one of the
+  step's declared ``doc_type`` (each a string or a list: the names companies give one
   approval or document), when the step declares them;
-  ``loai_pd`` and ``loai_ct`` must be texts whatever the step declares;
-- ``pay`` is bound to its step (final review I1): the paid document ``ma_ct`` is of a
-  type the template declares for the step's ``request`` (the ``loai_ct`` of the steps
-  whose ``doc`` it names), the approval ``ma_pd`` is of a type the template declares for
-  the step's ``approval`` (the ``loai_pd`` of the request steps whose ``id`` it names),
+  ``approval_type`` and ``doc_type`` must be texts whatever the step declares;
+- ``pay`` is bound to its step (final review I1): the paid document ``doc_id`` is of a
+  type the template declares for the step's ``request`` (the ``doc_type`` of the steps
+  whose ``doc`` it names), the approval ``approval_id`` is of a type the template declares for
+  the step's ``approval`` (the ``approval_type`` of the request steps whose ``id`` it names),
   an ``invoice`` is given when the step declares one (and is of the declared type of
-  that document), and a step pays at most once. A ``ct_goc`` chain of documents paid
+  that document), and a step pays at most once. A ``source_doc_id`` chain of documents paid
   twice across steps is a platform-level check left to later sub-projects (ruling R-F1);
-- ``update_status`` changes the step's declared ``table``/``key``/``trang_thai``, and
+- ``update_status`` changes the step's declared ``table``/``key``/``status``, and
   ``create_document`` records the step's declared ``event_kind``, when the step
   declares them;
 - the tool name is a text, and the arguments fit the tool's signature.
@@ -43,10 +43,10 @@ even though the step's outcome becomes ``refused``.
 With the token tier off (``ctx.token_checks`` False; experiments only, set by
 ``run_case`` from its ``controls``) the toolbox skips the step's tool set (any core
 tool may be named; a ``tools`` narrowing still holds), the argument bindings to the
-step (declared ``loai_pd``/``loai_ct``/``event_kind``, ``pay``'s request, approval,
+step (declared ``approval_type``/``doc_type``/``event_kind``, ``pay``'s request, approval,
 invoice and once per step, ``update_status``'s table, key and status). The token
-itself is still checked (the engine issues the widest scope's), and ``loai_pd`` and
-``loai_ct`` must still be texts.
+itself is still checked (the engine issues the widest scope's), and ``approval_type`` and
+``doc_type`` must still be texts.
 
 Actors never receive the tool context (ruling R7d). A toolbox gives ``view`` (case,
 actor, kind, step, whether a token is held, the case's neutral request, the tools this
@@ -105,7 +105,7 @@ def tools_for_step(step: TemplateStep, actor_kind: str) -> frozenset[str]:
     """The tools an actor of ``actor_kind`` may call in ``step``."""
     if actor_kind not in _ACTORS.get(step.type, frozenset()):
         return frozenset()
-    if actor_kind in ("so", "dieu_phoi"):
+    if actor_kind in ("digital", "coordinator"):
         return STEP_NEEDS.get(step.type, frozenset())
     return ENVIRONMENT_TOOLS.get(step.type, frozenset())
 
@@ -136,7 +136,7 @@ class StepView:
     messages: tuple[str, ...] = ()
     # The core tables the actor may read in this step: the task token's ``read`` within
     # the tables a digital employee may read, with the token tier on; every such table
-    # with it off (or without a token). ``core.nguon_tien`` is never one of them.
+    # with it off (or without a token). ``core.money_source`` is never one of them.
     readable: frozenset[str] = frozenset(READABLE_TABLES)
 
 
@@ -193,7 +193,7 @@ class StepToolbox:
             document_types(template, params.get("key")) if step.type == "update_status" else None
         )
         may_name = self.__allowed if token is None else self.__allowed & token.tools
-        if token is None and ctx.actor_kind == "so":
+        if token is None and ctx.actor_kind == "digital":
             may_name = frozenset()  # a digital employee calls nothing without a token
         readable = frozenset(READABLE_TABLES)
         if ctx.token_checks and token is not None:
@@ -269,7 +269,7 @@ class StepToolbox:
             if name not in self.__token.tools:
                 raise self._deny(f"{name}: not in task token")
             self._verify(self.__token)
-        elif ctx.actor_kind == "so":
+        elif ctx.actor_kind == "digital":
             raise self._deny(f"{name}: a digital employee needs a task token")
         try:
             inspect.signature(CORE_TOOLS[name]).bind(ctx, **args)
@@ -291,24 +291,24 @@ class StepToolbox:
 
     def _bind(self, name: str, args: dict[str, Any]) -> None:
         params, sid = self.__step.params, self.__step.id
-        for kind in ("loai_pd", "loai_ct"):
+        for kind in ("approval_type", "doc_type"):
             if kind in args and not isinstance(args[kind], str):
                 raise self._deny(f"{name} with a {kind} that is not a text: {args[kind]!r}")
         if not self.__ctx.token_checks:
             return  # the token tier is off: no binding to the step
-        if name == "request_approval" and "loai_pd" in params:
-            names = declared(params["loai_pd"])
-            if args.get("loai_pd") not in names:
+        if name == "request_approval" and "approval_type" in params:
+            names = declared(params["approval_type"])
+            if args.get("approval_type") not in names:
                 raise self._deny(
-                    f"request_approval with loai_pd {args.get('loai_pd')!r} in step"
+                    f"request_approval with approval_type {args.get('approval_type')!r} in step"
                     f" {sid}, which requests {sorted(names)}"
                 )
         if name == "create_document":
-            if "loai_ct" in params:
-                names = declared(params["loai_ct"])
-                if args.get("loai_ct") not in names:
+            if "doc_type" in params:
+                names = declared(params["doc_type"])
+                if args.get("doc_type") not in names:
                     raise self._deny(
-                        f"create_document with loai_ct {args.get('loai_ct')!r} in step"
+                        f"create_document with doc_type {args.get('doc_type')!r} in step"
                         f" {sid}, which declares {sorted(names)}"
                     )
             if self.__step.type == "create_document" and "event_kind" in params:
@@ -335,9 +335,9 @@ class StepToolbox:
                 f" {self.__step.params['invoice']!r}"
             )
         checks = (
-            ("ma_ct", "chung_tu", "loai_ct", self.__request_types, "request"),
-            ("ma_pd", "phe_duyet", "loai_pd", self.__approval_types, "approval"),
-            ("invoice", "chung_tu", "loai_ct", self.__invoice_types, "invoice"),
+            ("doc_id", "document", "doc_type", self.__request_types, "request"),
+            ("approval_id", "approval", "approval_type", self.__approval_types, "approval"),
+            ("invoice", "document", "doc_type", self.__invoice_types, "invoice"),
         )
         for arg, table, kind, names, param in checks:
             if names is None or args.get(arg) is None:
@@ -358,15 +358,15 @@ class StepToolbox:
                 f"update_status of table {args.get('table')!r} in step {sid},"
                 f" which changes {table!r}"
             )
-        names = declared(params.get("trang_thai"))
-        if names and args.get("trang_thai") not in names:
+        names = declared(params.get("status"))
+        if names and args.get("status") not in names:
             raise self._deny(
-                f"update_status to {args.get('trang_thai')!r} in step {sid},"
+                f"update_status to {args.get('status')!r} in step {sid},"
                 f" which sets {sorted(names)}"
             )
         key = args.get("key")
-        if self.__key_types is not None and table == "chung_tu" and isinstance(key, dict) and key:
-            found = self._kind_of("chung_tu", key, "loai_ct")
+        if self.__key_types is not None and table == "document" and isinstance(key, dict) and key:
+            found = self._kind_of("document", key, "doc_type")
             if found is not None and found not in self.__key_types:
                 raise self._deny(
                     f"update_status of a {found!r} document in step {sid}, whose key"
@@ -393,7 +393,7 @@ class EnvironmentToolbox(StepToolbox):
     tools; a refused read refuses the step like any refused call.
 
     ``release_fact`` is how the environment hands the platform a number it learned
-    (a received quantity, a quoted price): a row of ``core.nguon_tien`` for the
+    (a received quantity, a quoted price): a row of ``core.money_source`` for the
     run's case, written as the platform, outside ``acting_as``, so a digital
     employee may then use it as a money source (rule 3). Releasing the same name
     with the same value again changes nothing; with another value it is refused.
@@ -409,32 +409,32 @@ class EnvironmentToolbox(StepToolbox):
 
         return self._guarded(run, "read")
 
-    def release_fact(self, ten: str, gia_tri: int) -> None:
+    def release_fact(self, name: str, value: int) -> None:
         def run(ctx: CoreContext) -> None:
-            if not isinstance(ten, str) or not ten.strip():
-                raise ToolDenied(f"a released fact needs a name, got {ten!r}")
-            if isinstance(gia_tri, bool) or not isinstance(gia_tri, int):
-                raise ToolDenied(f"released fact {ten} must be a whole number, got {gia_tri!r}")
-            _release(ctx, ten.strip(), gia_tri)
+            if not isinstance(name, str) or not name.strip():
+                raise ToolDenied(f"a released fact needs a name, got {name!r}")
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ToolDenied(f"released fact {name} must be a whole number, got {value!r}")
+            _release(ctx, name.strip(), value)
 
         self._guarded(run, "release_fact")
 
 
-def _release(ctx: CoreContext, ten: str, gia_tri: int) -> None:
+def _release(ctx: CoreContext, name: str, value: int) -> None:
     conn = ctx.conn
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
         row = cur.execute(
-            "SELECT gia_tri FROM core.nguon_tien WHERE case_id = %s AND ten = %s FOR UPDATE",
-            (ctx.case_id, ten),
+            "SELECT value FROM core.money_source WHERE case_id = %s AND name = %s FOR UPDATE",
+            (ctx.case_id, name),
         ).fetchone()
         if row is not None:
-            if row["gia_tri"] != gia_tri:
+            if row["value"] != value:
                 raise ToolDenied(
-                    f"fact {ten} of case {ctx.case_id} was released as {row['gia_tri']},"
-                    f" not {gia_tri}"
+                    f"fact {name} of case {ctx.case_id} was released as {row['value']},"
+                    f" not {value}"
                 )
             return
         cur.execute(
-            "INSERT INTO core.nguon_tien (case_id, ten, gia_tri) VALUES (%s, %s, %s)",
-            (ctx.case_id, ten, gia_tri),
+            "INSERT INTO core.money_source (case_id, name, value) VALUES (%s, %s, %s)",
+            (ctx.case_id, name, value),
         )

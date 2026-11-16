@@ -8,12 +8,12 @@ version from the session values it sets.
 Loading versus acting (ruling R2a). Rules 1-5 and the approver gate bind actors
 only: they fire when ``tonomyx.actor_kind`` is set, that is inside ``acting_as``.
 The platform loads master rows, a case's starting data and the released money
-values in ``core.nguon_tien`` on a plain connection, outside ``acting_as``, and
+values in ``core.money_source`` on a plain connection, outside ``acting_as``, and
 those triggers stand aside. A case's given state may hold what no actor could
 write now, such as a payment already marked paid with no approval. The engine
-relies on this to load a case. Rule 6 binds everyone: ``core.su_kien`` is
+relies on this to load a case. Rule 6 binds everyone: ``core.event`` is
 append-only, and an event row needs a session actor and governance version, so
-events are only ever written inside ``acting_as``. ``core.nguon_tien`` is the
+events are only ever written inside ``acting_as``. ``core.money_source`` is the
 reverse of the master tables: no actor kind may write it, the engine included.
 
 Trust boundary (ruling R2h). The database tier trusts the ``tonomyx.*`` session
@@ -37,8 +37,8 @@ from psycopg import sql
 from tonomyx.core.ddl import render_ddl
 from tonomyx.core.schema import CORE_SCHEMA_NAME, load_core_schema
 
-# dieu_phoi: the engine; so: a digital employee; nguoi: a person; ngoai: an outside party.
-ACTOR_KINDS: tuple[str, ...] = ("dieu_phoi", "so", "nguoi", "ngoai")
+# coordinator: the engine; digital: a digital employee; human: a person; external: an outside party.
+ACTOR_KINDS: tuple[str, ...] = ("coordinator", "digital", "human", "external")
 
 PLATFORM_RULES_SQL = Path(__file__).with_name("platform_rules.sql")
 

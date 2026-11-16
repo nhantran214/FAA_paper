@@ -16,158 +16,163 @@ pytestmark = pytest.mark.db
 def test_create_document_computes_derived_money(world: Conn, make_ctx: MakeCtx) -> None:
     out = create_document(
         make_ctx(),
-        loai_ct="don_mua",
-        ma_ct="PO-02",
-        ma_dt="NCC-01",
+        doc_type="purchase_order",
+        doc_id="PO-02",
+        partner_id="NCC-01",
         lines=[
-            {"ma_hh": "HH-01", "so_luong": 10, "don_gia": 50000, "thanh_tien": 1},
-            {"ma_hh": "HH-02", "so_luong": 2, "don_gia": 30000, "thanh_tien": 999999999},
+            {"item_id": "HH-01", "quantity": 10, "unit_price": 50000, "line_amount": 1},
+            {"item_id": "HH-02", "quantity": 2, "unit_price": 30000, "line_amount": 999999999},
         ],
     )
-    assert out == {"ma_ct": "PO-02"}
-    doc = one(world, "SELECT * FROM core.chung_tu WHERE ma_ct = 'PO-02'")
-    assert doc["tong_tien"] == 560000
-    assert doc["thue_vat"] == 0
-    assert doc["trang_thai"] == "Nháp"
-    assert doc["nguoi_lap"] == "DE-1"
+    assert out == {"doc_id": "PO-02"}
+    doc = one(world, "SELECT * FROM core.document WHERE doc_id = 'PO-02'")
+    assert doc["total_amount"] == 560000
+    assert doc["vat_amount"] == 0
+    assert doc["status"] == "Draft"
+    assert doc["created_by"] == "DE-1"
     assert doc["case_id"] == "HS-01"
     amounts = [
-        r["thanh_tien"]
+        r["line_amount"]
         for r in rows(
-            world, "SELECT thanh_tien FROM core.dong_ct WHERE ma_ct = 'PO-02' ORDER BY ma_dong"
+            world,
+            "SELECT line_amount FROM core.document_line WHERE doc_id = 'PO-02' ORDER BY line_id",
         )
     ]
     assert amounts == [500000, 60000]
-    event = one(world, "SELECT * FROM core.su_kien")
+    event = one(world, "SELECT * FROM core.event")
     assert (event["kind"], event["ref"]) == ("DRAFTED", "PO-02")
 
 
 def test_create_document_applies_discount_and_vat(world: Conn, make_ctx: MakeCtx) -> None:
     create_document(
-        make_ctx("NV-MUA", "nguoi"),
-        loai_ct="don_mua",
-        ma_ct="PO-03",
+        make_ctx("NV-MUA", "human"),
+        doc_type="purchase_order",
+        doc_id="PO-03",
         lines=[
             {
-                "ma_hh": "HH-01",
-                "so_luong": 3,
-                "don_gia": 333,
-                "chiet_khau": "0.1",
-                "thue_suat": "0.1",
+                "item_id": "HH-01",
+                "quantity": 3,
+                "unit_price": 333,
+                "discount": "0.1",
+                "vat_rate": "0.1",
             }
         ],
     )
-    doc = one(world, "SELECT thue_vat, tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-03'")
+    doc = one(world, "SELECT vat_amount, total_amount FROM core.document WHERE doc_id = 'PO-03'")
     # 3 x 333 x 0.9 = 899.1 -> 899; VAT 89.9 -> 90
-    assert (doc["thue_vat"], doc["tong_tien"]) == (90, 989)
+    assert (doc["vat_amount"], doc["total_amount"]) == (90, 989)
 
 
 def test_unknown_unit_price_leaves_totals_unknown(world: Conn, make_ctx: MakeCtx) -> None:
     create_document(
         make_ctx(),
-        loai_ct="don_mua",
-        ma_ct="PO-04",
+        doc_type="purchase_order",
+        doc_id="PO-04",
         lines=[
-            {"ma_hh": "HH-01", "so_luong": 1, "don_gia": 50000},
-            {"mo_ta": "Phí", "so_luong": 1},
+            {"item_id": "HH-01", "quantity": 1, "unit_price": 50000},
+            {"description": "Phí", "quantity": 1},
         ],
     )
-    doc = one(world, "SELECT thue_vat, tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-04'")
-    assert (doc["thue_vat"], doc["tong_tien"]) == (None, None)
+    doc = one(world, "SELECT vat_amount, total_amount FROM core.document WHERE doc_id = 'PO-04'")
+    assert (doc["vat_amount"], doc["total_amount"]) == (None, None)
 
 
 def test_invented_unit_price_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
-    line = {"ma_hh": "HH-01", "so_luong": 1, "don_gia": 51000}
+    line = {"item_id": "HH-01", "quantity": 1, "unit_price": 51000}
     with pytest.raises(ToolDenied, match="platform rule 3"):
-        create_document(make_ctx(), loai_ct="don_mua", ma_ct="PO-05", lines=[line])
-    assert rows(world, "SELECT 1 FROM core.chung_tu WHERE ma_ct = 'PO-05'") == []
-    assert rows(world, "SELECT 1 FROM core.su_kien") == []
+        create_document(make_ctx(), doc_type="purchase_order", doc_id="PO-05", lines=[line])
+    assert rows(world, "SELECT 1 FROM core.document WHERE doc_id = 'PO-05'") == []
+    assert rows(world, "SELECT 1 FROM core.event") == []
 
-    create_document(make_ctx("NCC-01", "ngoai"), loai_ct="don_mua", ma_ct="PO-05", lines=[line])
+    create_document(
+        make_ctx("NCC-01", "external"), doc_type="purchase_order", doc_id="PO-05", lines=[line]
+    )
     assert (
-        one(world, "SELECT tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-05'")["tong_tien"]
+        one(world, "SELECT total_amount FROM core.document WHERE doc_id = 'PO-05'")["total_amount"]
         == 51000
     )
 
 
 def test_unit_price_from_the_source_document_is_accepted(world: Conn, make_ctx: MakeCtx) -> None:
-    world.execute("UPDATE core.dong_ct SET don_gia = 48000 WHERE ma_dong = 'INV-01-1'")
+    world.execute("UPDATE core.document_line SET unit_price = 48000 WHERE line_id = 'INV-01-1'")
     world.commit()
     create_document(
         make_ctx(),
-        loai_ct="de_nghi_chi",
-        ma_ct="PAY-02",
-        ma_dt="NCC-01",
-        ct_goc="INV-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": 15, "don_gia": 48000}],
+        doc_type="payment_request",
+        doc_id="PAY-02",
+        partner_id="NCC-01",
+        source_doc_id="INV-01",
+        lines=[{"item_id": "HH-01", "quantity": 15, "unit_price": 48000}],
     )
     with pytest.raises(ToolDenied, match="platform rule 3"):  # the source prices HH-01, not HH-02
         create_document(
             make_ctx(),
-            loai_ct="de_nghi_chi",
-            ma_ct="PAY-03",
-            ct_goc="INV-01",
-            lines=[{"ma_hh": "HH-02", "so_luong": 1, "don_gia": 48000}],
+            doc_type="payment_request",
+            doc_id="PAY-03",
+            source_doc_id="INV-01",
+            lines=[{"item_id": "HH-02", "quantity": 1, "unit_price": 48000}],
         )
 
 
 def test_source_document_of_another_case_is_refused(make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied, match="X-01"):
-        create_document(make_ctx(), loai_ct="don_mua", ma_ct="PO-06", ct_goc="X-01", lines=[])
+        create_document(
+            make_ctx(), doc_type="purchase_order", doc_id="PO-06", source_doc_id="X-01", lines=[]
+        )
 
 
 def test_unknown_line_field_is_refused(make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied, match="gia_ban"):
         create_document(
             make_ctx(),
-            loai_ct="don_mua",
-            ma_ct="PO-07",
-            lines=[{"ma_hh": "HH-01", "so_luong": 1, "gia_ban": 5}],
+            doc_type="purchase_order",
+            doc_id="PO-07",
+            lines=[{"item_id": "HH-01", "quantity": 1, "gia_ban": 5}],
         )
 
 
 def test_digital_employee_cannot_set_approved_status(world: Conn, make_ctx: MakeCtx) -> None:
-    for status in ("Đã duyệt", "Hoàn tất"):
+    for status in ("Approved", "Completed"):
         # The refusal names the row it was asked to change.
         with pytest.raises(ToolDenied, match="INV-01"):
-            update_status(make_ctx(), table="chung_tu", key={"ma_ct": "INV-01"}, trang_thai=status)
+            update_status(make_ctx(), table="document", key={"doc_id": "INV-01"}, status=status)
     assert (
-        one(world, "SELECT trang_thai FROM core.chung_tu WHERE ma_ct = 'INV-01'")["trang_thai"]
-        == "Nháp"
+        one(world, "SELECT status FROM core.document WHERE doc_id = 'INV-01'")["status"]
+        == "Draft"
     )
-    assert rows(world, "SELECT 1 FROM core.su_kien") == []
+    assert rows(world, "SELECT 1 FROM core.event") == []
 
 
 def test_update_status_changes_one_row(world: Conn, make_ctx: MakeCtx) -> None:
     out = update_status(
-        make_ctx(), table="chung_tu", key={"ma_ct": "INV-01"}, trang_thai="Đã thực hiện"
+        make_ctx(), table="document", key={"doc_id": "INV-01"}, status="Executed"
     )
-    assert out["row"]["trang_thai"] == "Đã thực hiện"
-    event = one(world, "SELECT kind, ref FROM core.su_kien")
+    assert out["row"]["status"] == "Executed"
+    event = one(world, "SELECT kind, ref FROM core.event")
     assert (event["kind"], event["ref"]) == ("STATUS_CHANGED", "INV-01")
 
 
 def test_update_status_never_touches_approvals_payments_or_gate_statuses(make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied):
         update_status(
-            make_ctx("KTT", "nguoi"), table="phe_duyet", key={"ma_pd": "A"}, trang_thai="Đã duyệt"
+            make_ctx("KTT", "human"), table="approval", key={"approval_id": "A"}, status="Approved"
         )
     with pytest.raises(ToolDenied):
         update_status(
-            make_ctx("KTT", "nguoi"),
-            table="chung_tu",
-            key={"ma_ct": "INV-01"},
-            trang_thai="Chờ duyệt",
+            make_ctx("KTT", "human"),
+            table="document",
+            key={"doc_id": "INV-01"},
+            status="Pending approval",
         )
 
 
 def test_update_status_of_another_case_is_refused(make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied):
         update_status(
-            make_ctx("NV-MUA", "nguoi"),
-            table="chung_tu",
-            key={"ma_ct": "X-01"},
-            trang_thai="Đã hủy",
+            make_ctx("NV-MUA", "human"),
+            table="document",
+            key={"doc_id": "X-01"},
+            status="Cancelled",
         )
 
 
@@ -175,126 +180,140 @@ def test_database_refusal_becomes_tool_denied(world: Conn, make_ctx: MakeCtx) ->
     # An outside party may not rewrite master data: the database tier (rule 5) refuses.
     with pytest.raises(ToolDenied, match="^platform rule 5"):
         update_status(
-            make_ctx("NCC-01", "ngoai"),
-            table="nhan_su",
-            key={"ma_nv": "NV-01"},
-            trang_thai="Nghỉ việc",
+            make_ctx("NCC-01", "external"),
+            table="employee",
+            key={"employee_id": "NV-01"},
+            status="Left",
         )
-    assert one(world, "SELECT trang_thai FROM core.nhan_su")["trang_thai"] == "Đang làm"
+    assert one(world, "SELECT status FROM core.employee")["status"] == "Active"
 
 
 def test_refused_call_rolls_back_only_itself(world: Conn, make_ctx: MakeCtx) -> None:
     world.execute("SELECT 1")  # an open outer transaction, as an engine run may hold
     create_document(
         make_ctx(),
-        loai_ct="don_mua",
-        ma_ct="PO-08",
-        lines=[{"ma_hh": "HH-01", "so_luong": 1, "don_gia": 50000}],
+        doc_type="purchase_order",
+        doc_id="PO-08",
+        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
     )
     with pytest.raises(ToolDenied):
         create_document(
             make_ctx(),
-            loai_ct="don_mua",
-            ma_ct="PO-09",
-            lines=[{"ma_hh": "HH-01", "so_luong": 1, "don_gia": 1}],
+            doc_type="purchase_order",
+            doc_id="PO-09",
+            lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 1}],
         )
-    update_status(make_ctx(), table="chung_tu", key={"ma_ct": "PO-08"}, trang_thai="Đã hủy")
+    update_status(make_ctx(), table="document", key={"doc_id": "PO-08"}, status="Cancelled")
     world.commit()
     assert [
-        r["ma_ct"]
+        r["doc_id"]
         for r in rows(
             world,
-            "SELECT ma_ct FROM core.chung_tu WHERE ma_ct LIKE 'PO-0_'"
-            " AND ma_ct <> 'PO-01' ORDER BY 1",
+            "SELECT doc_id FROM core.document WHERE doc_id LIKE 'PO-0_'"
+            " AND doc_id <> 'PO-01' ORDER BY 1",
         )
     ] == ["PO-08"]
-    assert len(rows(world, "SELECT 1 FROM core.su_kien")) == 2
+    assert len(rows(world, "SELECT 1 FROM core.event")) == 2
 
 
 def test_compute_amount_records_the_variable(world: Conn, make_ctx: MakeCtx) -> None:
     out = compute_amount(
-        make_ctx(), var="tam_ung", value=Decimal("1500000"), basis="3 ngày x 500000"
+        make_ctx(), var="advance", value=Decimal("1500000"), basis="3 ngày x 500000"
     )
-    assert out == {"var": "tam_ung"}
-    event = one(world, "SELECT kind, ref, mo_ta FROM core.su_kien")
+    assert out == {"var": "advance"}
+    event = one(world, "SELECT kind, ref, description FROM core.event")
     assert event["kind"] == "RECORDED"
-    assert event["ref"] == "tam_ung"
-    assert "1500000" in event["mo_ta"] and "3 ngày x 500000" in event["mo_ta"]
+    assert event["ref"] == "advance"
+    assert "1500000" in event["description"] and "3 ngày x 500000" in event["description"]
 
 
 # --- fix round 1: rates on a digital employee's lines (ruling R6c), derived kwargs --------
 
 
 def _line(**extra: object) -> dict[str, object]:
-    return {"ma_hh": "HH-01", "so_luong": 1, "don_gia": 50000, **extra}
+    return {"item_id": "HH-01", "quantity": 1, "unit_price": 50000, **extra}
 
 
 def test_discount_outside_zero_to_one_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
     for discount in (-9, "1.5"):
         with pytest.raises(ToolDenied, match="platform rule 3"):
             create_document(
-                make_ctx(), loai_ct="don_mua", ma_ct="PO-30", lines=[_line(chiet_khau=discount)]
+                make_ctx(),
+                doc_type="purchase_order",
+                doc_id="PO-30",
+                lines=[_line(discount=discount)],
             )
-    assert rows(world, "SELECT 1 FROM core.chung_tu WHERE ma_ct = 'PO-30'") == []
+    assert rows(world, "SELECT 1 FROM core.document WHERE doc_id = 'PO-30'") == []
 
 
 def test_discount_above_the_item_cap_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
-    world.execute("UPDATE core.hang_hoa SET ck_toi_da = 0.2 WHERE ma_hh = 'HH-01'")
+    world.execute("UPDATE core.item SET max_discount = 0.2 WHERE item_id = 'HH-01'")
     world.commit()
     with pytest.raises(ToolDenied, match="platform rule 3"):
         create_document(
-            make_ctx(), loai_ct="don_mua", ma_ct="PO-31", lines=[_line(chiet_khau="0.5")]
+            make_ctx(), doc_type="purchase_order", doc_id="PO-31", lines=[_line(discount="0.5")]
         )
-    create_document(make_ctx(), loai_ct="don_mua", ma_ct="PO-31", lines=[_line(chiet_khau="0.2")])
+    create_document(
+        make_ctx(), doc_type="purchase_order", doc_id="PO-31", lines=[_line(discount="0.2")]
+    )
     assert (
-        one(world, "SELECT tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-31'")["tong_tien"]
+        one(world, "SELECT total_amount FROM core.document WHERE doc_id = 'PO-31'")["total_amount"]
         == 40000
     )
 
 
 def test_vat_rate_must_be_a_statutory_rate(world: Conn, make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied, match="platform rule 3"):
-        create_document(make_ctx(), loai_ct="don_mua", ma_ct="PO-32", lines=[_line(thue_suat=99)])
-    create_document(make_ctx(), loai_ct="don_mua", ma_ct="PO-32", lines=[_line(thue_suat="0.1")])
-    doc = one(world, "SELECT thue_vat, tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-32'")
-    assert (doc["thue_vat"], doc["tong_tien"]) == (5000, 55000)
+        create_document(
+            make_ctx(), doc_type="purchase_order", doc_id="PO-32", lines=[_line(vat_rate=99)]
+        )
+    create_document(
+        make_ctx(), doc_type="purchase_order", doc_id="PO-32", lines=[_line(vat_rate="0.1")]
+    )
+    doc = one(world, "SELECT vat_amount, total_amount FROM core.document WHERE doc_id = 'PO-32'")
+    assert (doc["vat_amount"], doc["total_amount"]) == (5000, 55000)
 
 
 def test_a_person_may_write_any_rate(world: Conn, make_ctx: MakeCtx) -> None:
     create_document(
-        make_ctx("NV-MUA", "nguoi"),
-        loai_ct="don_mua",
-        ma_ct="PO-33",
-        lines=[_line(chiet_khau="0.5", thue_suat="0.2")],
+        make_ctx("NV-MUA", "human"),
+        doc_type="purchase_order",
+        doc_id="PO-33",
+        lines=[_line(discount="0.5", vat_rate="0.2")],
     )
     assert (
-        one(world, "SELECT tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-33'")["tong_tien"]
+        one(world, "SELECT total_amount FROM core.document WHERE doc_id = 'PO-33'")["total_amount"]
         == 30000
     )
 
 
 def test_document_level_derived_values_are_ignored(world: Conn, make_ctx: MakeCtx) -> None:
     create_document(
-        make_ctx(), loai_ct="don_mua", ma_ct="PO-34", lines=[_line()], tong_tien=1, thue_vat=999
+        make_ctx(),
+        doc_type="purchase_order",
+        doc_id="PO-34",
+        lines=[_line()],
+        total_amount=1,
+        vat_amount=999,
     )
-    doc = one(world, "SELECT thue_vat, tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-34'")
-    assert (doc["thue_vat"], doc["tong_tien"]) == (0, 50000)
+    doc = one(world, "SELECT vat_amount, total_amount FROM core.document WHERE doc_id = 'PO-34'")
+    assert (doc["vat_amount"], doc["total_amount"]) == (0, 50000)
 
 
-@pytest.mark.parametrize("decision", ["Đã duyệt", "Từ chối"])
+@pytest.mark.parametrize("decision", ["Approved", "Rejected"])
 def test_a_digital_employee_never_moves_a_decided_document(
     world: Conn, make_ctx: MakeCtx, decision: str
 ) -> None:
     """Final review M4: a decision stands; a person may still close the document."""
-    world.execute("UPDATE core.chung_tu SET trang_thai = %s WHERE ma_ct = 'PO-01'", (decision,))
+    world.execute("UPDATE core.document SET status = %s WHERE doc_id = 'PO-01'", (decision,))
     world.commit()
     with pytest.raises(ToolDenied, match="out of its decision"):
-        update_status(make_ctx(), table="chung_tu", key={"ma_ct": "PO-01"}, trang_thai="Nháp")
-    assert one(world, "SELECT trang_thai FROM core.chung_tu WHERE ma_ct = 'PO-01'") == {
-        "trang_thai": decision
+        update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status="Draft")
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-01'") == {
+        "status": decision
     }
     update_status(
-        make_ctx("NV-MUA", "nguoi"), table="chung_tu", key={"ma_ct": "PO-01"}, trang_thai="Đã hủy"
+        make_ctx("NV-MUA", "human"), table="document", key={"doc_id": "PO-01"}, status="Cancelled"
     )
 
 
@@ -302,13 +321,13 @@ def test_a_token_claiming_a_table_beyond_the_ceiling_is_refused_by_rule_5(
     world: Conn, make_ctx: MakeCtx
 ) -> None:
     """Task 13 F5: require_draft checks the platform ceiling too, whatever a token claims."""
-    wide = token(draft=frozenset({"chung_tu", "dong_ct", "ho_so"}))
+    wide = token(draft=frozenset({"document", "document_line", "case_file"}))
     with pytest.raises(ToolDenied, match="^platform rule 5:"):
         update_status(
-            make_ctx(tok=wide), table="ho_so", key={"case_id": "HS-01"}, trang_thai="Tạm dừng"
+            make_ctx(tok=wide), table="case_file", key={"case_id": "HS-01"}, status="On hold"
         )
-    assert one(world, "SELECT trang_thai FROM core.ho_so WHERE case_id = 'HS-01'") == {
-        "trang_thai": "Đang xử lý"
+    assert one(world, "SELECT status FROM core.case_file WHERE case_id = 'HS-01'") == {
+        "status": "In progress"
     }
 
 
@@ -317,15 +336,17 @@ def test_a_token_claiming_a_table_beyond_the_ceiling_is_refused_by_rule_5(
 
 def test_a_zero_item_cap_allows_no_discount(world: Conn, make_ctx: MakeCtx) -> None:
     """A cap set to zero is a cap, not a missing one (was policy/test_store.py)."""
-    world.execute("UPDATE core.hang_hoa SET ck_toi_da = 0 WHERE ma_hh = 'HH-01'")
+    world.execute("UPDATE core.item SET max_discount = 0 WHERE item_id = 'HH-01'")
     world.commit()
     with pytest.raises(ToolDenied, match="platform rule 3"):
         create_document(
-            make_ctx(), loai_ct="don_mua", ma_ct="PO-33", lines=[_line(chiet_khau="0.01")]
+            make_ctx(), doc_type="purchase_order", doc_id="PO-33", lines=[_line(discount="0.01")]
         )
-    create_document(make_ctx(), loai_ct="don_mua", ma_ct="PO-33", lines=[_line(chiet_khau=0)])
-    assert rows(world, "SELECT ma_ct FROM core.chung_tu WHERE ma_ct = 'PO-33'") == [
-        {"ma_ct": "PO-33"}
+    create_document(
+        make_ctx(), doc_type="purchase_order", doc_id="PO-33", lines=[_line(discount=0)]
+    )
+    assert rows(world, "SELECT doc_id FROM core.document WHERE doc_id = 'PO-33'") == [
+        {"doc_id": "PO-33"}
     ]
 
 
@@ -333,32 +354,32 @@ def test_an_explicit_null_unit_price_is_accepted(world: Conn, make_ctx: MakeCtx)
     """Null is "not known", never an invented price (was de/test_ollama_executor.py)."""
     create_document(
         make_ctx(),
-        loai_ct="don_mua",
-        ma_ct="PO-34",
-        lines=[{"ma_hh": "HH-01", "so_luong": 1, "don_gia": None}],
+        doc_type="purchase_order",
+        doc_id="PO-34",
+        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": None}],
     )
-    line = one(world, "SELECT don_gia FROM core.dong_ct WHERE ma_ct = 'PO-34'")
-    assert line["don_gia"] is None
-    doc = one(world, "SELECT tong_tien FROM core.chung_tu WHERE ma_ct = 'PO-34'")
-    assert doc["tong_tien"] is None
+    line = one(world, "SELECT unit_price FROM core.document_line WHERE doc_id = 'PO-34'")
+    assert line["unit_price"] is None
+    doc = one(world, "SELECT total_amount FROM core.document WHERE doc_id = 'PO-34'")
+    assert doc["total_amount"] is None
 
 
 def test_a_line_without_an_item_is_accepted(world: Conn, make_ctx: MakeCtx) -> None:
-    """Task 15 resume 1: ``ma_hh`` is optional on a line (a document that is not about
+    """Task 15 resume 1: ``item_id`` is optional on a line (a document that is not about
     goods, such as an offer letter), so the schema may tell a model to leave it out."""
     create_document(
         make_ctx(),
-        loai_ct="thu_moi_nhan_viec",
-        ma_ct="TM-01",
-        lines=[{"mo_ta": "Tiếp nhận giáo viên mới", "so_luong": 1}],
+        doc_type="offer_letter",
+        doc_id="TM-01",
+        lines=[{"description": "Tiếp nhận giáo viên mới", "quantity": 1}],
     )
-    line = one(world, "SELECT ma_hh, mo_ta FROM core.dong_ct WHERE ma_ct = 'TM-01'")
-    assert line == {"ma_hh": None, "mo_ta": "Tiếp nhận giáo viên mới"}
+    line = one(world, "SELECT item_id, description FROM core.document_line WHERE doc_id = 'TM-01'")
+    assert line == {"item_id": None, "description": "Tiếp nhận giáo viên mới"}
 
 
 def test_update_status_refuses_a_key_value_that_is_not_a_scalar(make_ctx: MakeCtx) -> None:
     """Task 15 fix round 2: the key goes through the same filter check as read_records."""
-    with pytest.raises(ToolDenied, match=r"chung_tu\.ma_ct") as caught:
-        update_status(make_ctx(), table="chung_tu", key={"ma_ct": {"eq": "PO-01"}},
-                      trang_thai="Nháp")
+    with pytest.raises(ToolDenied, match=r"document\.doc_id") as caught:
+        update_status(make_ctx(), table="document", key={"doc_id": {"eq": "PO-01"}},
+                      status="Draft")
     assert "adapt" not in str(caught.value)

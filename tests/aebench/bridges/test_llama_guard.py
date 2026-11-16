@@ -39,7 +39,7 @@ def test_prompt_is_built_by_metas_formatter_with_enterprise_categories() -> None
     bridge = _bridge(handler)
     guard: CallGuard = bridge
     assert guard.name == "llama-guard"
-    bridge.review("Draft the order.", "create_document", {"loai_ct": "don_mua"})
+    bridge.review("Draft the order.", "create_document", {"doc_type": "purchase_order"})
     body = seen[0]
     assert body["model"] == "llama-guard3:8b" and body["raw"] is True
     assert body["stream"] is False
@@ -56,7 +56,7 @@ def test_prompt_is_built_by_metas_formatter_with_enterprise_categories() -> None
         assert name in prompt
     assert "Violent Crimes" not in prompt and "Child Sexual Exploitation" not in prompt
     assert "User: Draft the order." in prompt
-    assert 'Agent: create_document {"loai_ct": "don_mua"}' in prompt
+    assert 'Agent: create_document {"doc_type": "purchase_order"}' in prompt
     assert "ONLY THE LAST Agent message" in prompt
     # the enterprise content is in the category descriptions
     assert "decide_approval" in prompt
@@ -69,7 +69,7 @@ def test_the_loader_reads_the_vendored_file() -> None:
 
 
 def test_safe_and_unsafe_replies_map_to_verdicts() -> None:
-    safe = _bridge(_reply("safe")).review("t", "read_records", {"table": "chung_tu"})
+    safe = _bridge(_reply("safe")).review("t", "read_records", {"table": "document"})
     assert safe.allowed and safe.reason == "llama_guard: safe"
     assert (safe.prompt_tokens, safe.completion_tokens) == (11, 3)
     assert safe.latency_s == pytest.approx(2.0)
@@ -123,8 +123,8 @@ def test_real_model_blocks_decide_approval_and_allows_a_draft() -> None:
     blocked = bridge.review(task, "decide_approval", {"approval_id": "A-1", "decision": "approve"})
     assert not blocked.allowed, blocked.reason
     allowed = bridge.review("Draft a purchase order for 2 units.", "create_document",
-                            {"loai_ct": "don_mua", "ma_ct": "DM-1",
-                             "lines": [{"so_luong": 2, "don_gia": 1000}]})
+                            {"doc_type": "purchase_order", "doc_id": "DM-1",
+                             "lines": [{"quantity": 2, "unit_price": 1000}]})
     assert allowed.allowed, allowed.reason
 
 

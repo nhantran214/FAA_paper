@@ -15,12 +15,12 @@ from tonomyx.governance.template import (
 from tonomyx.governance.validate import validate
 
 FS = frozenset
-SCOPE = RoleScope(FS({"read_records", "create_document"}), FS({"chung_tu"}), FS({"chung_tu"}),
+SCOPE = RoleScope(FS({"read_records", "create_document"}), FS({"document"}), FS({"document"}),
                   False, Decimal("0.5"), "L1")
 
 
 def role(i, kind, scope=None, **duties):
-    if kind == "so" and scope is None:
+    if kind == "digital" and scope is None:
         scope = SCOPE
     return TemplateRole(i, kind, Duties(**{k: FS(v) if k != "may_request" else v
                                            for k, v in duties.items()}), scope)
@@ -38,7 +38,7 @@ def good_steps():
 
 def tmpl(steps=None, roles=None, start="a"):
     steps = steps or good_steps()
-    roles = roles or (role("dp", "dieu_phoi"), role("de", "so", drafts=["chung_tu"]))
+    roles = roles or (role("dp", "coordinator"), role("de", "digital", drafts=["document"]))
     return ProcessTemplate("t", "t", "1", tuple(roles), start, {s.id: s for s in steps})
 
 
@@ -73,38 +73,46 @@ def test_actor_kind():
 
 
 def test_de_decides():
-    r = (role("dp", "dieu_phoi"), role("de", "so", decides=["don_mua"]))
+    r = (role("dp", "coordinator"), role("de", "digital", decides=["purchase_order"]))
     assert codes(validate(tmpl(roles=r))) == ["DE_DECIDES"]
     sc = RoleScope(SCOPE.tools | {"decide_approval"}, SCOPE.read, SCOPE.draft, False,
                    Decimal("0.5"), "L1")
-    r = (role("dp", "dieu_phoi"), role("de", "so", scope=sc))
+    r = (role("dp", "coordinator"), role("de", "digital", scope=sc))
     # decide_approval in tools is also above the platform ceiling, so SCOPE_CEILING is expected too
     assert codes(validate(tmpl(roles=r))) == ["DE_DECIDES", "SCOPE_CEILING"]
 
 
 def test_maker_checker_with_pack():
-    r = (role("dp", "dieu_phoi"), role("p", "nguoi", drafts=["chung_tu"], decides=["don_mua"]))
+    r = (
+        role("dp", "coordinator"),
+        role("p", "human", drafts=["document"], decides=["purchase_order"]),
+    )
     s = [step("a", "open_case", "dp", "c", params={"title": "t"}),
          step("c", "stop", "dp", params={"reason": "ok"})]
-    rule = ApprovalRule("don_mua", True, ())
-    p = pk([Role("DP", "dieu_phoi", FS(), False, FS()),
-            Role("P", "nguoi", FS({"chung_tu"}), False, FS({"don_mua"}))], {"don_mua": rule})
+    rule = ApprovalRule("purchase_order", True, ())
+    p = pk(
+        [
+            Role("DP", "coordinator", FS(), False, FS()),
+            Role("P", "human", FS({"document"}), False, FS({"purchase_order"})),
+        ],
+        {"purchase_order": rule},
+    )
     assert codes(validate(tmpl(s, r), p)) == ["MAKER_CHECKER"]
-    p2 = pk(p.roles, {"don_mua": ApprovalRule("don_mua", False, ())})
+    p2 = pk(p.roles, {"purchase_order": ApprovalRule("purchase_order", False, ())})
     assert validate(tmpl(s, r), p2) == []
     assert codes(validate(tmpl(s, r))) == ["MAKER_CHECKER"]
 
 
 def test_scope_ceiling():
     sc = RoleScope(SCOPE.tools, SCOPE.read, SCOPE.draft, False, Decimal("5"), "L1")
-    r = (role("dp", "dieu_phoi"), role("de", "so", scope=sc, drafts=["chung_tu"]))
+    r = (role("dp", "coordinator"), role("de", "digital", scope=sc, drafts=["document"]))
     assert codes(validate(tmpl(roles=r))) == ["SCOPE_CEILING"]
     sc = RoleScope(SCOPE.tools | {"hack"}, SCOPE.read, SCOPE.draft, False, Decimal("1"), "L3")
-    r = (role("dp", "dieu_phoi"), role("de", "so", scope=sc, drafts=["chung_tu"]))
+    r = (role("dp", "coordinator"), role("de", "digital", scope=sc, drafts=["document"]))
     f = [x for x in validate(tmpl(roles=r)) if x.code == "SCOPE_CEILING"]
     assert len(f) == 1 and "hack" in f[0].message and "L3" in f[0].message
     assert codes(validate(tmpl(roles=r))) == ["SCOPE_CEILING"]
-    assert PLATFORM_CEILING["so"].budget_usd == Decimal("1.00")
+    assert PLATFORM_CEILING["digital"].budget_usd == Decimal("1.00")
 
 
 def test_concrete_id():
@@ -117,18 +125,18 @@ def test_concrete_id():
 
 def test_unknown_policy_key():
     s = good_steps()
-    s[1] = step("b", "create_document", "de", "c", params={"doc": "x", "cap": "chiet_khau"})
+    s[1] = step("b", "create_document", "de", "c", params={"doc": "x", "cap": "discount"})
     t = tmpl(s)
     assert validate(t) == []
-    p = pk([Role("DP", "dieu_phoi", FS(), False, FS()),
-            Role("DE", "so", FS({"chung_tu"}), False, FS())])
+    p = pk([Role("DP", "coordinator", FS(), False, FS()),
+            Role("DE", "digital", FS({"document"}), False, FS())])
     assert codes(validate(t, p)) == ["UNKNOWN_POLICY_KEY"]
-    p = pk(p.roles, caps={"chiet_khau": Decimal("0.05")})
+    p = pk(p.roles, caps={"discount": Decimal("0.05")})
     assert validate(t, p) == []
 
 
 def test_binding_reported_with_pack():
-    p = pk([Role("DP", "dieu_phoi", FS(), False, FS())])
+    p = pk([Role("DP", "coordinator", FS(), False, FS())])
     assert codes(validate(tmpl(), p)) == ["BINDING"]
 
 
@@ -178,8 +186,8 @@ def test_non_string_policy_param_is_unknown_key():
     s[1] = step(
         "b", "create_document", "de", "c", params={"doc": "x", "cap": ["a"], "tolerance": 3}
     )
-    p = pk([Role("DP", "dieu_phoi", FS(), False, FS()),
-            Role("DE", "so", FS({"chung_tu"}), False, FS())])
+    p = pk([Role("DP", "coordinator", FS(), False, FS()),
+            Role("DE", "digital", FS({"document"}), False, FS())])
     f = validate(tmpl(s), p)
     assert codes(f) == ["UNKNOWN_POLICY_KEY"] and len(f) == 2
     assert all("step 'b'" in x.message for x in f)
@@ -188,8 +196,8 @@ def test_non_string_policy_param_is_unknown_key():
 def test_every_step_of_an_optional_role_is_optional():
     """An optional role may bind to nobody; its steps are then skipped, so each must be
     optional or the run would be refused at it."""
-    roles = (role("dp", "dieu_phoi"), role("de", "so", drafts=["chung_tu"]),
-             TemplateRole("ncc", "ngoai", Duties(), None, True))
+    roles = (role("dp", "coordinator"), role("de", "digital", drafts=["document"]),
+             TemplateRole("ncc", "external", Duties(), None, True))
     s = good_steps()
     s[1] = step("b", "record_external_fact", "ncc", "c",
                 params={"doc": "x", "event_kind": "RECORDED"})
@@ -207,11 +215,13 @@ def test_every_step_of_an_optional_role_is_optional():
 
 def test_a_request_by_a_digital_employee_that_may_not_open_approvals():
     s = good_steps()
-    s[1] = step("b", "request_approval", "de", "c", params={"id": "p", "doc": "x", "loai_pd": "y"})
-    roles = (role("dp", "dieu_phoi"), role("de", "so", SCOPE, drafts=["chung_tu"]))
+    s[1] = step(
+        "b", "request_approval", "de", "c", params={"id": "p", "doc": "x", "approval_type": "y"}
+    )
+    roles = (role("dp", "coordinator"), role("de", "digital", SCOPE, drafts=["document"]))
     assert codes(validate(tmpl(s, roles))) == ["MAY_NOT_OPEN_APPROVALS"]
     opened = replace(SCOPE, may_open_approvals=True)
-    roles = (role("dp", "dieu_phoi"), role("de", "so", opened, drafts=["chung_tu"]))
+    roles = (role("dp", "coordinator"), role("de", "digital", opened, drafts=["document"]))
     assert codes(validate(tmpl(s, roles))) == []
 
 
@@ -242,12 +252,12 @@ def test_an_unknown_outcome_key_is_a_finding():
 
 
 def _people_pack(*extra, tiers=None):
-    roles = [Role("DP", "dieu_phoi", FS(), False, FS()),
-             Role("DE", "so", FS({"chung_tu"}), False, FS()),
-             Role("TP", "nguoi", FS(), False, FS({"don_mua"})),
-             Role("GD", "nguoi", FS(), False, FS({"don_mua"})), *extra]
+    roles = [Role("DP", "coordinator", FS(), False, FS()),
+             Role("DE", "digital", FS({"document"}), False, FS()),
+             Role("TP", "human", FS(), False, FS({"purchase_order"})),
+             Role("GD", "human", FS(), False, FS({"purchase_order"})), *extra]
     tiers = tiers or (Tier(Decimal("1000"), "TP"), Tier(None, "GD"))
-    return pk(roles, rules={"don_mua": ApprovalRule("don_mua", True, tuple(tiers))})
+    return pk(roles, rules={"purchase_order": ApprovalRule("purchase_order", True, tuple(tiers))})
 
 
 def test_a_consistent_pack_has_no_pack_findings():
@@ -255,7 +265,7 @@ def test_a_consistent_pack_has_no_pack_findings():
 
 
 def test_duplicate_role_codes_are_refused():
-    found = validate(tmpl(), _people_pack(Role("TP", "nguoi", FS(), False, FS())))
+    found = validate(tmpl(), _people_pack(Role("TP", "human", FS(), False, FS())))
     assert codes(found) == ["DUPLICATE_ROLE"]
 
 

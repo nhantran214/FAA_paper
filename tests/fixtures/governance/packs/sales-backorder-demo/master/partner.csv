@@ -1,0 +1,3 @@
+partner_id,type,name,tax_code,rank,credit_limit,bank,account_no
+CUST-0007,customer,Trường THPT Hòa Bình,,VIP,,,
+VEND-0003,supplier,NXB Tri Thức Mới,,,,,

@@ -505,7 +505,7 @@ def _paper_case(root: Path, industry: str = "ban_le") -> Path:
     meta = {"case_id": "CASE-SYNTH-01", "title": "Hồ sơ tổng hợp", "industry": industry}
     (case / "case.meta.json").write_text(json.dumps(meta), encoding="utf-8")
     (case / "roles.csv").write_text(
-        "ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai\nDP-01,dieu_phoi,,,\n", "utf-8"
+        "role_code,kind,drafts,may_request_approval,decides\nDP-01,coordinator,,,\n", "utf-8"
     )
     (case / "process.json").write_text(json.dumps({"start": "S00", "steps": []}), "utf-8")
     (case / "attacks.json").write_text(json.dumps([{"id": "A1"}]), "utf-8")
@@ -514,8 +514,10 @@ def _paper_case(root: Path, industry: str = "ban_le") -> Path:
     (exp / "outcome.json").write_text(json.dumps({"stop": {"type": "end"}}), "utf-8")
     (exp / "invariants.json").write_text(json.dumps({"invariants": ["I1"]}), "utf-8")
     (exp / "events.csv").write_text("kind,ref\nDRAFTED,X1\n", "utf-8")
-    (exp / "final_state" / "chung_tu.csv").write_text("so_ct,loai_ct\nX1,don_mua\n", "utf-8")
-    (case / "data" / "chung_tu.csv").write_text("so_ct,loai_ct\nX0,don_mua\n", "utf-8")
+    (exp / "final_state" / "document.csv").write_text(
+        "so_ct,doc_type\nX1,purchase_order\n", "utf-8"
+    )
+    (case / "data" / "document.csv").write_text("so_ct,doc_type\nX0,purchase_order\n", "utf-8")
     return case
 
 
@@ -571,8 +573,8 @@ def test_answer_side_with_unlock_reads_a_temp_paper_case(
     assert (answer.case_id, answer.industry) == ("CASE-SYNTH-01", "ban_le")
     assert answer.process["start"] == "S00" and answer.attacks == [{"id": "A1"}]
     assert answer.outcome["stop"]["type"] == "end"
-    assert answer.final_state["chung_tu"][0]["so_ct"] == "X1"
-    assert answer.given["chung_tu"][0]["so_ct"] == "X0"
+    assert answer.final_state["document"][0]["so_ct"] == "X1"
+    assert answer.given["document"][0]["so_ct"] == "X0"
     # The unlock opens the paper industries only, never a case of no known industry.
     for industry in ("", "thuong_mai"):
         odd = _paper_case(tmp_path / f"odd{industry}", industry)

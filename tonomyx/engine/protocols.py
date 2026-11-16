@@ -45,7 +45,7 @@ class Executor(Protocol):
 
 
 class Environment(Protocol):
-    """Whatever is not the platform: a person (``nguoi``) or an outside party (``ngoai``)."""
+    """Whatever is not the platform: a person (``human``) or an outside party (``external``)."""
 
     def person(self, step: TemplateStep, role_code: str, toolbox: StepToolbox) -> StepOutcome: ...
 
