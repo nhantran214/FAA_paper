@@ -36,22 +36,56 @@ def load_glossary() -> list[GlossaryRow]:
                 for r in csv.DictReader(f)]
 
 
-def identifier_map(context: str | None = None) -> dict[str, str]:
+CAP_SUFFIX_VI = "_toi_da"
+CAP_SUFFIX_EN = "_max"
+
+
+def rename_cap(name: str) -> str:
+    """Swap the cap suffix: ``<field>_toi_da`` -> ``<field>_max``.
+
+    Only the suffix is renamed; translate the field part separately. A name that already
+    ends in ``_max`` is returned unchanged. Caps without the Vietnamese suffix
+    (``han_muc_don_mua``) have no rule: take their English from ``case_vocab()["cap"]``.
+    """
+    if name.endswith(CAP_SUFFIX_EN):
+        return name
+    if not name.endswith(CAP_SUFFIX_VI):
+        raise ValueError(f"cap {name!r} does not end in {CAP_SUFFIX_VI!r}")
+    return name[: -len(CAP_SUFFIX_VI)] + CAP_SUFFIX_EN
+
+
+def identifier_map(context: str | None = None, category: str | None = None) -> dict[str, str]:
     """Vietnamese identifier -> English identifier.
 
-    With a ``context`` (a table name for columns, ``roles.csv``, ``policy.json``, ...),
-    the rows of exactly that context. With none, every name that has a single English
-    meaning in all contexts; names such as ``loai`` or ``trang_thai`` that differ by
-    context are left out, so a blind replace cannot pick the wrong one.
+    ``context`` selects the rows whose context equals it exactly (a table name for
+    columns, ``roles.csv``, ``policy.json``, ...); ``category`` selects a glossary category
+    (``actor_kind``, ``tool_arg``, ``industry``, ...), for categories whose context string
+    is not a usable key. Both may be given.
+
+    With neither, only names that are safe to replace blindly: a name with one English
+    meaning and one role (category) across ALL rows, value rows included, and not an
+    actor kind. So ``loai``,
+    ``trang_thai``, ``hang``, ``tai_san``, ``nhan_su`` and ``so`` are absent. With a
+    filter, a name that still has two meanings inside it is also left out.
     """
-    rows = [r for r in load_glossary()
-            if r.category not in VALUE_CATEGORIES | RULE_CATEGORIES]
-    if context is not None:
-        return {r.vi: r.en for r in rows if r.context == context}
-    found: dict[str, set[str]] = {}
-    for r in rows:
-        found.setdefault(r.vi, set()).add(r.en)
-    return {vi: next(iter(en)) for vi, en in found.items() if len(en) == 1}
+    rows = [r for r in load_glossary() if r.category not in RULE_CATEGORIES]
+    scope = [r for r in rows
+             if (context is None or r.context == context)
+             and (category is None or r.category == category)]
+    if context is None and category is None:
+        scope = [r for r in scope if r.category != "actor_kind"]
+        names = rows
+    else:
+        if category is None:
+            scope = [r for r in scope if r.category not in VALUE_CATEGORIES]
+        names = scope
+    # Without a filter a name is also unsafe when it plays several roles (``trang_thai``
+    # is a column, a step parameter and a tool argument): it is context-dependent.
+    found: dict[str, set[object]] = {}
+    for r in names:
+        key = r.en if (context or category) else (r.category, r.en)
+        found.setdefault(r.vi, set()).add(key)
+    return {r.vi: r.en for r in scope if len(found[r.vi]) == 1}
 
 
 def value_map(column: str) -> dict[str, str]:

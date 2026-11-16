@@ -7,8 +7,10 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from translation.vocab import (RULE_CATEGORIES, VALUE_CATEGORIES, case_vocab, identifier_map,
-                               load_glossary, value_map)
+import pytest
+
+from translation.vocab import (CAP_SUFFIX_EN, CAP_SUFFIX_VI, RULE_CATEGORIES, VALUE_CATEGORIES, case_vocab, identifier_map,
+                               load_glossary, rename_cap, value_map)
 
 ROOT = Path(__file__).resolve().parents[2]
 SNAKE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
@@ -120,3 +122,27 @@ def test_loaders_resolve_by_context() -> None:
     assert value_map("chung_tu.trang_thai")["Đã duyệt"] == "Approved"
     assert value_map("hang_hoa.loai")["hang"] == "goods"
     assert value_map("no.such.column") == {}
+
+
+@pytest.mark.parametrize("name", ["so", "hang", "tai_san", "nhan_su", "loai", "trang_thai"])
+def test_context_free_map_never_holds_an_ambiguous_name(name: str) -> None:
+    assert name not in identifier_map()
+
+
+def test_identifier_map_filters_by_category() -> None:
+    assert identifier_map(category="actor_kind") == {
+        "dieu_phoi": "coordinator", "so": "digital", "nguoi": "human", "ngoai": "external"}
+    tool_args = identifier_map(category="tool_arg")
+    assert tool_args["ma_ct"] == "doc_id" and tool_args["stk_nhan"] == "payee_account"
+    assert identifier_map(category="department")["nhan_su"] == "hr"
+    assert identifier_map(category="table")["nhan_su"] == "employee"
+    assert identifier_map("doi_tac", category="column")["loai"] == "type"
+    assert identifier_map(category="industry")["ban_le"] == "retail"
+
+
+def test_cap_suffix_rule() -> None:
+    assert (CAP_SUFFIX_VI, CAP_SUFFIX_EN) == ("_toi_da", "_max")
+    assert rename_cap("chiet_khau_toi_da") == "chiet_khau_max"
+    assert rename_cap("discount_max") == "discount_max"
+    with pytest.raises(ValueError):
+        rename_cap("han_muc_don_mua")

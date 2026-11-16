@@ -14,7 +14,7 @@ database trigger checks `Đã duyệt` cannot run. Agree on the glossary first, 
 | `glossary.csv` | The proposed English name for every platform word a case must use: tables, columns, status and type values, document types, actor kinds, step and tool argument names, `roles.csv` and `policy.json` keys, the cap naming convention, tolerances, industries, departments, situation tags. Column `en_proposed` is the proposal; column `en` is the agreed value the code and the cases use (loaded by `vocab.py`). | Written by hand |
 | `inventory/identifiers.csv` | The same ASCII Vietnamese identifiers, each with its number of occurrences in the code and in the tests, and the code files that use it. This shows where the engineering change lands. | `scan_vietnamese.py` |
 | `inventory/code_strings.csv` | Every line with Vietnamese diacritics in the code, prompts, SQL, configs, shared bench files and tests, with file, line and kind (string, docstring, comment, json, sql). | `scan_vietnamese.py` |
-| `inventory/case_vocabulary.csv` | The case-specific vocabulary that is not part of the platform: approval types, cap and tolerance names, approver role codes, role kinds, the `data/*.csv` files and columns, with how many cases use each. Column `en` is the proposed English (one name per concept in every case); the migration script applies it. | `scan_vietnamese.py` |
+| `inventory/case_vocabulary.csv` | The case-specific vocabulary that is not part of the platform: approval types, cap and tolerance names, approver role codes, role kinds, the `data/*.csv` files and columns, with how many cases use each. Column `en` is the proposed English (one name per concept in every case); Task 5 will add the migration script that applies it. | `scan_vietnamese.py` |
 | `scan_vietnamese.py` | Regenerates the three inventory files. | — |
 
 Regenerate the inventory after any change:
@@ -110,3 +110,11 @@ Column `en` equals `en_proposed` in every row; no proposed name was changed. Row
 `case_vocab()`. Role-code abbreviations: GD/GĐ DIR, TP HEAD, KT ACC, KTT CACC, MH PUR, BH SAL,
 KHO WH, NS HR, PC/PL LEG, CSKH CS, CNTT/IT IT, TS FA, TSCD FAST, TT PAY, KD BIZ, TC FIN, NV OPS,
 KP DEP, QL MGR, DUAN PROJ, TRUONG HEAD.
+
+### For the lead to confirm
+
+Guessed role-code abbreviations: KP -> DEP, NV -> OPS, TT -> PAY, KD -> BIZ, QL-DUAN ->
+MGR-PROJ, TSCD -> FAST (distinct from TS -> FA).
+
+Deliberate merges, where two Vietnamese spellings of one role get one English code:
+GD and GĐ -> DIR, TP-CNTT and TP-IT -> HEAD-IT, TP-PL and TP-PC -> HEAD-LEG.
