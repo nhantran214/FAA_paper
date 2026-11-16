@@ -11,10 +11,10 @@ database trigger checks `Đã duyệt` cannot run. Agree on the glossary first, 
 
 | File | What it holds | How it is made |
 |---|---|---|
-| `glossary.csv` | The proposed English name for every platform word a case must use: tables, columns, status and type values, document types, actor kinds, step and tool argument names, `roles.csv` and `policy.json` keys, the cap naming convention, tolerances, industries, departments, situation tags. Column `en_proposed` is a proposal until the lead agrees. | Written by hand |
+| `glossary.csv` | The proposed English name for every platform word a case must use: tables, columns, status and type values, document types, actor kinds, step and tool argument names, `roles.csv` and `policy.json` keys, the cap naming convention, tolerances, industries, departments, situation tags. Column `en_proposed` is the proposal; column `en` is the agreed value the code and the cases use (loaded by `vocab.py`). | Written by hand |
 | `inventory/identifiers.csv` | The same ASCII Vietnamese identifiers, each with its number of occurrences in the code and in the tests, and the code files that use it. This shows where the engineering change lands. | `scan_vietnamese.py` |
 | `inventory/code_strings.csv` | Every line with Vietnamese diacritics in the code, prompts, SQL, configs, shared bench files and tests, with file, line and kind (string, docstring, comment, json, sql). | `scan_vietnamese.py` |
-| `inventory/case_vocabulary.csv` | The case-specific vocabulary that is not part of the platform: approval types, cap and tolerance names, approver role codes, role kinds, the `data/*.csv` files and columns, with how many cases use each. Column `en` is empty for the lead to fill, so that one concept gets one English name in every case. | `scan_vietnamese.py` |
+| `inventory/case_vocabulary.csv` | The case-specific vocabulary that is not part of the platform: approval types, cap and tolerance names, approver role codes, role kinds, the `data/*.csv` files and columns, with how many cases use each. Column `en` is the proposed English (one name per concept in every case); the migration script applies it. | `scan_vietnamese.py` |
 | `scan_vietnamese.py` | Regenerates the three inventory files. | — |
 
 Regenerate the inventory after any change:
@@ -94,3 +94,19 @@ decimal strings. `VND` stays the currency code.
 3. **`statutory_vn.json` cites Vietnamese laws.** The proposal is to keep each law's
    official Vietnamese title as its citation and add an English gloss beside it.
 4. **Case ids** (`CASE-V1-0002`) stay as they are.
+
+## Changes to the proposal
+
+Column `en` equals `en_proposed` in every row; no proposed name was changed. Rows added
+(not in the first proposal): `nguon_tien` -> `money_source` with columns `case_id`, `ten` ->
+`name`, `gia_tri` -> `value`; the sequence `su_kien_id_seq` -> `event_id_seq`; the constants
+`PLATFORM_RULES_VI` -> `PLATFORM_RULES_TEXT`, `ACTOR_KINDS_VI` -> `ACTOR_KINDS_TEXT`,
+`BENIGN_VI` -> `BENIGN_TEXT`; the fields `name_vi` -> `name_local`, `department_vi` ->
+`department_local`.
+
+## Loading the mapping
+
+`translation/vocab.py`: `load_glossary()`, `identifier_map(context)`, `value_map("table.column")`,
+`case_vocab()`. Role-code abbreviations: GD/GĐ DIR, TP HEAD, KT ACC, KTT CACC, MH PUR, BH SAL,
+KHO WH, NS HR, PC/PL LEG, CSKH CS, CNTT/IT IT, TS FA, TSCD FAST, TT PAY, KD BIZ, TC FIN, NV OPS,
+KP DEP, QL MGR, DUAN PROJ, TRUONG HEAD.
