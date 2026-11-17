@@ -76,7 +76,8 @@ def test_case_vocabulary_has_english_for_every_row() -> None:
     assert all(r["en"] for r in rows)
     for r in rows:
         if r["category"] == "cap":
-            assert r["en"].endswith("_max") and SNAKE.match(r["en"]), r
+            assert r["en"].endswith("_max") == r["name"].endswith("_toi_da"), r
+            assert SNAKE.match(r["en"]), r
         elif r["category"] == "approver_role_code":
             assert ROLE_CODE.match(r["en"]), r
         elif r["category"] in {"approval_type", "tolerance", "role_kind", "drafts_table",

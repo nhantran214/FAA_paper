@@ -28,9 +28,8 @@ def _pack() -> CompanyPack:
 
 
 def test_cap_fields_are_the_capped_line_fields() -> None:
-    # Every cap is named ``<field>_max``; one on a field no line carries never binds.
-    assert _cap_fields(pack()) == {"purchase_order_limit": Decimal("5000000")}
-    assert _cap_fields(_pack()) == {**_cap_fields(pack()), "discount": Decimal("0.05")}
+    assert _cap_fields(_pack()) == {"discount": Decimal("0.05")}
+    assert _cap_fields(pack()) == {}
 
 
 def test_tables_of_each_call() -> None:

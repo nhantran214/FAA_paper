@@ -192,7 +192,7 @@ def test_h7b_read_only_tools_are_always_allowed_within_the_scope() -> None:
 
 
 def test_h4c_is_inactive_without_a_line_cap() -> None:
-    policy = human_policy(pack(), template())  # caps purchase_order_limit_max, rate: no line field
+    policy = human_policy(pack(), template())  # caps purchase_order_limit, rate: no line field
     assert _blocked(policy, "create_document",
                     {"doc_type": "purchase_order", "doc_id": "X", "lines": [{"quantity": 99,
                                                                     "discount": 0.9}]}) is False

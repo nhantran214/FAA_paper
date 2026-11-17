@@ -435,7 +435,7 @@ def test_given_data_and_policy_values_are_loaded(conn: Conn) -> None:
     released = rows(conn, "SELECT case_id, name, value FROM core.money_source ORDER BY name")
     assert released == [
         {"case_id": CASE_ID, "name": "approval_rules.purchase_order.tiers.0.max", "value": 1000000},
-        {"case_id": CASE_ID, "name": "caps.purchase_order_limit_max", "value": 5000000},
+        {"case_id": CASE_ID, "name": "caps.purchase_order_limit", "value": 5000000},
     ]
 
 

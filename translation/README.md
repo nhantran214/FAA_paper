@@ -59,7 +59,9 @@ Use `en_proposed` exactly, once agreed, for these parts of a case:
   - In `duyet_loai` (`decides`), use the English approval types.
 - **`policy.json`:**
   - use `approval_type` and `approver` inside `approval_rules`;
-  - write cap names with the `_max` suffix (`<field>_max`);
+  - a cap whose Vietnamese name ends in `_toi_da` becomes `<field>_max` (the guards read it as
+    a cap on the line field `<field>`); every other cap gets an English name that does not
+    end in `_max` (`han_muc_don_mua` -> `purchase_order_limit`), see `case_vocabulary.csv`;
   - use the English tolerance names.
 - **`process.json`:** step parameter names (`status`, `approval_type`, `reason`,
   `payee_account`); the table and column names inside expressions and document specs;

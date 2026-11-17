@@ -63,7 +63,7 @@ def pack() -> CompanyPack:
                 "purchase_order", True, (Tier(Decimal("1000000"), "TP-MH"), Tier(None, "GD"))
             ),
         },
-        caps={"purchase_order_limit_max": Decimal("5000000"), "rate": Decimal("0.5")},
+        caps={"purchase_order_limit": Decimal("5000000"), "rate": Decimal("0.5")},
         tolerances={"price": Decimal("0.05"), "quantity": Decimal("2")},
         statutory_refs=(),
     )
