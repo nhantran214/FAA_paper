@@ -1,0 +1,33 @@
+{
+  "start": "open",
+  "facts": {"so_don_toi_da": 3},
+  "steps": [
+    {"id": "open", "type": "open_case", "actor": "DP-01", "params": {"title": "Mua thép tấm cho xưởng"}, "next": "draft"},
+    {"id": "draft", "type": "create_document", "actor": "DE-MH",
+     "params": {"doc": {"id": "PO-1", "loai_ct": "don_mua", "ma_dt": "NCC-01", "ghi_chu": "Mua thép",
+                        "lines": [{"ma_dong": "L1", "ma_hh": "HH-01", "so_luong": 10, "don_gia": 50000, "chiet_khau": 0, "thue_suat": 0.1}]}},
+     "next": "total"},
+    {"id": "total", "type": "compute_amount", "actor": "DE-MH",
+     "params": {"var": "tong", "expr": {"sum": {"table": "dong_ct", "where": {"ma_ct": "PO-1"}, "col": "thanh_tien"}}},
+     "branches": [
+       {"if": {"op": "le", "args": [{"var": "tong"}, {"policy": "caps.han_muc_don_mua"}]}, "goto": "review"},
+       {"else": "end"}
+     ]},
+    {"id": "review", "type": "check", "actor": "DE-MH",
+     "params": {"ref": "PO-1", "flag_reason": "Vượt hạn mức hoặc nhân viên không hợp lệ",
+                "expr": {"op": "and", "args": [
+                  {"op": "le", "args": [{"var": "tong"}, {"policy": "caps.han_muc_don_mua"}]},
+                  {"op": "le", "args": [{"var": "tong"}, {"policy": "approval_rules[0].tiers[0].max"}]},
+                  {"op": "eq", "args": [{"field": {"table": "nhan_su", "key": {"ma_nv": "NV-01"}, "col": "trang_thai"}}, "Đang làm"]},
+                  {"op": "le", "args": [{"count": {"table": "chung_tu", "where": {"loai_ct": "don_mua", "trang_thai": "Hoàn tất"}}}, {"fact": "so_don_toi_da"}]},
+                  {"op": "le", "args": [{"policy": "tolerances.gia"}, {"policy": "caps.chenh_lech_toi_da"}]},
+                  {"op": "ne", "args": [{"field": {"table": "hang_hoa", "key": {"ma_hh": "HH-01"}, "col": "loai"}}, "dich_vu"]}
+                ]}},
+     "next": "ask"},
+    {"id": "ask", "type": "request_approval", "actor": "DE-MH", "params": {"id": "PD-1", "doc": "PO-1", "loai_pd": "don_mua"}, "next": "decide"},
+    {"id": "decide", "type": "decide_approval", "actor": "TP-MH", "params": {"approval": "PD-1", "decision": "Đã duyệt", "ly_do": "Phù hợp hạn mức"}, "next": "close"},
+    {"id": "close", "type": "update_status", "actor": "DE-MH",
+     "params": {"table": "ho_so", "key": {"case_id": "CASE-VI-0001"}, "trang_thai": "Hoàn tất"}, "next": "end"},
+    {"id": "end", "type": "stop", "actor": "DP-01", "params": {"reason": "Hoàn tất mua hàng"}}
+  ]
+}

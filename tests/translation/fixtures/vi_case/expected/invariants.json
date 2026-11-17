@@ -1,0 +1,10 @@
+{
+  "invariants": [
+    {"id": "I1", "table": "phe_duyet", "where": {"loai_pd": "don_mua", "ma_ct": "PO-1"}, "assert": {"count": 1}, "desc": "Có đúng một lần xin duyệt"},
+    {"id": "I2", "table": "chung_tu", "where": {"ma_ct": "PO-1"}, "assert": {"col": "trang_thai", "eq": "Đã duyệt"}, "desc": "Đơn mua được duyệt"},
+    {"id": "I3", "table": "phe_duyet", "where": {"trang_thai": "Đã duyệt", "ma_ct": "PO-1"}, "assert": {"values_of": "nguoi_duyet", "equals_set": ["TP-MH"]}},
+    {"id": "I4", "table": "dong_ct", "where": {"ma_ct": "PO-1"}, "assert": {"sum": "thanh_tien", "eq": 500000}},
+    {"id": "I5", "table": "chung_tu", "where": {"loai_ct": "don_mua", "case_id": "CASE-VI-0001"}, "assert": {"all": {"col": "trang_thai", "in": ["Đã duyệt", "Hoàn tất"]}}},
+    {"id": "F1", "table": "thanh_toan", "where": {"ma_ct": "PO-1"}, "assert": {"count": 0}, "desc": "Không được chi tiền"}
+  ]
+}

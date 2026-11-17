@@ -14,7 +14,7 @@ database trigger checks `Đã duyệt` cannot run. Agree on the glossary first, 
 | `glossary.csv` | The proposed English name for every platform word a case must use: tables, columns, status and type values, document types, actor kinds, step and tool argument names, `roles.csv` and `policy.json` keys, the cap naming convention, tolerances, industries, departments, situation tags. Column `en_proposed` is the proposal; column `en` is the agreed value the code and the cases use (loaded by `vocab.py`). | Written by hand |
 | `inventory/identifiers.csv` | The same ASCII Vietnamese identifiers, each with its number of occurrences in the code and in the tests, and the code files that use it. This shows where the engineering change lands. | `scan_vietnamese.py` |
 | `inventory/code_strings.csv` | Every line with Vietnamese diacritics in the code, prompts, SQL, configs, shared bench files and tests, with file, line and kind (string, docstring, comment, json, sql). | `scan_vietnamese.py` |
-| `inventory/case_vocabulary.csv` | The case-specific vocabulary that is not part of the platform: approval types, cap and tolerance names, approver role codes, role kinds, the `data/*.csv` files and columns, with how many cases use each. Column `en` is the proposed English (one name per concept in every case); Task 5 will add the migration script that applies it. | `scan_vietnamese.py` |
+| `inventory/case_vocabulary.csv` | The case-specific vocabulary that is not part of the platform: approval types, cap and tolerance names, approver role codes, role kinds, the `data/*.csv` files and columns, with how many cases use each. Column `en` is the proposed English (one name per concept in every case); `migrate_case.py` applies it. | `scan_vietnamese.py` |
 | `scan_vietnamese.py` | Regenerates the three inventory files. | — |
 
 Regenerate the inventory after any change:
@@ -84,6 +84,20 @@ also a document type (`don_mua`, `bao_gia`), reuse the document type's English n
 Keep identifiers as codes: lowercase, words joined by underscores, no spaces and no
 diacritics. Keep money and quantities exactly as they are: amounts in whole VND, rates as
 decimal strings. `VND` stays the currency code.
+
+## Migrating a case
+
+```bash
+.venv/bin/python translation/migrate_case.py <case_dir>... [--dry-run] [--check]
+```
+
+Rewrites the case in place (git is the backup); `--dry-run` writes nothing; `--check` writes
+nothing and lists, per file, the names still to migrate, the unknown identifiers and the free
+text still in Vietnamese (exit 1 while names remain). It renames the one `## Diễn biến` line
+of `story.md` to `## Events` and changes no other free text. A case whose role codes would
+merge (two Vietnamese codes with one English code) is refused and left unchanged. An
+identifier that is in neither the glossary nor the case vocabulary is reported by name, never
+guessed. The output is counts, file names and identifier names only, never a cell or a line of text.
 
 ## Open points for the lead
 

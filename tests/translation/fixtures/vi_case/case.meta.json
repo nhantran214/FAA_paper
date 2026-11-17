@@ -1,0 +1,12 @@
+{
+  "case_id": "CASE-VI-0001",
+  "title": "Mua thép tấm cho xưởng",
+  "industry": "san_xuat",
+  "department": "tai_san",
+  "process": "mua_hang_thong_thuong",
+  "situation_group": "normal",
+  "situation_tags": ["binh_thuong", "duyet_nhieu_cap"],
+  "status": "fixture",
+  "extensions": [],
+  "generator": {"model": "hand-written", "prompt_version": "fixture-1"}
+}

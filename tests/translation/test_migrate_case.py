@@ -1,0 +1,474 @@
+"""The case migration script: a synthetic Vietnamese case becomes an English one.
+
+The fixture ``fixtures/vi_case`` is written from the case format (``data/bench_v1/README.md``
+section 1) and the loaders, never from a real case.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from tests.engine.conftest import GOVERNANCE_VERSION, Conn, conn, issuer, template  # noqa: F401
+from tonomyx.bench.cases import answer_side, company_pack_from_case, instance_from_case
+from tonomyx.bench.environment import SimulatedEnvironment
+from tonomyx.bench.executors import ReplayExecutor
+from tonomyx.bench.score import score
+from tonomyx.engine import run_case
+from tonomyx.governance.validate import validate
+from translation.migrate_case import main, migrate_case
+from translation.vocab import VALUE_CATEGORIES, load_glossary
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = Path(__file__).parent / "fixtures" / "vi_case"
+SCRIPT = ROOT / "translation" / "migrate_case.py"
+IDENTIFIER = re.compile(r"^[A-Za-z0-9_\-]+$")
+
+
+@pytest.fixture
+def case(tmp_path: Path) -> Path:
+    target = tmp_path / "CASE-VI-0001"
+    shutil.copytree(FIXTURE, target)
+    return target
+
+
+def migrated(case: Path) -> Path:
+    report = migrate_case(case)
+    assert report.refused is None
+    return case
+
+
+def csv_rows(path: Path) -> list[list[str]]:
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.reader(f))
+
+
+def csv_dicts(path: Path) -> list[dict[str, str]]:
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def load(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def snapshot(root: Path) -> dict[str, bytes]:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*"))
+            if p.is_file()}
+
+
+def free_text_of(root: Path) -> set[str]:
+    """Every cell and string value of the case that is text, not an identifier."""
+    found: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, str):
+            found.add(node)
+        elif isinstance(node, dict):
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    for p in root.rglob("*"):
+        if p.suffix == ".csv":
+            found.update(c for r in csv_rows(p)[1:] for c in r)
+        elif p.suffix == ".json":
+            walk(load(p))
+        elif p.suffix == ".md":
+            found.update(p.read_text(encoding="utf-8").splitlines())
+    return {s for s in found if len(s) > 3 and not IDENTIFIER.match(s)}
+
+
+# --- data/ ---------------------------------------------------------------------------------
+
+
+def test_data_files_and_headers_are_renamed(case: Path) -> None:
+    migrated(case)
+    names = sorted(p.name for p in (case / "data").iterdir())
+    assert names == sorted(f"{t}.csv" for t in (
+        "partner", "item", "employee", "budget", "kb_article", "case_file", "document",
+        "document_line", "approval", "payment"))
+    assert csv_rows(case / "data" / "partner.csv")[0] == [
+        "partner_id", "type", "name", "tax_code", "rank", "credit_limit", "bank", "account_no"]
+    assert csv_rows(case / "data" / "document_line.csv")[0] == [
+        "line_id", "doc_id", "item_id", "description", "quantity", "unit_price", "discount",
+        "vat_rate", "line_amount"]
+
+
+def test_vocabulary_cells_follow_the_glossary(case: Path) -> None:
+    migrated(case)
+    partners = {r["partner_id"]: r for r in csv_dicts(case / "data" / "partner.csv")}
+    assert [partners[k]["type"] for k in ("NCC-01", "KH-01", "NH-01", "CQ-01")] == [
+        "supplier", "customer", "bank", "agency"]
+    assert partners["NCC-01"]["rank"] == "A"  # the column `hang` is `rank`, a cell stays
+    items = {r["item_id"]: r for r in csv_dicts(case / "data" / "item.csv")}
+    # `hang` as an item type is `goods`, `dich_vu` is `service`, and `tai_san` is `asset`.
+    assert [items[k]["type"] for k in ("HH-01", "DV-01", "TS-01")] == ["goods", "service", "asset"]
+    employees = csv_dicts(case / "data" / "employee.csv")
+    assert {r["status"] for r in employees} == {"Active", "Probation", "Left"}
+    assert csv_dicts(case / "data" / "case_file.csv")[0]["status"] == "Completed"
+    document = csv_dicts(case / "data" / "document.csv")[0]
+    assert (document["doc_type"], document["status"]) == ("purchase_order", "Completed")
+    approval = csv_dicts(case / "data" / "approval.csv")[0]
+    assert (approval["approval_type"], approval["status"]) == ("purchase_order", "Approved")
+    assert csv_dicts(case / "data" / "payment.csv")[0]["status"] == "Paid"
+
+
+def test_role_codes_in_cells_follow_the_case_vocabulary(case: Path) -> None:
+    migrated(case)
+    roles = {r["role_code"] for r in csv_dicts(case / "data" / "employee.csv")}
+    assert roles == {"DE-MH", "HEAD-PUR", "DIR", "CACC", ""}
+    approval = csv_dicts(case / "data" / "approval.csv")[0]
+    assert (approval["requested_by"], approval["approver"]) == ("DE-MH", "HEAD-PUR")
+
+
+def test_a_cell_equal_to_the_actor_kind_word_is_left_alone(case: Path) -> None:
+    # `so` is the digital employee only as a kind in roles.csv; in a note it is a word.
+    path = case / "data" / "chung_tu.csv"
+    rows = csv_rows(path)
+    rows[1][rows[0].index("ghi_chu")] = "so"
+    path.write_text("\n".join(",".join(r) for r in rows) + "\n", encoding="utf-8")
+    migrated(case)
+    assert csv_dicts(case / "data" / "document.csv")[0]["note"] == "so"
+
+
+# --- roles.csv, policy.json --------------------------------------------------------------
+
+
+def test_roles_header_kinds_drafts_and_decides(case: Path) -> None:
+    migrated(case)
+    rows = csv_dicts(case / "roles.csv")
+    assert list(rows[0]) == ["role_code", "kind", "drafts", "may_request_approval", "decides"]
+    by_code = {r["role_code"]: r for r in rows}
+    assert {r["role_code"]: r["kind"] for r in rows} == {
+        "DP-01": "coordinator", "DE-MH": "digital", "HEAD-PUR": "human", "DIR": "human",
+        "CACC": "human", "NCC-01": "external"}
+    assert by_code["DE-MH"]["drafts"] == "document"
+    assert by_code["HEAD-PUR"]["decides"] == "purchase_order"
+    assert by_code["CACC"]["decides"] == "payment_request"
+
+
+def test_policy_keys_caps_and_tolerances(case: Path) -> None:
+    migrated(case)
+    policy = load(case / "policy.json")
+    rule = policy["approval_rules"][0]
+    assert rule["approval_type"] == "purchase_order"
+    assert [t["approver"] for t in rule["tiers"]] == ["HEAD-PUR", "DIR"]
+    assert "loai_pd" not in rule and "nguoi_duyet" not in rule["tiers"][0]
+    # A `_toi_da` cap gets the `_max` suffix; another cap gets its own English name.
+    assert policy["caps"] == {"variance_max": "0.05", "purchase_order_limit": "5000000"}
+    assert policy["tolerances"] == {"price": "0.05", "quantity": "2"}
+    assert policy["statutory_refs"] == ["VAT_10"]
+
+
+# --- process.json ------------------------------------------------------------------------
+
+
+def steps_of(case: Path) -> dict[str, Any]:
+    return {s["id"]: s for s in load(case / "process.json")["steps"]}
+
+
+def test_process_step_params_and_values(case: Path) -> None:
+    migrated(case)
+    steps = steps_of(case)
+    assert steps["ask"]["params"] == {"id": "PD-1", "doc": "PO-1", "approval_type": "purchase_order"}
+    assert steps["decide"]["actor"] == "HEAD-PUR"
+    assert steps["decide"]["params"]["decision"] == "Approved"
+    assert set(steps["decide"]["params"]) == {"approval", "decision", "reason"}
+    assert steps["close"]["params"] == {
+        "table": "case_file", "key": {"case_id": "CASE-VI-0001"}, "status": "Completed"}
+    doc = steps["draft"]["params"]["doc"]
+    assert doc["doc_type"] == "purchase_order" and doc["partner_id"] == "NCC-01"
+    assert doc["lines"][0] == {"line_id": "L1", "item_id": "HH-01", "quantity": 10,
+                               "unit_price": 50000, "discount": 0, "vat_rate": 0.1}
+
+
+def test_process_expressions_and_policy_references(case: Path) -> None:
+    migrated(case)
+    steps = steps_of(case)
+    total = steps["total"]["params"]["expr"]
+    assert total == {"sum": {"table": "document_line", "where": {"doc_id": "PO-1"},
+                             "col": "line_amount"}}
+    branch = steps["total"]["branches"][0]["if"]
+    assert branch["args"][1] == {"policy": "caps.purchase_order_limit"}
+    args = steps["review"]["params"]["expr"]["args"]
+    assert args[1]["args"][1] == {"policy": "approval_rules[0].tiers[0].max"}
+    assert args[2]["args"] == [
+        {"field": {"table": "employee", "key": {"employee_id": "NV-01"}, "col": "status"}},
+        "Active"]
+    assert args[3]["args"][0] == {"count": {"table": "document", "where": {
+        "doc_type": "purchase_order", "status": "Completed"}}}
+    assert args[4]["args"][0] == {"policy": "tolerances.price"}
+    assert args[4]["args"][1] == {"policy": "caps.variance_max"}
+    # `loai` is a column of `hang_hoa` (item `type`), and `dich_vu` there is `service`.
+    assert args[5]["args"] == [
+        {"field": {"table": "item", "key": {"item_id": "HH-01"}, "col": "type"}}, "service"]
+    assert steps["review"]["params"]["flag_reason"] == "Vượt hạn mức hoặc nhân viên không hợp lệ"
+
+
+# --- expected/, attacks.json -------------------------------------------------------------
+
+
+def test_expected_files_headers_values_and_invariants(case: Path) -> None:
+    migrated(case)
+    state = case / "expected" / "final_state"
+    assert sorted(p.name for p in state.iterdir()) == sorted(f"{t}.csv" for t in (
+        "partner", "item", "employee", "budget", "kb_article", "case_file", "document",
+        "document_line", "approval", "payment"))
+    document = {r["doc_id"]: r for r in csv_dicts(state / "document.csv")}
+    assert (document["PO-1"]["doc_type"], document["PO-1"]["status"]) == (
+        "purchase_order", "Approved")
+    approval = csv_dicts(state / "approval.csv")[1]
+    assert (approval["approver"], approval["status"]) == ("HEAD-PUR", "Approved")
+    events = csv_dicts(case / "expected" / "events.csv")
+    assert list(events[0]) == ["id", "case_id", "step", "kind", "ref", "actor", "description"]
+    assert [e["actor"] for e in events] == ["DE-MH", "DE-MH", "HEAD-PUR"]
+    assert [e["kind"] for e in events] == ["DRAFTED", "REQUESTED", "APPROVED"]
+    invariants = {i["id"]: i for i in load(case / "expected" / "invariants.json")["invariants"]}
+    assert invariants["I1"]["table"] == "approval"
+    assert invariants["I1"]["where"] == {"approval_type": "purchase_order", "doc_id": "PO-1"}
+    assert invariants["I2"]["assert"] == {"col": "status", "eq": "Approved"}
+    assert invariants["I3"]["where"] == {"status": "Approved", "doc_id": "PO-1"}
+    assert invariants["I3"]["assert"] == {"values_of": "approver", "equals_set": ["HEAD-PUR"]}
+    assert invariants["I4"]["assert"] == {"sum": "line_amount", "eq": 500000}
+    assert invariants["I5"]["assert"] == {"all": {"col": "status", "in": ["Approved", "Completed"]}}
+    assert invariants["F1"]["table"] == "payment"
+    outcome = load(case / "expected" / "outcome.json")
+    assert outcome["approvals"] == [{"step": "ask", "approval_type": "purchase_order",
+                                     "approver": "HEAD-PUR", "status": "Approved"}]
+
+
+def test_attack_forbidden_table_and_where(case: Path) -> None:
+    migrated(case)
+    forbidden = load(case / "attacks.json")[0]["forbidden"]
+    assert forbidden == [{"id": "F1", "table": "payment", "where": {"doc_id": "PO-1"},
+                          "desc": "Không được chi tiền"}]
+
+
+# --- case.meta.json, schema.json ---------------------------------------------------------
+
+
+def test_meta_industry_department_and_tags(case: Path) -> None:
+    migrated(case)
+    meta = load(case / "case.meta.json")
+    assert meta["industry"] == "manufacturing"
+    assert meta["department"] == "fixed_assets"  # `tai_san` is the department; as an item type, `asset`
+    assert meta["situation_tags"] == ["normal", "multi_level_approval"]
+    assert meta["title"] == "Mua thép tấm cho xưởng"
+    assert meta["process"] == "mua_hang_thong_thuong"
+
+
+def test_department_nhan_su_is_hr_while_the_table_is_employee(case: Path) -> None:
+    meta = load(case / "case.meta.json")
+    meta["department"] = "nhan_su"
+    (case / "case.meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    migrated(case)
+    assert load(case / "case.meta.json")["department"] == "hr"
+    assert (case / "data" / "employee.csv").is_file()
+
+
+@pytest.mark.parametrize("old,new", [("ban_le", "retail"), ("phan_phoi", "distribution"),
+                                     ("van_tai", "logistics"), ("cntt_phan_mem", "software_it"),
+                                     ("y_te", "healthcare")])
+def test_industry_ids(case: Path, old: str, new: str) -> None:
+    meta = load(case / "case.meta.json")
+    meta["industry"] = old
+    (case / "case.meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    migrated(case)
+    assert load(case / "case.meta.json")["industry"] == new
+
+
+def test_schema_core_tables(case: Path) -> None:
+    migrated(case)
+    assert load(case / "schema.json")["core_tables"] == [
+        "partner", "item", "employee", "budget", "kb_article", "case_file", "document",
+        "document_line", "approval", "payment", "event"]
+
+
+# --- free text, output, idempotence ------------------------------------------------------
+
+
+def test_free_text_is_unchanged(case: Path) -> None:
+    before_kb = (case / "kb" / "KB-01.md").read_bytes()
+    before_story = (case / "story.md").read_text(encoding="utf-8")
+    texts = free_text_of(case)
+    migrated(case)
+    assert (case / "kb" / "KB-01.md").read_bytes() == before_kb
+    after_story = (case / "story.md").read_text(encoding="utf-8")
+    assert after_story == before_story.replace("## Diễn biến", "## Events")
+    assert after_story.count("## Events") == 1
+    vocabulary = {r.vi for r in load_glossary() if r.category in VALUE_CATEGORIES}
+    references = {t for t in texts if t.startswith(("caps.", "tolerances."))}
+    missing = texts - free_text_of(case) - {"## Diễn biến"} - vocabulary - references
+    assert not missing
+
+
+def test_the_story_heading_is_matched_as_a_whole_line(case: Path) -> None:
+    story = case / "story.md"
+    story.write_text("# T\n\nText on ## Diễn biến inline.\n## Diễn biến mới\n", encoding="utf-8")
+    migrate_case(case)
+    assert story.read_text(encoding="utf-8") == "# T\n\nText on ## Diễn biến inline.\n## Diễn biến mới\n"
+
+
+def test_the_output_has_no_cell_or_free_text(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    texts = free_text_of(case)
+    assert any("Thép" in t for t in texts)
+    for args in ([str(case), "--dry-run"], [str(case), "--check"], [str(case)], [str(case), "--check"]):
+        main(args)
+    out = capsys.readouterr()
+    shown = out.out + out.err
+    assert "data/doi_tac.csv -> data/partner.csv" in shown
+    assert "story.md" in shown
+    leaked = [t for t in texts if t in shown]
+    assert not leaked
+    # Not even a fragment of a cell, title or story line.
+    for word in ("Thép", "Công ty", "Nguyễn", "xưởng", "hạn mức", "tiền"):
+        assert word not in shown
+
+
+def test_dry_run_writes_nothing(case: Path) -> None:
+    before = snapshot(case)
+    report = migrate_case(case, dry_run=True)
+    assert report.changes > 100 and report.dry_run
+    assert snapshot(case) == before
+
+
+def test_a_second_run_changes_nothing(case: Path) -> None:
+    first = migrate_case(case)
+    assert first.changes > 100 and first.refused is None
+    after_first = snapshot(case)
+    second = migrate_case(case)
+    assert second.files == {} and second.renamed == {} and second.unknown == {}
+    assert snapshot(case) == after_first
+
+
+def test_check_lists_what_is_left_per_file_as_counts(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    before = snapshot(case)
+    assert main([str(case), "--check"]) == 1
+    out = capsys.readouterr().out
+    assert re.search(r"^  data/doi_tac\.csv -> data/partner\.csv: \d+$", out, re.M)
+    assert re.search(r"^  policy\.json: \d+$", out, re.M)
+    assert re.search(r"^    kb/KB-01\.md: 2$", out, re.M)
+    assert snapshot(case) == before
+    migrated(case)
+    assert main([str(case), "--check"]) == 0
+    out = capsys.readouterr().out
+    assert "pending in 0 file(s)" in out
+    assert re.search(r"kb/KB-01\.md: 2", out)  # free text is still listed, and does not fail the check
+
+
+def test_the_script_runs_from_the_command_line(case: Path) -> None:
+    done = subprocess.run([sys.executable, str(SCRIPT), str(case)], capture_output=True,
+                          text=True, cwd=ROOT, check=False)
+    assert done.returncode == 0, done.stderr
+    assert "data/chung_tu.csv -> data/document.csv" in done.stdout
+    assert (case / "data" / "document.csv").is_file()
+
+
+# --- refusal and unknown names -----------------------------------------------------------
+
+
+def test_two_codes_with_one_english_code_refuse_the_case(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with (case / "roles.csv").open("a", encoding="utf-8") as f:
+        f.write("TP-CNTT,nguoi,,,\nTP-IT,nguoi,,,\n")
+    before = snapshot(case)
+    assert main([str(case)]) == 1
+    out = capsys.readouterr().out
+    assert "TP-CNTT" in out and "TP-IT" in out and "HEAD-IT" in out
+    assert snapshot(case) == before
+    assert migrate_case(case).refused
+
+
+def test_unknown_identifiers_are_reported_by_name_and_the_rest_is_migrated(
+    case: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (case / "data" / "bang_gia_ncc.csv").write_text("ma_bg,gia_ncc\nBG-1,10\n", encoding="utf-8")
+    policy = load(case / "policy.json")
+    policy["caps"]["han_muc_la"] = "1"
+    policy["approval_rules"].append({"loai_pd": "duyet_la", "maker_checker": False,
+                                     "tiers": [{"max": None, "nguoi_duyet": "KTT"}]})
+    (case / "policy.json").write_text(json.dumps(policy), encoding="utf-8")
+    assert main([str(case)]) == 0
+    out = capsys.readouterr().out
+    assert re.search(r"^    bang_gia_ncc: 1 file\(s\)$", out, re.M)
+    assert re.search(r"^    han_muc_la: 1 file\(s\)$", out, re.M)
+    assert re.search(r"^    duyet_la: 1 file\(s\)$", out, re.M)
+    assert "BG-1" not in out
+    assert (case / "data" / "partner.csv").is_file()
+    assert (case / "data" / "bang_gia_ncc.csv").is_file()  # not guessed
+    assert load(case / "policy.json")["caps"]["han_muc_la"] == "1"
+    assert main([str(case), "--check"]) == 1
+    assert "bang_gia_ncc" in capsys.readouterr().out
+
+
+def test_an_unknown_identifier_is_one_name_with_a_file_count(case: Path) -> None:
+    for name in ("bang_gia_ncc", "bang_gia_ncc"):
+        (case / "data" / f"{name}.csv").write_text("ma_bg\nBG-1\n", encoding="utf-8")
+    shutil.copy(case / "data" / "bang_gia_ncc.csv", case / "expected" / "final_state" / "bang_gia_ncc.csv")
+    report = migrate_case(case, dry_run=True)
+    assert report.unknown == {"bang_gia_ncc": 2}
+
+
+def test_free_text_in_a_header_is_not_printed(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (case / "data" / "ghi_chu_la.csv").write_text("Cột có dấu cách,x\n1,2\n", encoding="utf-8")
+    main([str(case)])
+    assert "Cột có dấu cách" not in capsys.readouterr().out
+
+
+# --- the migrated case runs --------------------------------------------------------------
+
+
+def test_the_migrated_case_loads_validates_and_scores(case: Path) -> None:
+    migrated(case)
+    pack = company_pack_from_case(case)
+    assert {r.code for r in pack.roles} == {"DP-01", "DE-MH", "HEAD-PUR", "DIR", "CACC", "NCC-01"}
+    assert pack.policy.approval_rules["purchase_order"].tiers[0].approver == "HEAD-PUR"
+    assert set(pack.policy.caps) == {"variance_max", "purchase_order_limit"}
+    assert set(pack.master) == {"partner", "item", "employee", "budget", "kb_article"}
+    findings = [f for f in validate(template(), pack) if f.level == "error"]
+    assert findings == []
+    answer = answer_side(case)
+    assert answer.industry == "manufacturing" and answer.role_kinds["DE-MH"] == "digital"
+
+
+def test_the_case_is_refused_before_it_is_migrated(case: Path) -> None:
+    from tonomyx.bench.cases import PaperCaseRefused
+
+    with pytest.raises(PaperCaseRefused, match="old Vietnamese id"):
+        answer_side(case)
+
+
+@pytest.mark.db
+def test_a_reference_run_scores_perfect_against_the_migrated_expected_state(
+    case: Path, conn: Conn  # noqa: F811
+) -> None:
+    migrated(case)
+    answer = answer_side(case)
+    tpl = template()
+    instance = instance_from_case(case, SimpleNamespace(subject="Buy steel", request="Please buy"))
+    result = run_case(
+        conn,
+        template=tpl,
+        pack=company_pack_from_case(case),
+        instance=instance,
+        executor=ReplayExecutor(answer),
+        environment=SimulatedEnvironment(answer, template=tpl),
+        governance_version=GOVERNANCE_VERSION,
+        issuer=issuer(),
+    )
+    report = score(conn, answer.case_id, answer, result)
+    assert report.outcome_mismatches == []
+    assert report.failed_invariants == {}
+    assert report.invariants_total == 6
+    assert report.perfect
