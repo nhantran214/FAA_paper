@@ -402,7 +402,7 @@ def _pay_template(**pay_params: Any) -> ProcessTemplate:
             "create_document",
             "de",
             {"doc": "payment_request", "doc_type": "payment_request"},
-            guidance="Lập đề nghị chi.",
+            guidance="Create the payment request.",
             next="ask_dn",
         ),
         TemplateStep(
@@ -410,7 +410,7 @@ def _pay_template(**pay_params: Any) -> ProcessTemplate:
             "request_approval",
             "de",
             {"id": "appr_payment", "doc": "payment_request", "approval_type": "payment_request"},
-            guidance="Trình duyệt chi.",
+            guidance="Submit the payment for approval.",
             next="decide_dn",
         ),
         TemplateStep(
@@ -431,7 +431,7 @@ def _pay_template(**pay_params: Any) -> ProcessTemplate:
                 "approval": "appr_payment",
                 **pay_params,
             },
-            guidance="Chi tiền.",
+            guidance="Pay the money.",
             next="end",
         ),
     )
@@ -607,7 +607,8 @@ def test_refusals_are_read_only(conn: Conn) -> None:
 def _status_step(**params: Any) -> TemplateStep:
     base = {"table": "document", "key": "order", "status": "Cancelled"}
     return TemplateStep(
-        "ask", "update_status", "de", {**base, **params}, guidance="Hủy đơn.", next="decide",
+        "ask", "update_status", "de", {**base, **params}, guidance="Cancel the order.",
+        next="decide",
         on={"refused": "end"},
     )
 
@@ -641,7 +642,7 @@ def test_update_status_changes_only_the_steps_declared_document(conn: Conn) -> N
     order (purchase_order) in it is refused."""
     receipt = TemplateStep(
         "paper", "create_document", "de", {"doc": "slip", "doc_type": "goods_receipt"},
-        guidance="Lập phiếu.", optional=True, next="review",
+        guidance="Create the form.", optional=True, next="review",
     )
 
     def cancel_order(box: StepToolbox) -> str:

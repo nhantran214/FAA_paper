@@ -47,26 +47,26 @@ def seeded(
     c = core_conn
     c.execute(
         "INSERT INTO core.case_file VALUES"
-        " ('HS-01', 'Mua vật tư', 'In progress'), ('HS-02', 'Hồ sơ khác', 'In progress')"
+        " ('HS-01', 'Buy supplies', 'In progress'), ('HS-02', 'Other case file', 'In progress')"
     )
     c.execute(
         "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
-        " VALUES ('NCC-01', 'supplier', 'Công ty A', 'VCB', '0011')"
+        " VALUES ('NCC-01', 'supplier', 'Company A', 'VCB', '0011')"
     )
     c.execute(
         "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
-        " ('HH-01', 'Thép', 'kg', 'goods', 50000),"
-        " ('HH-02', 'Ống', 'cái', 'goods', 30000)"
+        " ('HH-01', 'Steel', 'kg', 'goods', 50000),"
+        " ('HH-02', 'Pipe', 'piece', 'goods', 30000)"
     )
     c.execute(
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, salary, status)"
-        " VALUES ('NV-LAP', 'Nguyễn A', 'Kế toán', 'Kế toán viên', 12000000, 'Active')"
+        " VALUES ('NV-LAP', 'Nguyen A', 'Accounting', 'Accountant', 12000000, 'Active')"
     )
     c.execute(
         "INSERT INTO core.budget (budget_id, department, period, budget_limit)"
-        " VALUES ('NGS-01', 'Kế toán', '2026-Q4', 100000000)"
+        " VALUES ('NGS-01', 'Accounting', '2026-Q4', 100000000)"
     )
-    c.execute("INSERT INTO core.kb_article VALUES ('KB-01', 'Quy trình mua', 'mua_hang')")
+    c.execute("INSERT INTO core.kb_article VALUES ('KB-01', 'Purchasing procedure', 'mua_hang')")
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
         " created_by,"

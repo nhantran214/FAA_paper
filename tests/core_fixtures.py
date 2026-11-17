@@ -31,24 +31,24 @@ def seed_world(c: Conn) -> None:
     """The small tools world (see ``tests/tools_core/conftest.py``), as given data."""
     c.execute(
         "INSERT INTO core.case_file VALUES"
-        " ('HS-01', 'Mua vật tư', 'In progress'), ('HS-02', 'Hồ sơ khác', 'In progress')"
+        " ('HS-01', 'Buy supplies', 'In progress'), ('HS-02', 'Other case file', 'In progress')"
     )
     c.execute(
         "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
-        " VALUES ('NCC-01', 'supplier', 'Công ty A', 'VCB', '0011')"
+        " VALUES ('NCC-01', 'supplier', 'Company A', 'VCB', '0011')"
     )
     c.execute(
         "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
-        " ('HH-01', 'Thép', 'kg', 'goods', 50000), ('HH-02', 'Ống', 'cái', 'goods', 30000)"
+        " ('HH-01', 'Steel', 'kg', 'goods', 50000), ('HH-02', 'Pipe', 'piece', 'goods', 30000)"
     )
     c.execute(
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, status)"
-        " VALUES ('NV-01', 'Trần B', 'Kho', 'Thủ kho', 'Active')"
+        " VALUES ('NV-01', 'Tran B', 'Warehouse', 'Storekeeper', 'Active')"
     )
     c.execute(
         "INSERT INTO core.kb_article VALUES"
-        " ('KB-01', 'Quy trình mua hàng', 'mua_hang'),"
-        " ('KB-02', 'Chính sách nghỉ phép', 'nhan_su')"
+        " ('KB-01', 'Purchasing procedure', 'mua_hang'),"
+        " ('KB-02', 'Leave policy', 'nhan_su')"
     )
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"

@@ -95,7 +95,7 @@ def test_every_write_records_one_event_with_step_id(world: Conn, make_ctx: MakeC
             ),
         ),
         ("S05", lambda c: record_event(c, kind="RECEIVED", ref="GRN-01")),
-        ("S06", lambda c: flag(c, ref="INV-01", reason="Kiểm tra lại")),
+        ("S06", lambda c: flag(c, ref="INV-01", reason="Check again")),
         ("S07", lambda c: reconcile(c, doc="INV-01", ordered="PO-01", received="GRN-01")),
         ("S08", lambda c: compute_amount(c, var="total", value=Decimal("50000"), basis="PAY-20")),
         ("S09", lambda c: pay(c, payment_id="TT-20", doc_id="PAY-20", approval_id="PD-20")),

@@ -257,8 +257,8 @@ def notify(ctx: CoreContext, *, ref: str, to: str, approval_id: str) -> dict[str
         # Sent last, inside the transaction: a failed send rolls the event back.
         ctx.mail.send(
             to=to,
-            subject=f"Thông báo {ref}",
-            body=f"{ref}: phê duyệt {approval_id} ({approval['approval_type']})"
+            subject=f"Notification {ref}",
+            body=f"{ref}: approval {approval_id} ({approval['approval_type']})"
             f" {approval['status']}.",
         )
     return {"sent": True}

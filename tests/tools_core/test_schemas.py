@@ -120,7 +120,7 @@ def test_a_line_s_item_id_is_optional_and_only_an_item_code() -> None:
     text = line["properties"]["item_id"]["description"]
     for needed in ("item", "read_records", "NV-", "KB-"):
         assert needed in text, needed
-    assert "không bắt buộc" in text
+    assert "optional" in text
 
 
 def test_read_records_tables_narrow_to_what_the_step_may_read() -> None:

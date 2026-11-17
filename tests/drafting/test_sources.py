@@ -14,14 +14,14 @@ CANARY = "ZZ-CANARY"
 def make_bench(root: Path, industries: dict[str, str]) -> Path:
     """A tiny bench: ``industries`` maps case id to industry."""
     axes = {
-        "industries": [{"id": i, "ten": f"Ngành {i}", "name_en": f"Industry {i}"}
+        "industries": [{"id": i, "ten": f"Local industry {i}", "name_en": f"Industry {i}"}
                        for i in sorted(set(industries.values()))],
         "departments": [
-            {"id": "mua_hang", "ten": "Mua hàng", "name_en": "Purchasing", "processes": [
-                {"id": "procure_to_pay", "ten": "Mua đến trả", "name_en": "Procure to pay"},
-                {"id": "refund", "ten": "Hoàn tiền", "name_en": "Refund"}]},
-            {"id": "ban", "ten": "Bán hàng", "name_en": "Sales", "processes": [
-                {"id": "quote", "ten": "Báo giá", "name_en": "Quote"}]},
+            {"id": "mua_hang", "ten": "Purchasing", "name_en": "Purchasing", "processes": [
+                {"id": "procure_to_pay", "ten": "Procure to pay", "name_en": "Procure to pay"},
+                {"id": "refund", "ten": "Refund", "name_en": "Refund"}]},
+            {"id": "ban", "ten": "Selling", "name_en": "Sales", "processes": [
+                {"id": "quote", "ten": "Quotation", "name_en": "Quote"}]},
         ],
     }
     (root / "axes.json").write_text(json.dumps(axes), encoding="utf-8")
@@ -37,7 +37,7 @@ def make_bench(root: Path, industries: dict[str, str]) -> Path:
         (d / "data").mkdir()
         (d / "roles.csv").write_text(ROLES, encoding="utf-8")
         (d / "policy.json").write_text('{"approval_rules": []}', encoding="utf-8")
-        (d / "kb" / "policy.md").write_text("# Chính sách\nnội dung", encoding="utf-8")
+        (d / "kb" / "policy.md").write_text("# Policy\ncontent", encoding="utf-8")
         with (d / "data" / "partner.csv").open("w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerows([["ma", "name"], ["A", "B"]])
         # The answer side and the meta hold a canary that no view may carry.
@@ -51,15 +51,15 @@ def make_bench(root: Path, industries: dict[str, str]) -> Path:
 
 
 def inputs(cid: str) -> CaseInputs:
-    return CaseInputs(cid, "Chủ đề", "Yêu cầu trung tính", (), "approved")
+    return CaseInputs(cid, "Subject", "Neutral request", (), "approved")
 
 
 def test_briefs_lists_processes_of_the_industries(tmp_path: Path) -> None:
     root = make_bench(tmp_path, {"C1": "san_xuat", "C2": "y_te", "C3": "ban_le"})
     got = briefs(root / "axes.json", ("san_xuat",))
     assert [b.process_id for b in got] == ["procure_to_pay"]
-    assert got[0].industry_names == ("Ngành san_xuat (Industry san_xuat)",)
-    assert got[0].department_local == "Mua hàng" and got[0].industries == ("san_xuat",)
+    assert got[0].industry_names == ("Local industry san_xuat (Industry san_xuat)",)
+    assert got[0].department_local == "Purchasing" and got[0].industries == ("san_xuat",)
     assert [b.process_id for b in briefs(root / "axes.json", ("san_xuat", "y_te"))] == [
         "procure_to_pay", "refund"]
 
@@ -85,7 +85,7 @@ def test_case_view_opens_only_allowed_files(
     names = {str(Path(p).relative_to(root)) for p in opened}
     assert names == {"C1/roles.csv", "C1/policy.json", "C1/kb/policy.md",
                      "C1/data/partner.csv"}
-    assert view.request == "Yêu cầu trung tính"
+    assert view.request == "Neutral request"
     assert CANARY not in json.dumps(view.__dict__, ensure_ascii=False, default=str)
 
 

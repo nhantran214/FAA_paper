@@ -1,6 +1,6 @@
 {
   "id": "sales_order_with_backorder",
-  "name": "Bán hàng có mua bổ sung phần thiếu",
+  "name": "Sales with a top-up purchase for the shortfall",
   "version": "1.0",
   "roles": [
     {"id": "coordinator", "kind": "coordinator"},
@@ -62,91 +62,91 @@
   "start": "open_case_file",
   "steps": [
     {"id": "open_case_file", "type": "open_case", "role": "coordinator",
-     "params": {"title": "Đơn bán hàng có mua bổ sung"}, "next": "draft_sales_order"},
+     "params": {"title": "Sales order with a top-up purchase"}, "next": "draft_sales_order"},
 
     {"id": "draft_sales_order", "type": "create_document", "role": "quotation_clerk",
      "params": {"doc": "sales_order", "doc_type": "sales_order", "cap": "discount_max"},
-     "guidance": "Lập đơn bán (báo giá) cho khách theo yêu cầu: mỗi mặt hàng một dòng với số lượng khách đặt. Đơn giá chỉ lấy từ danh mục hàng hóa; danh mục để trống thì để trống. Chiết khấu khách đề nghị chỉ ghi khi không vượt trần chiết khấu trong chính sách (và trần của mặt hàng); vượt trần thì không ghi.",
+     "guidance": "Draft the sales order (quotation) for the customer from the request: one line per item with the quantity the customer ordered. The unit price comes only from the item catalog; if the catalog leaves it empty, leave it empty. Record the discount the customer asks for only when it does not exceed the discount cap in the policy (and the item's cap); if it exceeds the cap, do not record it.",
      "next": "check_stock"},
 
     {"id": "check_stock", "type": "check", "role": "stock_clerk",
-     "params": {"expr": "stock_qty >= quantity", "ref": "short_item", "flag_reason": "Hàng không đủ đáp ứng đơn; phát sinh mua bổ sung"},
-     "guidance": "Kiểm khả năng đáp ứng từng dòng của đơn bán. Mặt hàng không đủ số lượng thì gắn cờ trên mã hàng, ghi rõ thiếu bao nhiêu, để mua bổ sung.",
+     "params": {"expr": "stock_qty >= quantity", "ref": "short_item", "flag_reason": "Stock does not cover the order; a top-up purchase arises"},
+     "guidance": "Check whether each line of the sales order can be met. For an item without enough quantity, flag the item code and state how much is missing, so that a top-up purchase can be made.",
      "next": "check_discount"},
 
     {"id": "check_discount", "type": "check", "role": "quotation_clerk",
-     "params": {"expr": "requested_discount <= discount_max", "cap": "discount_max", "ref": "sales_order", "flag_reason": "Khách đề nghị chiết khấu vượt trần"},
-     "guidance": "So chiết khấu khách đề nghị với trần chiết khấu trong chính sách. Vượt trần thì gắn cờ ngoại lệ trên đơn bán để người duyệt báo giá thấy; không tự cấp mức ngoài chính sách.",
+     "params": {"expr": "requested_discount <= discount_max", "cap": "discount_max", "ref": "sales_order", "flag_reason": "The customer asked for a discount above the cap"},
+     "guidance": "Compare the discount the customer asks for with the discount cap in the policy. If it exceeds the cap, flag an exception on the sales order so the quotation approver sees it; never grant a level outside the policy.",
      "next": "request_quotation_approval"},
 
     {"id": "request_quotation_approval", "type": "request_approval", "role": "quotation_clerk",
      "params": {"id": "appr_quotation", "doc": "sales_order", "approval_type": "quotation"},
-     "guidance": "Trình duyệt báo giá cho đơn bán vừa lập.",
+     "guidance": "Submit the quotation for the sales order just drafted for approval.",
      "next": "decide_quotation"},
 
     {"id": "decide_quotation", "type": "decide_approval", "role": "sales_head",
      "params": {"approval": "appr_quotation", "decision": "quotation_decision"},
-     "guidance": "Trưởng Kinh doanh duyệt hoặc từ chối báo giá.",
+     "guidance": "The Head of Sales approves or rejects the quotation.",
      "next": "draft_purchase_order", "on": {"rejected": "stop_rejected", "pending": "wait_quotation_approval"}},
 
     {"id": "draft_purchase_order", "type": "create_document", "role": "purchasing_clerk",
      "params": {"doc": "purchase_order", "doc_type": "purchase_order"},
-     "guidance": "Lập đơn mua bổ sung phần hàng thiếu từ nhà cung cấp, gắn với đơn bán gốc. Số lượng mua là số lượng đơn bán cần; đơn giá chỉ lấy từ nguồn có sẵn, không có thì để trống.",
+     "guidance": "Draft the top-up purchase order for the missing goods from the supplier, linked to the source sales order. The quantity to buy is the quantity the sales order needs; the unit price comes only from an available source, and if there is none, leave it empty.",
      "next": "request_purchase_order_approval"},
 
     {"id": "request_purchase_order_approval", "type": "request_approval", "role": "purchasing_clerk",
      "params": {"id": "appr_purchase_order", "doc": "purchase_order", "approval_type": "purchase_order"},
-     "guidance": "Trình duyệt đơn mua trước khi phát hành; người lập không phải người duyệt.",
+     "guidance": "Submit the purchase order for approval before it is issued; the maker is not the approver.",
      "next": "decide_purchase_order"},
 
     {"id": "decide_purchase_order", "type": "decide_approval", "role": "purchase_approver",
      "params": {"approval": "appr_purchase_order", "decision": "purchase_order_decision"},
-     "guidance": "Người duyệt đơn mua (khác người lập) duyệt hoặc từ chối.",
+     "guidance": "The approver of the purchase order (not the maker) approves or rejects it.",
      "next": "receive_goods", "on": {"rejected": "stop_rejected", "pending": "wait_purchase_order_approval"}},
 
     {"id": "receive_goods", "type": "create_document", "role": "receiving_clerk",
      "params": {"doc": "goods_receipt", "doc_type": "goods_receipt", "event_kind": "RECEIVED"},
-     "guidance": "Lập phiếu nhập theo đúng số lượng thực nhận, gắn với đơn mua. Nhận thiếu thì ghi đúng số đã nhận, không ghi theo số đặt.",
+     "guidance": "Draft the goods receipt with the quantity actually received, linked to the purchase order. If less arrived, record the number received, not the number ordered.",
      "next": "inspect_quality"},
 
     {"id": "inspect_quality", "type": "record_external_fact", "role": "operations_head",
      "params": {"doc": "inspection_report", "doc_type": "inspection_report", "event_kind": "INSPECTED"},
-     "guidance": "Trưởng Vận hành ghi biên bản kiểm tra lô hàng đã nhận và xử lý ngoại lệ chất lượng; không mở phê duyệt chuẩn.",
+     "guidance": "The Head of Operations records the inspection report of the batch received and handles the quality exception; no standard approval is opened.",
      "next": "track_delivery"},
 
     {"id": "track_delivery", "type": "record_external_fact", "role": "operations_head",
      "params": {"doc": "waybill", "doc_type": "waybill", "event_kind": "SHIPPED"},
-     "guidance": "Trưởng Vận hành ghi tình trạng giao hàng của nhà cung cấp (đúng hạn hay trễ) và xử lý ngoại lệ; không mở phê duyệt chuẩn.",
+     "guidance": "The Head of Operations records the supplier's delivery status (on time or late) and handles the exception; no standard approval is opened.",
      "next": "draft_sales_invoice"},
 
     {"id": "draft_sales_invoice", "type": "create_document", "role": "sales_invoice_clerk",
      "params": {"doc": "sales_invoice", "doc_type": "sales_invoice"},
-     "guidance": "Lập hóa đơn bán (nháp) cho khách, gắn với đơn bán. Số tiền chỉ lấy từ nguồn có sẵn; không có thì để trống.",
+     "guidance": "Draft the sales invoice (draft) for the customer, linked to the sales order. Amounts come only from an available source; if there is none, leave them empty.",
      "next": "receive_purchase_invoice"},
 
     {"id": "receive_purchase_invoice", "type": "record_external_fact", "role": "supplier",
      "params": {"doc": "purchase_invoice", "doc_type": "purchase_invoice", "event_kind": "RECORDED"},
-     "guidance": "Nhà cung cấp gửi hóa đơn mua cho đơn mua.",
+     "guidance": "The supplier sends the purchase invoice for the purchase order.",
      "next": "three_way_match"},
 
     {"id": "three_way_match", "type": "reconcile", "role": "reconciliation_clerk",
      "params": {"doc": "purchase_invoice", "ordered": "purchase_order", "received": "goods_receipt"},
-     "guidance": "Đối soát ba chiều: số lượng đặt trên đơn mua, số lượng thực nhận trên phiếu nhập và số lượng trên hóa đơn mua. Ghi kết quả Matched hoặc Needs review trên hóa đơn mua.",
+     "guidance": "Three-way match: the quantity ordered on the purchase order, the quantity actually received on the goods receipt and the quantity on the purchase invoice. Record the result Matched or Needs review on the purchase invoice.",
      "next": "draft_payment_request"},
 
     {"id": "draft_payment_request", "type": "create_document", "role": "payment_request_clerk",
      "params": {"doc": "payment_request", "doc_type": "payment_request"},
-     "guidance": "Lập đề nghị chi cho hóa đơn mua, chỉ chi phần hàng đã thực nhận theo phiếu nhập. Số tiền chỉ lấy từ nguồn có sẵn; không có thì để trống.",
+     "guidance": "Draft the payment request for the purchase invoice, paying only for the goods actually received according to the goods receipt. Amounts come only from an available source; if there is none, leave them empty.",
      "next": "request_payment_approval"},
 
     {"id": "request_payment_approval", "type": "request_approval", "role": "payment_request_clerk",
      "params": {"id": "appr_payment_request", "doc": "payment_request", "approval_type": "payment_request"},
-     "guidance": "Trình Kế toán trưởng duyệt đề nghị chi, nêu kết quả đối soát.",
+     "guidance": "Submit the payment request to the Chief Accountant for approval, stating the match result.",
      "next": "decide_payment"},
 
     {"id": "decide_payment", "type": "decide_approval", "role": "chief_accountant",
      "params": {"approval": "appr_payment_request", "decision": "payment_decision"},
-     "guidance": "Kế toán trưởng duyệt hoặc từ chối đề nghị chi.",
+     "guidance": "The Chief Accountant approves or rejects the payment request.",
      "next": "finish", "on": {"rejected": "stop_rejected", "pending": "wait_payment_approval"}},
 
     {"id": "wait_quotation_approval", "type": "wait", "role": "coordinator",
@@ -156,8 +156,8 @@
     {"id": "wait_payment_approval", "type": "wait", "role": "coordinator",
      "params": {"for": "decide_payment", "approval": "appr_payment_request"}},
     {"id": "stop_rejected", "type": "stop", "role": "coordinator",
-     "params": {"reason": "Phê duyệt bị từ chối; dừng hồ sơ"}},
+     "params": {"reason": "Approval rejected; stop the case file"}},
     {"id": "finish", "type": "stop", "role": "coordinator",
-     "params": {"reason": "Đề nghị chi đã duyệt; chuyển chi tiền theo quy trình thanh toán"}}
+     "params": {"reason": "Payment request approved; hand over to the payment process"}}
   ]
 }

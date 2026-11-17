@@ -242,7 +242,7 @@ def check_values(table: str, where: Mapping[str, Any]) -> None:
 def query_refusal(tool: str) -> ToolDenied:
     """The refusal a database error that is no platform rule becomes, at the toolbox:
     it names the tool and never carries the driver's or the query's text."""
-    return ToolDenied(f"{tool}: lỗi truy vấn cơ sở dữ liệu; lời gọi không được thực hiện")
+    return ToolDenied(f"{tool}: database query error; the call was not carried out")
 
 
 def database_refusal(tool: str, exc: psycopg.Error) -> ToolDenied:

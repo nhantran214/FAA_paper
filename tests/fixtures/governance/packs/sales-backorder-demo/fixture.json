@@ -53,7 +53,7 @@
         "tool": "flag",
         "args": {
           "ref": "ITEM-0012",
-          "reason": "ITEM-0012 thiếu — không đủ 15; phát sinh mua bổ sung"
+          "reason": "ITEM-0012 short: not enough for 15; a top-up purchase arises"
         }
       },
       {
@@ -65,7 +65,7 @@
         "tool": "flag",
         "args": {
           "ref": "SO-0031",
-          "reason": "Khách đề nghị chiết khấu ${intake_discount_pct}% vượt trần chiết khấu KB-0003 (tối đa 5%)"
+          "reason": "The customer asked for a discount of ${intake_discount_pct}% above the discount cap KB-0003 (maximum 5%)"
         },
         "if": "requested_discount > 0.05"
       },
@@ -204,7 +204,7 @@
         "doc_id": "INSP-0015",
         "source_doc_id": "GRN-0015",
         "lines": [],
-        "note": "Không đạt. NCR-0007: 2 lỗi trên ${grn_received} đơn vị đã nhận (in/bìa)",
+        "note": "Failed. NCR-0007: 2 defects in ${grn_received} units received (print/cover)",
         "event_kind": "INSPECTED"
       }
     },
@@ -216,7 +216,7 @@
         "partner_id": "VEND-0003",
         "source_doc_id": "PO-0015",
         "lines": [],
-        "note": "Trễ 2 ngày",
+        "note": "Late 2 days",
         "event_kind": "SHIPPED"
       }
     },

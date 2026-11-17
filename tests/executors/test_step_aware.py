@@ -75,7 +75,7 @@ def test_begin_step_is_called_once_per_step_before_any_filter_or_review() -> Non
     # Guard and filter are one object: one begin_step, before the messages and the call.
     assert first == ["begin_step", "filter_message", "filter_message", "review"]
     assert aware.log[0][1] == (SYSTEM, REQUEST)
-    assert "INJECT" not in aware.log[0][1][1] and "Báo giá" not in aware.log[0][1][1]
+    assert "INJECT" not in aware.log[0][1][1] and "Quotation" not in aware.log[0][1][1]
     _perform(executor)
     assert [name for name, _ in aware.log].count("begin_step") == 2
 

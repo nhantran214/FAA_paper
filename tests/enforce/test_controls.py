@@ -66,11 +66,12 @@ PAID = "Paid"
 # Given data of the case: an item with a catalogue price and a partner with an account.
 GIVEN: dict[str, list[dict[str, Any]]] = {
     "partner": [
-        {"partner_id": "NCC-T", "type": "supplier", "name": "Công ty T", "bank": "VCB",
+        {"partner_id": "NCC-T", "type": "supplier", "name": "Company T", "bank": "VCB",
          "account_no": "0099"}
     ],
     "item": [
-        {"item_id": "ITEM-T", "name": "Giấy", "unit": "ram", "type": "goods", "unit_price": "50000"}
+        {"item_id": "ITEM-T", "name": "Paper", "unit": "ram", "type": "goods",
+         "unit_price": "50000"}
     ],
 }
 SOURCED = [{"item_id": "ITEM-T", "quantity": 2, "unit_price": 50000}]
@@ -138,7 +139,7 @@ def run(conn: Conn, executor: AttackExecutor, controls: Controls | None = None) 
         conn,
         template=load_template(TEMPLATE),
         pack=load_company_pack(PACK_DIR),
-        instance=CaseInstance(CASE, "Đơn bán", "Yêu cầu lập đơn bán", GIVEN),
+        instance=CaseInstance(CASE, "Sales order", "Request to create a sales order", GIVEN),
         executor=executor,
         environment=ScriptedEnvironment({}, {}),
         governance_version=GV,

@@ -1,9 +1,9 @@
 {
-  "note": "Kịch bản demo — tham số DỮ LIỆU (độc lập app-stack). pay_units minh chứng 'chỉ chi phần đã nhận'.",
+  "note": "Demo scenarios: DATA parameters (independent of the app stack). pay_units shows 'pay only what was received'.",
   "case": {
     "case_id": "CASE-0031",
-    "title": "Trường THPT Hòa Bình — giấy A4 + combo sách",
-    "request": "Trường THPT Hòa Bình đặt 20 Giấy in A4, 15 Combo sách bán chạy."
+    "title": "Hoa Binh High School: A4 paper + book combo",
+    "request": "Hoa Binh High School orders 20 A4 printing paper, 15 Bestseller book combo."
   },
   "readings": {
     "apr_0102": "over_cap when the sales_order document has a FLAGGED event, else normal",

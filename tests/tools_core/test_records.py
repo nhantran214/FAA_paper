@@ -42,9 +42,9 @@ def test_read_records_writes_no_event(world: Conn, make_ctx: MakeCtx) -> None:
 
 
 def test_search_kb_matches_without_accents(make_ctx: MakeCtx) -> None:
-    articles = search_kb(make_ctx(), query="mua hang")["articles"]
+    articles = search_kb(make_ctx(), query="purchasing")["articles"]
     assert [a["kb_id"] for a in articles] == ["KB-01"]
-    assert search_kb(make_ctx(), query="không có")["articles"] == []
+    assert search_kb(make_ctx(), query="none")["articles"] == []
 
 
 def test_search_kb_matches_an_article_code(make_ctx: MakeCtx) -> None:

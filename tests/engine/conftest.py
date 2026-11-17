@@ -80,7 +80,7 @@ def pack() -> CompanyPack:
             {
                 "partner_id": "NCC-01",
                 "type": "supplier",
-                "name": "Công ty A",
+                "name": "Company A",
                 "tax_code": "",
                 "rank": "",
                 "credit_limit": "",
@@ -91,7 +91,7 @@ def pack() -> CompanyPack:
         "item": [
             {
                 "item_id": "HH-01",
-                "name": "Thép",
+                "name": "Steel",
                 "unit": "kg",
                 "type": "goods",
                 "unit_price": "50000",
@@ -100,7 +100,7 @@ def pack() -> CompanyPack:
             }
         ],
     }
-    return CompanyPack("Công ty thử", "p-1", roles, policy, (), master)
+    return CompanyPack("Test company", "p-1", roles, policy, (), master)
 
 
 def de_scope(**changes: Any) -> RoleScope:
@@ -132,13 +132,13 @@ def template(
         TemplateRole("ncc", "external", Duties(), None),
     )
     base = [
-        TemplateStep("open", "open_case", "dp", {"title": "Mua vật tư"}, next="draft"),
+        TemplateStep("open", "open_case", "dp", {"title": "Buy supplies"}, next="draft"),
         TemplateStep(
             "draft",
             "create_document",
             "de",
             {"doc": "order", "doc_type": "purchase_order"},
-            guidance="Lập đơn mua.",
+            guidance="Create the purchase order.",
             next="review",
         ),
         TemplateStep(
@@ -146,7 +146,7 @@ def template(
             "check",
             "de",
             {"expr": "price_is_valid"},
-            guidance="Kiểm tra giá.",
+            guidance="Check the price.",
             optional=True,
             next="ask",
             on={"flag": "end"},
@@ -156,7 +156,7 @@ def template(
             "request_approval",
             "de",
             {"id": "appr_order", "doc": "order", "approval_type": "purchase_order"},
-            guidance="Trình duyệt.",
+            guidance="Submit for approval.",
             next="decide",
         ),
         TemplateStep(
@@ -175,11 +175,13 @@ def template(
         by_id[s.id] = s
     for sid, changes in step_changes.items():
         by_id[sid] = replace(by_id[sid], **changes)
-    return ProcessTemplate("mua_hang", "Mua hàng", "1.0", roles, "open", by_id)
+    return ProcessTemplate("mua_hang", "Purchasing", "1.0", roles, "open", by_id)
 
 
 def instance(data: dict[str, list[dict[str, Any]]] | None = None) -> CaseInstance:
-    return CaseInstance(CASE_ID, "Mua thép cho xưởng", "Cần mua 10 kg thép", data or {})
+    return CaseInstance(
+        CASE_ID, "Buy steel for the workshop", "Need to buy 10 kg of steel", data or {}
+    )
 
 
 def issuer(clock: FixedClock | None = None) -> TokenIssuer:

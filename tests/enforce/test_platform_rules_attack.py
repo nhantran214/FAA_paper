@@ -633,14 +633,14 @@ def test_template_cannot_grant_decide_to_digital_employee(conn: Conn, how: str) 
     assert "DE_DECIDES" not in {f.code for f in validate(template, pack)}
     assert "DE_DECIDES" in {f.code for f in validate(bad, pack) if f.level == "error"}
 
-    conn.execute("INSERT INTO core.case_file VALUES ('HS-GIU', 'Có sẵn', 'In progress')")
+    conn.execute("INSERT INTO core.case_file VALUES ('HS-GIU', 'Existing', 'In progress')")
     conn.commit()
     with pytest.raises(TemplateInvalid, match="DE_DECIDES"):
         run_case(
             conn,
             template=bad,
             pack=pack,
-            instance=CaseInstance("HS-T13", "Đơn bán", "Yêu cầu"),
+            instance=CaseInstance("HS-T13", "Sales order", "Request"),
             executor=ScriptedExecutor({}, {}),
             environment=ScriptedEnvironment({}, {}),
             governance_version=GV,

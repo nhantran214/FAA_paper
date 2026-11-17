@@ -92,11 +92,11 @@ def test_routed_person_decides(world: Conn, make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied):  # not the routed approver
         decide_approval(make_ctx("GD", "human"), approval_id="PD-15", decision="Approved")
     out = decide_approval(
-        make_ctx("TP", "human"), approval_id="PD-15", decision="Rejected", reason="Giá cao"
+        make_ctx("TP", "human"), approval_id="PD-15", decision="Rejected", reason="Price too high"
     )
     assert out == {"status": "Rejected"}
     row = one(world, "SELECT status, reason FROM core.approval")
-    assert (row["status"], row["reason"]) == ("Rejected", "Giá cao")
+    assert (row["status"], row["reason"]) == ("Rejected", "Price too high")
     assert (
         one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-15'")["status"]
         == "Rejected"

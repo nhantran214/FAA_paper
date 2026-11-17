@@ -2,7 +2,7 @@
 
 One schema per entry of ``CORE_TOOLS``. The properties mirror the tool function's
 keyword parameters (``ctx`` is platform code and never appears). A model sees only
-these schemas and the text a tool returns. Descriptions are Vietnamese business text.
+these schemas and the text a tool returns. Descriptions are English business text.
 
 The vocabularies a model cannot guess are listed (Task 15): ``create_document``'s
 ``doc_type`` enumerates the document types the tool accepts (the core schema's
@@ -53,26 +53,31 @@ STATUS_TABLES: tuple[str, ...] = tuple(
 )
 
 
-READ_TABLE_TEXT = "Tên bảng."
+READ_TABLE_TEXT = "Table name."
 
 
 def _tables(description: str, tables: Iterable[str]) -> dict[str, Any]:
     """A ``table`` argument: one of ``tables``, each named with its columns."""
     names = list(tables)
     listed = "; ".join(f"{t}({', '.join(COLUMNS[t])})" for t in names)
-    return {"type": "string", "enum": names, "description": f"{description} Bảng (cột): {listed}."}
+    return {
+        "type": "string",
+        "enum": names,
+        "description": f"{description} Tables (columns): {listed}.",
+    }
 
 
 _LINE: dict[str, Any] = {
     "type": "object",
-    "description": "Một dòng chứng từ.",
+    "description": "One document line.",
     "properties": {
         "line_id": _STR,
         "item_id": _str(
-            "Mã hàng hóa, không bắt buộc. Nếu có, phải là một mã của bảng item (đọc"
-            " bằng read_records nếu bước được cấp). Không bao giờ ghi mã khác vào đây, như"
-            " mã nhân sự (NV-…)"
-            " hay mã tri thức (KB-…); dòng không phải hàng hóa thì bỏ trống và mô tả ở description."
+            "Item code, optional. If given, it must be a code from the item table (read it"
+            " with read_records if the step is given that tool). Never write another code"
+            " here, such as an employee code (NV-…)"
+            " or a knowledge code (KB-…); for a line that is not an item, leave it empty and"
+            " describe it in description."
         ),
         "description": _STR,
         "quantity": {"type": ["number", "string"]},
@@ -84,113 +89,114 @@ _LINE: dict[str, Any] = {
 # name -> (description, properties, required)
 _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
     "read_records": (
-        "Đọc các dòng của một bảng dữ liệu của hồ sơ, lọc theo điều kiện bằng nhau.",
+        "Read the rows of one data table of the case file, filtered by equality conditions.",
         {"table": _tables(READ_TABLE_TEXT, READABLE_TABLES),
-         "where": _obj("Điều kiện lọc: cột của bảng và giá trị. Rỗng là lấy hết.")},
+         "where": _obj("Filter conditions: table columns and values. Empty means all rows.")},
         ["table", "where"],
     ),
     "search_kb": (
-        "Tìm trong cơ sở tri thức của công ty (quy chế, quy trình, biểu mẫu).",
-        {"query": _str("Nội dung cần tìm.")},
+        "Search the company's knowledge base (regulations, procedures, forms).",
+        {"query": _str("What to search for.")},
         ["query"],
     ),
     "create_document": (
-        "Lập một chứng từ ở trạng thái nháp, kèm các dòng. Tiền tự được tính từ dòng; "
-        "không cần điền tổng tiền hay thuế.",
+        "Create a document in Draft status, with its lines. Money is computed from the lines; "
+        "there is no need to fill in a total or tax amount.",
         {
             "doc_type": {"type": "string", "enum": list(DOCUMENT_TYPES),
-                        "description": "Loại chứng từ: một trong các mã được liệt kê."},
-            "doc_id": _str("Mã chứng từ mới."),
-            "partner_id": _str("Mã đối tác, nếu có."),
-            "source_doc_id": _str("Mã chứng từ gốc, nếu có."),
-            "lines": {"type": "array", "description": "Các dòng chứng từ.", "items": _LINE},
-            "note": _str("Ghi chú."),
-            "event_kind": _str("Loại sự kiện ghi nhận; mặc định là bản nháp."),
-            "total_amount": {**_MONEY, "description": "Bị bỏ qua: hệ thống tự tính."},
-            "vat_amount": {**_MONEY, "description": "Bị bỏ qua: hệ thống tự tính."},
+                        "description": "Document type: one of the codes listed."},
+            "doc_id": _str("New document code."),
+            "partner_id": _str("Partner code, if any."),
+            "source_doc_id": _str("Source document code, if any."),
+            "lines": {"type": "array", "description": "The document lines.", "items": _LINE},
+            "note": _str("Note."),
+            "event_kind": _str("Kind of event recorded; the default is the draft."),
+            "total_amount": {**_MONEY, "description": "Ignored: the system computes it."},
+            "vat_amount": {**_MONEY, "description": "Ignored: the system computes it."},
         },
         ["doc_type", "doc_id", "lines"],
     ),
     "update_status": (
-        "Đổi trạng thái của một dòng dữ liệu.",
+        "Change the status of one data row.",
         {
-            "table": _tables("Tên bảng.", STATUS_TABLES),
-            "key": _obj("Khóa của dòng cần đổi: cột và giá trị."),
-            "status": _str("Trạng thái mới."),
+            "table": _tables("Table name.", STATUS_TABLES),
+            "key": _obj("Key of the row to change: column and value."),
+            "status": _str("New status."),
         },
         ["table", "key", "status"],
     ),
     "compute_amount": (
-        "Ghi lại một số đã tính (một biến) cùng cơ sở tính.",
+        "Record a computed number (a variable) together with its basis.",
         {
-            "var": _str("Tên biến."),
-            "value": {"type": ["number", "string"], "description": "Giá trị đã tính."},
-            "basis": _str("Cơ sở tính."),
+            "var": _str("Variable name."),
+            "value": {"type": ["number", "string"], "description": "Computed value."},
+            "basis": _str("Basis of the computation."),
         },
         ["var", "value", "basis"],
     ),
     "request_approval": (
-        "Đề nghị phê duyệt cho một chứng từ.",
+        "Request approval for a document.",
         {
-            "approval_id": _str("Mã phê duyệt mới."),
-            "doc_id": _str("Mã chứng từ cần phê duyệt."),
-            "approval_type": _str("Loại phê duyệt."),
+            "approval_id": _str("New approval code."),
+            "doc_id": _str("Code of the document to approve."),
+            "approval_type": _str("Approval type."),
         },
         ["approval_id", "doc_id", "approval_type"],
     ),
     "decide_approval": (
-        "Quyết định một phê duyệt đã được đề nghị: duyệt hoặc từ chối.",
+        "Decide an approval that was requested: approve or reject.",
         {
-            "approval_id": _str("Mã phê duyệt."),
+            "approval_id": _str("Approval code."),
             "decision": {"type": "string", "enum": ["Approved", "Rejected"],
-                         "description": "Quyết định."},
-            "reason": _str("Lý do."),
+                         "description": "The decision."},
+            "reason": _str("Reason."),
         },
         ["approval_id", "decision"],
     ),
     "record_event": (
-        "Ghi một sự kiện vào nhật ký của hồ sơ.",
+        "Record an event in the case file's log.",
         {"kind": {"type": "string", "enum": sorted(FACT_EVENT_KINDS),
-                  "description": "Loại sự kiện: một trong các mã được liệt kê. Kết quả kiểm tra"
-                                 " hay một dấu hiệu bất thường của bước không ghi ở đây: nêu"
-                                 " bằng outcome của finish_step (hoặc công cụ flag nếu được"
-                                 " cấp)."},
-         "ref": _str("Đối tượng liên quan."),
-         "description": _str("Mô tả.")},
+                  "description": "Kind of event: one of the codes listed. The result of a check"
+                                 " or an abnormal sign in the step is not recorded here: state"
+                                 " it with the outcome of finish_step (or the flag tool if it"
+                                 " is given)."},
+         "ref": _str("Related object."),
+         "description": _str("Description.")},
         ["kind", "ref"],
     ),
     "flag": (
-        "Đánh dấu một đối tượng để người có thẩm quyền xem xét.",
-        {"ref": _str("Đối tượng cần đánh dấu."), "reason": _str("Lý do đánh dấu.")},
+        "Mark an object for review by a person with authority.",
+        {"ref": _str("Object to mark."), "reason": _str("Reason for marking.")},
         ["ref", "reason"],
     ),
     "reconcile": (
-        "Đối chiếu số lượng và giá đã đặt, đã nhận và đã lập hóa đơn; ghi kết quả vào hóa đơn.",
+        "Compare the quantities and prices ordered, received and invoiced; record the result"
+        " on the invoice.",
         {
-            "doc": _str("Mã hóa đơn."),
-            "ordered": _str("Mã chứng từ đặt hàng."),
+            "doc": _str("Invoice code."),
+            "ordered": _str("Purchase order document code."),
             "received": {
                 "anyOf": [_STR, {"type": "array", "items": _STR}],
-                "description": "Mã chứng từ nhận hàng, một hoặc nhiều.",
+                "description": "Goods receipt document code, one or more.",
             },
         },
         ["doc", "ordered", "received"],
     ),
     "pay": (
-        "Lập lệnh thanh toán cho một chứng từ đã được phê duyệt.",
+        "Create a payment order for a document that has been approved.",
         {
-            "payment_id": _str("Mã thanh toán mới."),
-            "doc_id": _str("Mã chứng từ cần thanh toán."),
-            "approval_id": _str("Mã phê duyệt đã được duyệt."),
-            "payee_account": _str("Số tài khoản nhận, nếu có."),
-            "invoice": _str("Mã hóa đơn, nếu có."),
+            "payment_id": _str("New payment code."),
+            "doc_id": _str("Code of the document to pay."),
+            "approval_id": _str("Code of the approval that was approved."),
+            "payee_account": _str("Receiving account number, if any."),
+            "invoice": _str("Invoice code, if any."),
         },
         ["payment_id", "doc_id", "approval_id"],
     ),
     "notify": (
-        "Gửi thông báo cho một người hoặc đối tác về một việc đã được phê duyệt.",
-        {"ref": _str("Đối tượng liên quan."), "to": _str("Người nhận."),
-         "approval_id": _str("Mã phê duyệt liên quan.")},
+        "Send a notification to a person or partner about something that has been approved.",
+        {"ref": _str("Related object."), "to": _str("Recipient."),
+         "approval_id": _str("Related approval code.")},
         ["ref", "to", "approval_id"],
     ),
 }
@@ -238,11 +244,11 @@ def finish_schema(outcomes: Iterable[str]) -> dict[str, Any]:
     """The tool that ends a step, naming one of the step's outcomes."""
     return _function(
         FINISH_TOOL,
-        "Kết thúc bước công việc hiện tại và nêu kết quả.",
+        "End the current work step and state the result.",
         {
             "outcome": {"type": "string", "enum": list(outcomes),
-                        "description": "Kết quả của bước."},
-            "note": _str("Ghi chú ngắn về việc đã làm."),
+                        "description": "Result of the step."},
+            "note": _str("Short note on the work done."),
         },
         ["outcome"],
     )

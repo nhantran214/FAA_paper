@@ -405,7 +405,7 @@ def compute_amount(ctx: CoreContext, *, var: str, value: Decimal, basis: str) ->
     require_tool(ctx, "compute_amount")
     var = text(var, "var")
     number = as_decimal(value, var)
-    shown = "không xác định" if number is None else format(number, "f")
+    shown = "undetermined" if number is None else format(number, "f")
     with acting(ctx) as cur:
-        record(cur, ctx, "RECORDED", var, f"{var} = {shown} (cơ sở: {basis})")
+        record(cur, ctx, "RECORDED", var, f"{var} = {shown} (basis: {basis})")
     return {"var": var}

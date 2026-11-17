@@ -17,8 +17,8 @@ from tonomyx.models.identity import ModelIdentity
 from tonomyx.models.json_model import JsonReply, ModelError
 
 REPO = Path(__file__).resolve().parents[2]
-BRIEF = ProcessBrief("procure_to_pay", "Mua đến trả", "Procure to pay", "mua_hang", "Mua hàng",
-                     ("san_xuat",), ("Sản xuất (Manufacturing)",))
+BRIEF = ProcessBrief("procure_to_pay", "Procure to pay", "Procure to pay", "mua_hang", "Purchasing",
+                     ("san_xuat",), ("Manufacturing",))
 IDENT = ModelIdentity("fake", "hosted:fake")
 
 ROLES = (
@@ -102,7 +102,7 @@ def test_informed_prompt_contains_views(tmp_path: Path) -> None:
     run(model, tmp_path / "out", "informed", {"procure_to_pay": [view]})
     user = model.calls[0][1]
     assert view.request in user and view.roles_csv in user and view.policy_json in user
-    assert "Chính sách" in user and "C1" not in user
+    assert "Policy" in user and "C1" not in user
     assert CANARY not in user
 
 
@@ -145,7 +145,7 @@ def test_gives_up_after_one_draft_and_three_repairs_marks_invalid(tmp_path: Path
 
 
 def test_manifest_hashes_match_files(tmp_path: Path) -> None:
-    second = ProcessBrief("refund", "Hoàn tiền", "Refund", "mua_hang", "Mua hàng", ("san_xuat",))
+    second = ProcessBrief("refund", "Refund", "Refund", "mua_hang", "Purchasing", ("san_xuat",))
     model = Fake([good_template("procure_to_pay"), good_template("refund")])
     results = run(model, tmp_path, briefs=[BRIEF, second])
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
@@ -198,7 +198,7 @@ def test_informed_with_no_views_is_invalid_without_calling_the_model(tmp_path: P
 def test_stale_template_is_deleted_and_manifest_survives_abort(tmp_path: Path) -> None:
     from tonomyx.models.json_model import ModelUnavailable
 
-    second = ProcessBrief("refund", "Hoàn tiền", "Refund", "mua_hang", "Mua hàng", ("san_xuat",))
+    second = ProcessBrief("refund", "Refund", "Refund", "mua_hang", "Purchasing", ("san_xuat",))
     stale = tmp_path / "templates" / "refund.json"
     stale.parent.mkdir(parents=True)
     stale.write_text("old", encoding="utf-8")

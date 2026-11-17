@@ -175,7 +175,7 @@ def test_reset_core_is_repeatable_and_empties_the_tables(
 @pytest.mark.db
 def test_vocab_enforced(seeded: psycopg.Connection[dict[str, Any]]) -> None:
     with pytest.raises(psycopg.errors.CheckViolation):
-        seeded.execute("UPDATE core.document SET status = 'Đã xong' WHERE doc_id = 'PO-01'")
+        seeded.execute("UPDATE core.document SET status = 'Finished' WHERE doc_id = 'PO-01'")
     seeded.rollback()
 
 

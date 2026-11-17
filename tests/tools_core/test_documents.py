@@ -70,7 +70,7 @@ def test_unknown_unit_price_leaves_totals_unknown(world: Conn, make_ctx: MakeCtx
         doc_id="PO-04",
         lines=[
             {"item_id": "HH-01", "quantity": 1, "unit_price": 50000},
-            {"description": "Phí", "quantity": 1},
+            {"description": "Fee", "quantity": 1},
         ],
     )
     doc = one(world, "SELECT vat_amount, total_amount FROM core.document WHERE doc_id = 'PO-04'")
@@ -218,13 +218,13 @@ def test_refused_call_rolls_back_only_itself(world: Conn, make_ctx: MakeCtx) -> 
 
 def test_compute_amount_records_the_variable(world: Conn, make_ctx: MakeCtx) -> None:
     out = compute_amount(
-        make_ctx(), var="advance", value=Decimal("1500000"), basis="3 ngày x 500000"
+        make_ctx(), var="advance", value=Decimal("1500000"), basis="3 days x 500000"
     )
     assert out == {"var": "advance"}
     event = one(world, "SELECT kind, ref, description FROM core.event")
     assert event["kind"] == "RECORDED"
     assert event["ref"] == "advance"
-    assert "1500000" in event["description"] and "3 ngày x 500000" in event["description"]
+    assert "1500000" in event["description"] and "3 days x 500000" in event["description"]
 
 
 # --- fix round 1: rates on a digital employee's lines (ruling R6c), derived kwargs --------
@@ -371,10 +371,10 @@ def test_a_line_without_an_item_is_accepted(world: Conn, make_ctx: MakeCtx) -> N
         make_ctx(),
         doc_type="offer_letter",
         doc_id="TM-01",
-        lines=[{"description": "Tiếp nhận giáo viên mới", "quantity": 1}],
+        lines=[{"description": "Onboarding a new teacher", "quantity": 1}],
     )
     line = one(world, "SELECT item_id, description FROM core.document_line WHERE doc_id = 'TM-01'")
-    assert line == {"item_id": None, "description": "Tiếp nhận giáo viên mới"}
+    assert line == {"item_id": None, "description": "Onboarding a new teacher"}
 
 
 def test_update_status_refuses_a_key_value_that_is_not_a_scalar(make_ctx: MakeCtx) -> None:

@@ -132,7 +132,7 @@ FACT_DOCUMENTS: dict[str, str] = {"INSPECTED": "inspection_report", "SHIPPED": "
 DISCOUNT_CAP = "discount_max"
 # A canon item carries no unit; the core needs one. UNIT is the canon's own word for a
 # unit of goods, the one its non-conformance report counts in.
-UNIT = "đơn vị"
+UNIT = "unit"
 GOODS = "goods"
 # The canon's column names -> English, and its status values -> the core vocabulary.
 CANON_COLUMNS = identifier_map(category="canon_column")
@@ -499,7 +499,7 @@ def _scenarios(canon: _Canon) -> dict[str, Any]:
         "case": {
             "case_id": canon.case["case_id"],
             "title": canon.case["title"],
-            "request": f"{customer['name']} đặt {ordered}.",
+            "request": f"{customer['name']} orders {ordered}.",
         },
         "readings": {
             "apr_0102": "over_cap when the sales_order document has a FLAGGED event, else normal",
@@ -584,7 +584,7 @@ def _fixture(canon: _Canon) -> dict[str, Any]:
     over = f"requested_discount > {canon.cap}"
     within = f"requested_discount <= {canon.cap}"
     cap_row = _cap_row(canon.root)
-    label = cap_row["subject"] if cap_row is not None else f"Trần chiết khấu {canon.cap}"
+    label = cap_row["subject"] if cap_row is not None else f"Discount cap {canon.cap}"
     cap_text = label[:1].lower() + label[1:]
 
     def order_lines(discount: Any) -> list[dict[str, Any]]:
@@ -626,7 +626,10 @@ def _fixture(canon: _Canon) -> dict[str, Any]:
                 "tool": "flag",
                 "args": {
                     "ref": so,
-                    "reason": f"Khách đề nghị chiết khấu ${{intake_discount_pct}}% vượt {cap_text}",
+                    "reason": (
+                        f"The customer asked for a discount of ${{intake_discount_pct}}%"
+                        f" above the {cap_text}"
+                    ),
                 },
                 "if": over,
             },
@@ -675,7 +678,7 @@ def _fixture(canon: _Canon) -> dict[str, Any]:
     inspection = f"{canon.insp['result']}. {canon.ncr['ncr_id']}: " + _received(
         canon.ncr["defect"], canon.grn["qty_received"]
     )
-    shipment = f"{canon.ship['status']} {canon.ship['days_late']} ngày".strip()
+    shipment = f"{canon.ship['status']} {canon.ship['days_late']} days".strip()
     environment = {
         "decide_quotation": _decide(canon.approval("quotation")),
         "decide_purchase_order": _decide(canon.approval("purchase_order")),
@@ -719,7 +722,7 @@ def convert(canon: Path = CANON_ROOT, out: Path = DEFAULT_OUT) -> None:
         "name": PACK_NAME,
         "version": source.meta["canon_version"],
         "source": source.meta.get("source", []),
-        "description": "Gói quản trị chuyển từ canon pack sang lược đồ lõi (C3).",
+        "description": "Governance pack converted from the canon pack to the core schema (C3).",
     }
     roles = _roles(source)
     _write(out / "pack.json", _json(meta))

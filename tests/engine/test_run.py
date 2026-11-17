@@ -84,7 +84,9 @@ def test_walks_next_and_on_outcomes(conn: Conn) -> None:
     assert executor.seen == [("draft", "DE-MH"), ("review", "DE-MH"), ("ask", "DE-MH")]
     assert environment.seen == [("person", "decide", "TP-MH")]
     case = rows(conn, "SELECT * FROM core.case_file WHERE case_id = %s", (CASE_ID,))
-    assert [(c["title"], c["status"]) for c in case] == [("Mua thép cho xưởng", "In progress")]
+    assert [(c["title"], c["status"]) for c in case] == [
+        ("Buy steel for the workshop", "In progress")
+    ]
     order = rows(conn, "SELECT status, created_by FROM core.document WHERE doc_id = 'PO-01'")
     assert order == [{"status": APPROVED, "created_by": "DE-MH"}]
     events = rows(
@@ -186,7 +188,7 @@ def _status_steps(on_refused: bool) -> list[TemplateStep]:
         "update_status",
         "de",
         {"table": "document", "key": "order", "status": APPROVED},
-        guidance="Cập nhật trạng thái.",
+        guidance="Update the status.",
         next="decide",
         on={"refused": "raise"} if on_refused else {},
     )
@@ -197,14 +199,14 @@ def _status_steps(on_refused: bool) -> list[TemplateStep]:
         "flag_exception",
         "de",
         {"ref": "order", "reason": "not_approved"},
-        guidance="Báo ngoại lệ.",
+        guidance="Report the exception.",
         next="end",
     )
     return [ask, flag]
 
 
 def _flag(box: StepToolbox) -> str:
-    box.call("flag", ref="PO-01", reason="Trợ lý số không được tự duyệt")
+    box.call("flag", ref="PO-01", reason="A digital assistant may not approve by itself")
     return "done"
 
 
@@ -357,7 +359,7 @@ def test_each_digital_employee_step_gets_a_new_single_use_token(conn: Conn) -> N
 def test_load_given_inserts_checked_rows_as_the_platform(conn: Conn) -> None:
     """A document naming its source comes after it whatever the order given; an event or
     an unknown table is refused before anything is written."""
-    case = {"case_id": "HS-9", "title": "Thử", "status": "In progress"}
+    case = {"case_id": "HS-9", "title": "Test", "status": "In progress"}
 
     def doc(doc_id: str, source_doc_id: str) -> dict[str, str]:
         return {
@@ -387,7 +389,7 @@ def test_load_given_inserts_checked_rows_as_the_platform(conn: Conn) -> None:
 
 def test_given_data_and_policy_values_are_loaded(conn: Conn) -> None:
     history = {
-        "case_file": [{"case_id": "HS-00", "title": "Hồ sơ trước", "status": "Completed"}],
+        "case_file": [{"case_id": "HS-00", "title": "Earlier case file", "status": "Completed"}],
         # The receipt names the order as its source but comes first: the loader orders them.
         "document": [
             {

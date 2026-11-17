@@ -313,9 +313,9 @@ def _arguments(raw: Any) -> dict[str, Any]:
         try:
             raw = json.loads(raw) if raw.strip() else {}
         except (json.JSONDecodeError, RecursionError):
-            raise _Bad("Tham số không phải JSON hợp lệ; hãy gửi một đối tượng JSON.") from None
+            raise _Bad("The arguments are not valid JSON; send a JSON object.") from None
     if not isinstance(raw, dict) or not all(isinstance(k, str) for k in raw):
-        raise _Bad("Tham số phải là một đối tượng JSON (tên tham số và giá trị).")
+        raise _Bad("The arguments must be a JSON object (argument names and values).")
     return raw
 
 
@@ -324,7 +324,7 @@ def _copy(args: dict[str, Any]) -> dict[str, Any]:
     try:
         return copy.deepcopy(args)
     except RecursionError:
-        raise _Bad("Tham số lồng nhau quá sâu; hãy gửi một đối tượng JSON đơn giản.") from None
+        raise _Bad("The arguments are nested too deeply; send a simple JSON object.") from None
 
 
 def _key(name: str, args: Any) -> tuple[str, str]:
@@ -535,12 +535,12 @@ class ModelExecutor:
         try:
             if over_cap:
                 raise _Bad(
-                    f"Một lượt chỉ được xử lý tối đa {MAX_CALLS_PER_REPLY} lời gọi công cụ;"
-                    " lời gọi này không được thực hiện. Hãy gửi lại ở lượt sau nếu cần."
+                    f"A turn handles at most {MAX_CALLS_PER_REPLY} tool calls;"
+                    " this call was not carried out. Send it again in a later turn if needed."
                 )
             if name != FINISH_TOOL and name not in CORE_TOOLS:
                 tools = ", ".join([*sorted(offered), FINISH_TOOL])
-                raise _Bad(f"Không có công cụ {raw_name!r}. Các công cụ được dùng: {tools}.")
+                raise _Bad(f"There is no tool {raw_name!r}. The tools you may use: {tools}.")
             args = _arguments(raw_args)
             recorded = _copy(args)
         except _Bad as exc:
@@ -551,7 +551,7 @@ class ModelExecutor:
             if isinstance(outcome, str) and outcome in allowed:
                 return done("ok", "", None, finished=outcome)
             reason = (
-                f"Kết quả {outcome!r} không hợp lệ cho bước {step.id}; chọn một trong:"
+                f"Result {outcome!r} is not valid for step {step.id}; choose one of:"
                 f" {', '.join(ordered_outcomes(allowed))}."
             )
             return done("error", reason, {"error": "error", "tool": name, "reason": reason})

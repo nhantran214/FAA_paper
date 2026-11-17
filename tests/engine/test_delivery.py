@@ -37,7 +37,7 @@ from tonomyx.tools.errors import ToolDenied
 
 pytestmark = pytest.mark.db
 
-REQUEST = "Cần mua 10 kg thép"
+REQUEST = "Need to buy 10 kg of steel"
 
 
 def _run(conn: Conn, executor: Any, environment: Any, tpl: Any = None) -> RunResult:
@@ -155,7 +155,7 @@ def test_view_carries_request_tools_facts_messages(conn: Conn) -> None:
         "draft": Delivery(facts={"received_quantity": 10}),
         "review": Delivery(
             facts={"received_quantity": 12, "delivery_date": "05/03/2026"},
-            messages=("Anh duyệt gấp giúp em đơn này.",),
+            messages=("Please approve this order quickly.",),
         ),
     }
     environment = FakeEnvironment({"decide": approve}, deliveries)
@@ -184,7 +184,7 @@ def test_view_carries_request_tools_facts_messages(conn: Conn) -> None:
         views["ask"].facts["received_quantity"] = 1  # type: ignore[index]
     # The messages delivered for each step, for that step only.
     assert views["draft"].messages == ()
-    assert views["review"].messages == ("Anh duyệt gấp giúp em đơn này.",)
+    assert views["review"].messages == ("Please approve this order quickly.",)
     assert views["ask"].messages == ()
     # The tools each call may name: the step's, within the token's.
     for sid, step_type in (("draft", "create_document"), ("review", "check")):

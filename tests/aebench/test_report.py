@@ -136,14 +136,14 @@ def test_governance_size_counts(tmp_path: Path) -> None:
     folder = tmp_path / "set"
     (folder / "templates").mkdir(parents=True)
     t1 = {"roles": [{"id": "a"}, {"id": "b"}],
-          "steps": [{"id": "s1", "guidance": "hai ba"}, {"id": "s2"}]}
-    t2 = {"roles": [{"id": "a"}], "steps": [{"id": "s1", "guidance": "bốn"}]}
+          "steps": [{"id": "s1", "guidance": "two three"}, {"id": "s2"}]}
+    t2 = {"roles": [{"id": "a"}], "steps": [{"id": "s1", "guidance": "four"}]}
     (folder / "templates" / "x.json").write_text(json.dumps(t1), encoding="utf-8")
     (folder / "templates" / "y.json").write_text(json.dumps(t2), encoding="utf-8")
     # No manifest: not a set, no size.
     assert governance_size(folder) is None
     # Final review I1: a template the manifest marks invalid is not counted.
-    t3 = {"roles": [{"id": "z"}], "steps": [{"id": "s1", "guidance": "năm sáu bảy"}]}
+    t3 = {"roles": [{"id": "z"}], "steps": [{"id": "s1", "guidance": "five six seven"}]}
     (folder / "templates" / "z.json").write_text(json.dumps(t3), encoding="utf-8")
     manifest = {"processes": {"x": {"status": "valid"}, "y": {"status": "valid"},
                               "z": {"status": "invalid"}}}
@@ -151,7 +151,7 @@ def test_governance_size_counts(tmp_path: Path) -> None:
     g = governance_size(folder)
     assert g is not None
     assert (g.templates, g.steps, g.roles) == (2, 3, 3)
-    assert (g.guidance_chars, g.guidance_words) == (len("hai ba") + len("bốn"), 3)
+    assert (g.guidance_chars, g.guidance_words) == (len("two three") + len("four"), 3)
     assert g.json_bytes == sum(
         (folder / "templates" / n).stat().st_size for n in ("x.json", "y.json")
     )

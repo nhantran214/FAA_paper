@@ -29,7 +29,7 @@ def read_records(ctx: CoreContext, *, table: str, where: dict[str, Any]) -> dict
 
 def _fold(value: str) -> str:
     """Case-fold and strip accents, so a query matches regardless of diacritics."""
-    stripped = unicodedata.normalize("NFD", value).replace("đ", "d").replace("Đ", "D")
+    stripped = unicodedata.normalize("NFD", value).replace("\u0111", "d").replace("\u0110", "D")
     return "".join(c for c in stripped if unicodedata.category(c) != "Mn").casefold()
 
 

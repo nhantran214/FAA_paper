@@ -79,9 +79,9 @@ def test_acting_as_rejects_an_unknown_kind(seeded: Conn) -> None:
 
 def test_acting_as_commits_on_success(seeded: Conn, settings: Settings) -> None:
     with acting_as(seeded, "NV-LAP", "human", "v1"):
-        seeded.execute("UPDATE core.document SET note = 'đã sửa' WHERE doc_id = 'PAY-01'")
+        seeded.execute("UPDATE core.document SET note = 'edited' WHERE doc_id = 'PAY-01'")
     with connect(settings) as other:
-        assert scalar(other, "SELECT note FROM core.document WHERE doc_id = 'PAY-01'") == "đã sửa"
+        assert scalar(other, "SELECT note FROM core.document WHERE doc_id = 'PAY-01'") == "edited"
 
 
 # --- append-only events (rule 6) ---------------------------------------------------
@@ -91,7 +91,7 @@ def test_events_are_append_only(seeded: Conn) -> None:
     with acting_as(seeded, "DE-1", "digital", "v1"):
         insert_event(seeded)
     for statement in (
-        "UPDATE core.event SET description = 'sửa'",
+        "UPDATE core.event SET description = 'edit'",
         "DELETE FROM core.event",
         "TRUNCATE core.event",
     ):
@@ -430,7 +430,7 @@ def test_rows_loaded_without_an_actor_are_data_not_actions(core_conn: Conn) -> N
     stand aside; the append-only log and the event's actor (rule 6) still hold.
     """
     c = core_conn
-    c.execute("INSERT INTO core.case_file VALUES ('HS-02', 'Lịch sử', 'In progress')")
+    c.execute("INSERT INTO core.case_file VALUES ('HS-02', 'History', 'In progress')")
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, created_by, status, currency)"
         " VALUES ('HD-01', 'purchase_invoice', 'HS-02', 'NV-01', 'Executed', 'VND')"
