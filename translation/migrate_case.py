@@ -35,10 +35,12 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from translation.vocab import case_vocab, identifier_map, load_glossary, value_map
+    from translation.vocab import (case_vocab, identifier_map, load_glossary, rename_role_code,
+                                   value_map)
 except ModuleNotFoundError:  # run as a script: the repository root is not on the path yet
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from translation.vocab import case_vocab, identifier_map, load_glossary, value_map
+    from translation.vocab import (case_vocab, identifier_map, load_glossary, rename_role_code,
+                                   value_map)
 
 STORY_HEADING_VI = "## Diễn biến"
 STORY_HEADING_EN = "## Events"
@@ -201,6 +203,7 @@ class _Migration:
         self.removed: list[str] = []  # old relative paths that moved
         self._unknown: dict[str, set[str]] = {}
         self._unverified: dict[str, set[str]] = {}
+        self._case_roles: set[str] = set()
         self._codes: dict[str, str] = {}  # role code seen -> English code it becomes
         self._file = ""
 
@@ -234,16 +237,24 @@ class _Migration:
     # -- names -----------------------------------------------------------------------------
 
     def role_code(self, code: Any, *, quiet: bool = False) -> Any:
-        if isinstance(code, str) and code:
-            known = self.v.role_codes.get(_nfc(code))
-            self._codes[code] = known or code
-            if not quiet and known is None and code not in self.v.english:
-                self.unverified(code)
-        if isinstance(code, str):
-            new = self.v.role_codes.get(_nfc(code))
-            if new is not None and new != code:
-                self.changed()
-                return new
+        """A role code in English: as the vocabulary lists it, else part by part. ``quiet``
+        (a plain param value) renames only codes of this case's roles and reports nothing."""
+        if not isinstance(code, str) or not code:
+            return code
+        text = _nfc(code)
+        new = self.v.role_codes.get(text)
+        if new is None and (not quiet or text in self._case_roles):
+            new = rename_role_code(text)
+            if new is None and not quiet:
+                parts = [p for p in text.lower().split("-") if not p.isdigit()]
+                if VIETNAMESE_LETTERS.search(text) or any(p in self.v.tokens for p in parts):
+                    self.unknown(code)
+                elif code not in self.v.english:
+                    self.unverified(code)
+        self._codes[code] = new or code
+        if new is not None and new != code:
+            self.changed()
+            return new
         return code
 
     def approval_type(self, value: Any, *, doc: bool = False) -> Any:
@@ -363,6 +374,8 @@ class _Migration:
         rows = self.read_csv(rel)
         out = [list(r) for r in rows]
         if out:
+            code_at = [i for i, h in enumerate(rows[0]) if h in ("ma_vai", "role_code")]
+            self._case_roles = {_nfc(r[i]) for r in rows[1:] for i in code_at if len(r) > i}
             header = out[0]
             for i, name in enumerate(header):
                 new = self.v.roles_columns.get(name)

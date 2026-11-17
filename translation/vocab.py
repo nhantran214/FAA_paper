@@ -101,3 +101,45 @@ def case_vocab() -> dict[str, dict[str, str]]:
         for r in csv.DictReader(f):
             out.setdefault(r["category"], {})[r["name"]] = r["en"]
     return out
+
+
+# Role-code parts the approver rows of the case vocabulary do not show: the digital employee
+# (``DE``) keeps its code, the coordinator (``DP``) is ``COORD``.
+ROLE_PART_EXTRAS = {"DE": "DE", "DP": "COORD"}
+
+
+def role_part_map() -> dict[str, str]:
+    """Vietnamese role-code part -> English part (``KT`` -> ``ACC``, ``MH`` -> ``PUR``).
+
+    Derived from the ``approver_role_code`` rows of the case vocabulary, which use one English
+    abbreviation per part, plus ``ROLE_PART_EXTRAS``. Numeric parts are not listed: they stay.
+    """
+    parts: dict[str, str] = dict(ROLE_PART_EXTRAS)
+    for vi, en in case_vocab().get("approver_role_code", {}).items():
+        vi_parts, en_parts = vi.split("-"), en.split("-")
+        if len(vi_parts) != len(en_parts):
+            continue
+        for a, b in zip(vi_parts, en_parts, strict=True):
+            if not a.isdigit():
+                parts.setdefault(a, b)
+    return parts
+
+
+def rename_role_code(code: str) -> str | None:
+    """The English role code: the whole code when the vocabulary lists it, else part by part
+    (``DE-MH`` -> ``DE-PUR``). Numeric parts and parts that are already English stay.
+    None when a part is unknown."""
+    whole = case_vocab().get("approver_role_code", {})
+    if code in whole:
+        return whole[code]
+    parts = role_part_map()
+    english = set(parts.values())
+    out = []
+    for part in code.split("-"):
+        if part.isdigit() or part in english:
+            out.append(part)
+        elif part in parts:
+            out.append(parts[part])
+        else:
+            return None
+    return "-".join(out)

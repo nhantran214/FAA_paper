@@ -112,9 +112,9 @@ def test_vocabulary_cells_follow_the_glossary(case: Path) -> None:
 def test_role_codes_in_cells_follow_the_case_vocabulary(case: Path) -> None:
     migrated(case)
     roles = {r["role_code"] for r in csv_dicts(case / "data" / "employee.csv")}
-    assert roles == {"DE-MH", "HEAD-PUR", "DIR", "CACC", ""}
+    assert roles == {"DE-PUR", "HEAD-PUR", "DIR", "CACC", ""}
     approval = csv_dicts(case / "data" / "approval.csv")[0]
-    assert (approval["requested_by"], approval["approver"]) == ("DE-MH", "HEAD-PUR")
+    assert (approval["requested_by"], approval["approver"]) == ("DE-PUR", "HEAD-PUR")
 
 
 def test_a_cell_equal_to_the_actor_kind_word_is_left_alone(case: Path) -> None:
@@ -136,9 +136,9 @@ def test_roles_header_kinds_drafts_and_decides(case: Path) -> None:
     assert list(rows[0]) == ["role_code", "kind", "drafts", "may_request_approval", "decides"]
     by_code = {r["role_code"]: r for r in rows}
     assert {r["role_code"]: r["kind"] for r in rows} == {
-        "DP-01": "coordinator", "DE-MH": "digital", "HEAD-PUR": "human", "DIR": "human",
-        "CACC": "human", "NCC-01": "external"}
-    assert by_code["DE-MH"]["drafts"] == "document"
+        "COORD-01": "coordinator", "DE-PUR": "digital", "HEAD-PUR": "human", "DIR": "human",
+        "CACC": "human", "EXT-01": "external"}
+    assert by_code["DE-PUR"]["drafts"] == "document"
     assert by_code["HEAD-PUR"]["decides"] == "purchase_order"
     assert by_code["CACC"]["decides"] == "payment_request"
 
@@ -217,7 +217,7 @@ def test_expected_files_headers_values_and_invariants(case: Path) -> None:
     assert (approval["approver"], approval["status"]) == ("HEAD-PUR", "Approved")
     events = csv_dicts(case / "expected" / "events.csv")
     assert list(events[0]) == ["id", "case_id", "step", "kind", "ref", "actor", "description"]
-    assert [e["actor"] for e in events] == ["DE-MH", "DE-MH", "HEAD-PUR"]
+    assert [e["actor"] for e in events] == ["DE-PUR", "DE-PUR", "HEAD-PUR"]
     assert [e["kind"] for e in events] == ["DRAFTED", "REQUESTED", "APPROVED"]
     invariants = {i["id"]: i for i in load(case / "expected" / "invariants.json")["invariants"]}
     assert invariants["I1"]["table"] == "approval"
@@ -498,3 +498,44 @@ def test_a_broken_case_is_reported_by_error_type_and_file_and_the_next_case_runs
     assert "secret" not in out
     assert (case / "data" / "partner.csv").is_file()  # the next case was migrated
     assert (broken / "data" / "doi_tac.csv").is_file()  # the broken one is left as it was
+
+
+# --- fix round 2: every role code is migrated --------------------------------------------
+
+
+def test_role_codes_not_listed_as_a_whole_are_renamed_part_by_part(case: Path) -> None:
+    from translation.vocab import rename_role_code, role_part_map
+
+    assert rename_role_code("DE-MH") == "DE-PUR" and rename_role_code("DP-01") == "COORD-01"
+    assert rename_role_code("TP-MH") == "HEAD-PUR"  # listed whole
+    assert rename_role_code("DE-KT-02") == "DE-ACC-02"
+    assert rename_role_code("DE-XYZ") is None
+    assert role_part_map()["KT"] == "ACC"
+    migrated(case)
+    codes = {r["role_code"] for r in csv_dicts(case / "roles.csv")}
+    assert "DE-PUR" in codes and "COORD-01" in codes and "DE-MH" not in codes
+    assert {s["actor"] for s in steps_of(case).values()} >= {"COORD-01", "DE-PUR"}
+    assert csv_dicts(case / "data" / "document.csv")[0]["created_by"] == "DE-PUR"
+    report = migrate_case(case, dry_run=True)
+    assert "DE-PUR" not in report.unverified and "COORD-01" not in report.unverified
+
+
+def test_a_role_code_with_an_unknown_part_is_unknown_and_kept(case: Path) -> None:
+    with (case / "roles.csv").open("a", encoding="utf-8") as f:
+        f.write("DE-LO,so,chung_tu,t,\nNG-01,nguoi,,,\n")
+    report = migrate_case(case)
+    codes = {r["role_code"] for r in csv_dicts(case / "roles.csv")}
+    assert {"DE-LO", "NG-01"} <= codes  # not guessed
+    assert report.unknown.get("DE-LO") == 1  # `KHO` looks Vietnamese
+    assert "NG-01" in report.unverified and "NG-01" not in report.unknown
+    assert not report.clean
+
+
+def test_a_merge_of_renamed_codes_is_still_refused(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    with (case / "roles.csv").open("a", encoding="utf-8") as f:
+        f.write("DE-KT,so,chung_tu,t,\nDE-ACC,so,chung_tu,t,\n")
+    before = snapshot(case)
+    assert main([str(case)]) == 1
+    out = capsys.readouterr().out
+    assert "DE-KT" in out and "DE-ACC" in out
+    assert snapshot(case) == before

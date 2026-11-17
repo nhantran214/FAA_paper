@@ -30,14 +30,14 @@ def migrated(case: Path) -> Path:
 def test_the_migrated_case_loads_validates_and_scores(case: Path) -> None:
     migrated(case)
     pack = company_pack_from_case(case)
-    assert {r.code for r in pack.roles} == {"DP-01", "DE-MH", "HEAD-PUR", "DIR", "CACC", "NCC-01"}
+    assert {r.code for r in pack.roles} == {"COORD-01", "DE-PUR", "HEAD-PUR", "DIR", "CACC", "EXT-01"}
     assert pack.policy.approval_rules["purchase_order"].tiers[0].approver == "HEAD-PUR"
     assert set(pack.policy.caps) == {"variance_max", "purchase_order_limit"}
     assert set(pack.master) == {"partner", "item", "employee", "budget", "kb_article"}
     findings = [f for f in validate(template(), pack) if f.level == "error"]
     assert findings == []
     answer = answer_side(case)
-    assert answer.industry == "manufacturing" and answer.role_kinds["DE-MH"] == "digital"
+    assert answer.industry == "manufacturing" and answer.role_kinds["DE-PUR"] == "digital"
 
 
 def test_the_case_is_refused_before_it_is_migrated(case: Path) -> None:
