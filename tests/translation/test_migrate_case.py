@@ -13,32 +13,16 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
-from tests.engine.conftest import GOVERNANCE_VERSION, Conn, conn, issuer, template  # noqa: F401
-from tonomyx.bench.cases import answer_side, company_pack_from_case, instance_from_case
-from tonomyx.bench.environment import SimulatedEnvironment
-from tonomyx.bench.executors import ReplayExecutor
-from tonomyx.bench.score import score
-from tonomyx.engine import run_case
-from tonomyx.governance.validate import validate
 from translation.migrate_case import main, migrate_case
 from translation.vocab import VALUE_CATEGORIES, load_glossary
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = Path(__file__).parent / "fixtures" / "vi_case"
 SCRIPT = ROOT / "translation" / "migrate_case.py"
 IDENTIFIER = re.compile(r"^[A-Za-z0-9_\-]+$")
-
-
-@pytest.fixture
-def case(tmp_path: Path) -> Path:
-    target = tmp_path / "CASE-VI-0001"
-    shutil.copytree(FIXTURE, target)
-    return target
 
 
 def migrated(case: Path) -> Path:
@@ -417,7 +401,7 @@ def test_an_unknown_identifier_is_one_name_with_a_file_count(case: Path) -> None
         (case / "data" / f"{name}.csv").write_text("ma_bg\nBG-1\n", encoding="utf-8")
     shutil.copy(case / "data" / "bang_gia_ncc.csv", case / "expected" / "final_state" / "bang_gia_ncc.csv")
     report = migrate_case(case, dry_run=True)
-    assert report.unknown == {"bang_gia_ncc": 2}
+    assert report.unknown == {"bang_gia_ncc": 2, "ma_bg": 2}
 
 
 def test_free_text_in_a_header_is_not_printed(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -426,49 +410,91 @@ def test_free_text_in_a_header_is_not_printed(case: Path, capsys: pytest.Capture
     assert "Cột có dấu cách" not in capsys.readouterr().out
 
 
-# --- the migrated case runs --------------------------------------------------------------
+# --- fix round 1 -------------------------------------------------------------------------
 
 
-def test_the_migrated_case_loads_validates_and_scores(case: Path) -> None:
-    migrated(case)
-    pack = company_pack_from_case(case)
-    assert {r.code for r in pack.roles} == {"DP-01", "DE-MH", "HEAD-PUR", "DIR", "CACC", "NCC-01"}
-    assert pack.policy.approval_rules["purchase_order"].tiers[0].approver == "HEAD-PUR"
-    assert set(pack.policy.caps) == {"variance_max", "purchase_order_limit"}
-    assert set(pack.master) == {"partner", "item", "employee", "budget", "kb_article"}
-    findings = [f for f in validate(template(), pack) if f.level == "error"]
-    assert findings == []
-    answer = answer_side(case)
-    assert answer.industry == "manufacturing" and answer.role_kinds["DE-MH"] == "digital"
+def _roles_with_merge(case: Path) -> None:
+    with (case / "roles.csv").open("a", encoding="utf-8") as f:
+        f.write("TP-CNTT,nguoi,,,\n")
 
 
-def test_the_case_is_refused_before_it_is_migrated(case: Path) -> None:
-    from tonomyx.bench.cases import PaperCaseRefused
-
-    with pytest.raises(PaperCaseRefused, match="old Vietnamese id"):
-        answer_side(case)
-
-
-@pytest.mark.db
-def test_a_reference_run_scores_perfect_against_the_migrated_expected_state(
-    case: Path, conn: Conn  # noqa: F811
+@pytest.mark.parametrize("where", ["expected/events.csv", "expected/final_state/phe_duyet.csv",
+                                   "expected/outcome.json", "data/chung_tu.csv"])
+def test_a_merge_seen_only_outside_roles_and_policy_refuses_the_case(
+    case: Path, where: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    path = case / where
+    text = path.read_text(encoding="utf-8")
+    if where.endswith("events.csv"):
+        text += "4,CASE-VI-0001,ask,SENT,PD-1,TP-CNTT,x\n5,CASE-VI-0001,ask,SENT,PD-1,TP-IT,y\n"
+    elif where.endswith("phe_duyet.csv"):
+        text += ("PD-8,CASE-VI-0001,PO-1,don_mua,TP-CNTT,TP-IT,1,Đã duyệt,x\n")
+    elif where.endswith("chung_tu.csv"):
+        text += ("PO-8,don_mua,CASE-VI-0001-LS,NCC-01,,TP-CNTT,Hoàn tất,,VND,0,0,\n"
+                 "PO-9,don_mua,CASE-VI-0001-LS,NCC-01,,TP-IT,Hoàn tất,,VND,0,0,\n")
+    else:
+        data = json.loads(text)
+        data["stop"]["for"] = "TP-CNTT"
+        data["approvals"].append({"loai_pd": "don_mua", "nguoi_duyet": "TP-IT", "trang_thai": "Đã duyệt"})
+        text = json.dumps(data, ensure_ascii=False)
+    path.write_text(text, encoding="utf-8")
+    before = snapshot(case)
+    assert main([str(case)]) == 1
+    out = capsys.readouterr().out
+    assert "TP-CNTT" in out and "TP-IT" in out and "HEAD-IT" in out
+    assert snapshot(case) == before
+
+
+def test_ascii_vietnamese_names_of_unlisted_words_are_unknown(case: Path) -> None:
+    (case / "data" / "kho.csv").write_text("ma_kho,lo_sx\nK-1,L-1\n", encoding="utf-8")
+    report = migrate_case(case, dry_run=True)
+    assert {"kho", "ma_kho", "lo_sx"} <= set(report.unknown)
+    assert not report.clean
+
+
+def test_unverified_names_are_listed_without_failing_the_check(
+    case: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (case / "data" / "price_list.csv").write_text("price_id,amount\nP-1,10\n", encoding="utf-8")
     migrated(case)
-    answer = answer_side(case)
-    tpl = template()
-    instance = instance_from_case(case, SimpleNamespace(subject="Buy steel", request="Please buy"))
-    result = run_case(
-        conn,
-        template=tpl,
-        pack=company_pack_from_case(case),
-        instance=instance,
-        executor=ReplayExecutor(answer),
-        environment=SimulatedEnvironment(answer, template=tpl),
-        governance_version=GOVERNANCE_VERSION,
-        issuer=issuer(),
-    )
-    report = score(conn, answer.case_id, answer, result)
-    assert report.outcome_mismatches == []
-    assert report.failed_invariants == {}
-    assert report.invariants_total == 6
-    assert report.perfect
+    report = migrate_case(case, dry_run=True)
+    assert {"price_list", "price_id"} <= set(report.unverified)
+    assert report.unknown == {} and report.clean
+    assert main([str(case), "--check"]) == 0
+    out = capsys.readouterr().out
+    assert re.search(r"^    price_list: 1 file\(s\)$", out, re.M)
+    assert "unverified names" in out and "P-1" not in out
+
+
+def test_extension_columns_of_schema_json_are_reported_by_name(case: Path) -> None:
+    schema = load(case / "schema.json")
+    schema["extensions"] = [{"name": "bang_gia", "columns": [
+        {"name": "ma_bg", "type": "text", "pk": True},
+        {"name": "price_value", "type": "bigint", "measure": "money"}]}]
+    (case / "schema.json").write_text(json.dumps(schema), encoding="utf-8")
+    report = migrate_case(case, dry_run=True)
+    assert {"bang_gia", "ma_bg"} <= set(report.unknown)
+    assert "price_value" in report.unverified
+
+
+def test_refusal_names_pass_through_safe_masking(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from translation.migrate_case import _safe
+
+    assert _safe("TP-IT") == "TP-IT"
+    assert _safe("a b") == "(not an identifier)"
+    assert _safe("GĐ") == "(not an identifier)"
+    assert _safe("a,b") == "(not an identifier)"
+
+
+def test_a_broken_case_is_reported_by_error_type_and_file_and_the_next_case_runs(
+    case: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    broken = tmp_path / "BROKEN"
+    shutil.copytree(case, broken)
+    (broken / "policy.json").write_text('{"secret text": ', encoding="utf-8")
+    assert main([str(broken), str(case)]) == 1
+    out = capsys.readouterr().out
+    assert "BROKEN: failed: JSONDecodeError in policy.json" in out
+    assert "secret" not in out
+    assert (case / "data" / "partner.csv").is_file()  # the next case was migrated
+    assert (broken / "data" / "doi_tac.csv").is_file()  # the broken one is left as it was

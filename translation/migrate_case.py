@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import functools
 import io
 import json
 import re
@@ -49,6 +50,13 @@ VIETNAMESE_LETTERS = re.compile(
     "[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]",
     re.IGNORECASE,
 )
+# Common Vietnamese syllables that are not English words, for names the glossary does not list
+# (``kho``, ``lo_sx``, ``ma_bg``). Words that are English too (``so``, ``ten``) are left out.
+SEED_SYLLABLES = frozenset(
+    "kho lo sx phieu ma gia ngay nhom thang quy diem muc tien luong nguoi nha cong viec khu"
+    " vuc thai dich khoan tuan loi hu hong nhap xuat chuyen khach dong hop".split()
+)
+POLICY_KEYS = frozenset({"approval_type", "maker_checker", "tiers", "max", "approver"})
 SNAKE_VALUE = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -58,7 +66,7 @@ def _nfc(text: str) -> str:
 
 def _safe(name: str) -> str:
     """A name as printed: identifiers as they are, anything else (free text) masked."""
-    return name if re.fullmatch(r"[\w.\-]+", name) else "(not an identifier)"
+    return name if re.fullmatch(r"[A-Za-z0-9_.\-]+", name) else "(not an identifier)"
 
 
 @dataclass
@@ -71,6 +79,9 @@ class MigrationReport:
     renamed: dict[str, str] = field(default_factory=dict)  # old path -> new path
     unknown: dict[str, int] = field(default_factory=dict)  # identifier -> number of files
     free_text: dict[str, int] = field(default_factory=dict)  # file -> items still Vietnamese
+    # Names in a name position that are not in the English set and not recognisably Vietnamese
+    # (name -> number of files): to be checked by hand; they never fail ``--check``.
+    unverified: dict[str, int] = field(default_factory=dict)
     refused: str | None = None
 
     @property
@@ -81,6 +92,21 @@ class MigrationReport:
     def clean(self) -> bool:
         """Nothing left to migrate and nothing unknown (free text does not count)."""
         return self.refused is None and not self.files and not self.unknown
+
+
+def _known_step_params() -> frozenset[str]:
+    """Every param name of ``step_types.json`` (a shared file, not a case)."""
+    path = Path(__file__).resolve().parents[1] / "data" / "bench_v1" / "step_types.json"
+    try:
+        types = json.loads(path.read_text(encoding="utf-8"))["types"]
+    except (OSError, ValueError, KeyError):
+        return frozenset()
+    return frozenset(p for t in types.values() for k in ("required", "optional") for p in t[k])
+
+
+@functools.cache
+def _vocabulary() -> _Vocab:
+    return _Vocab()
 
 
 class _Vocab:
@@ -133,6 +159,8 @@ class _Vocab:
         vietnamese |= {n for names in vocab.values() for n in names}
         self.tokens = {t for name in vietnamese for t in re.split(r"[_\-]", name.lower())
                        if len(t) > 1} - english_tokens
+        self.tokens |= SEED_SYLLABLES
+        self.step_params_known = _known_step_params()
 
     def values(self, column: str) -> dict[str, str]:
         if column not in self._values:
@@ -172,6 +200,8 @@ class _Migration:
         self.texts: dict[str, str] = {}  # new relative path -> new text
         self.removed: list[str] = []  # old relative paths that moved
         self._unknown: dict[str, set[str]] = {}
+        self._unverified: dict[str, set[str]] = {}
+        self._codes: dict[str, str] = {}  # role code seen -> English code it becomes
         self._file = ""
 
     # -- bookkeeping -----------------------------------------------------------------------
@@ -187,8 +217,15 @@ class _Migration:
     def unknown_name(self, name: str, english: set[str] | frozenset[str] | None = None) -> None:
         """Report ``name`` when it is Vietnamese in looks and not an English name we know."""
         known = self.v.english if english is None else english
-        if name and name not in known and self.v.looks_vietnamese(name):
+        if not name or name in known:
+            return
+        if self.v.looks_vietnamese(name):
             self.unknown(name)
+        else:
+            self.unverified(name)
+
+    def unverified(self, name: str) -> None:
+        self._unverified.setdefault(_safe(name), set()).add(self._file)
 
     def unknown_value(self, value: str, english: set[str]) -> None:
         if SNAKE_VALUE.match(value) and value not in english and self.v.looks_vietnamese(value):
@@ -196,7 +233,12 @@ class _Migration:
 
     # -- names -----------------------------------------------------------------------------
 
-    def role_code(self, code: Any) -> Any:
+    def role_code(self, code: Any, *, quiet: bool = False) -> Any:
+        if isinstance(code, str) and code:
+            known = self.v.role_codes.get(_nfc(code))
+            self._codes[code] = known or code
+            if not quiet and known is None and code not in self.v.english:
+                self.unverified(code)
         if isinstance(code, str):
             new = self.v.role_codes.get(_nfc(code))
             if new is not None and new != code:
@@ -233,6 +275,7 @@ class _Migration:
 
     def column_name(self, table_vi: str | None, name: str) -> str:
         if table_vi is None:
+            self.unknown_name(name)  # a column of an extension table: migrated by hand
             return name
         found = self.v.column(table_vi, name)
         if found is None:
@@ -378,6 +421,8 @@ class _Migration:
             for tier in rule.get("tiers") or []:
                 self.rename_keys(tier, self.v.policy_keys)
                 tier["approver"] = self.role_code(tier.get("approver"))
+            for key in [*rule, *(k for t in rule.get("tiers") or [] for k in t)]:
+                self.unknown_name(key, POLICY_KEYS)
         if isinstance(new.get("caps"), dict):
             new["caps"] = self.rename_names(new["caps"], self.cap)
         if isinstance(new.get("tolerances"), dict):
@@ -525,6 +570,8 @@ class _Migration:
             name = self.v.step_params.get(k, k)
             if name != k:
                 self.changed()
+            elif self.v.step_params_known and k not in self.v.step_params_known:
+                self.unknown_name(k, self.v.step_params_known)
             if name == "doc" and isinstance(v, dict):
                 out[name] = self.doc(v)
             elif name == "table":
@@ -544,7 +591,7 @@ class _Migration:
             elif isinstance(v, dict | list):
                 out[name] = self.expr(v)
             else:
-                out[name] = self.role_code(v)
+                out[name] = self.role_code(v, quiet=True)
         return out
 
     def doc(self, spec: dict[str, Any]) -> dict[str, Any]:
@@ -693,7 +740,23 @@ class _Migration:
         if isinstance(new.get("core_tables"), list):
             new["core_tables"] = [self.table_name(t) for t in new["core_tables"]]
         self.foreign_keys(new.get("extensions"))
+        self.extension_names(new.get("extensions"))
         self.put_json(rel, text, old, new)
+
+    def extension_names(self, node: Any) -> None:
+        """Names of extension tables and their columns: not renamed, reported."""
+        if isinstance(node, dict):
+            if isinstance(node.get("columns"), list):
+                self.unknown_name(str(node.get("name") or ""))
+                for column in node["columns"]:
+                    if isinstance(column, dict):
+                        self.unknown_name(str(column.get("name") or ""))
+            else:
+                for v in node.values():
+                    self.extension_names(v)
+        elif isinstance(node, list):
+            for v in node:
+                self.extension_names(v)
 
     def foreign_keys(self, node: Any) -> None:
         """``"fk": "<table>.<column>"`` of an extension column that points at a core table."""
@@ -737,45 +800,16 @@ class _Migration:
     # -- the case --------------------------------------------------------------------------
 
     def role_collision(self) -> str | None:
-        """Two different role codes of the case that share one English code."""
-        codes: set[str] = set()
-
-        def collect_csv(rel: str, names: tuple[str, ...]) -> None:
-            if not (self.path / rel).is_file():
-                return
-            rows = self.read_csv(rel)
-            if rows and any(n in rows[0] for n in names):
-                i = next(i for i, h in enumerate(rows[0]) if h in names)
-                codes.update(r[i] for r in rows[1:] if len(r) > i and r[i])
-
-        collect_csv("roles.csv", ("ma_vai", "role_code"))
-        for table in ("nhan_su", "employee"):
-            collect_csv(f"data/{table}.csv", ("ma_vai", "role_code"))
-        if (self.path / "policy.json").is_file():
-            _, policy = self.read_json("policy.json")
-            for rule in policy.get("approval_rules") or []:
-                for tier in rule.get("tiers") or []:
-                    for k in ("nguoi_duyet", "approver"):
-                        if isinstance(tier.get(k), str):
-                            codes.add(tier[k])
-        if (self.path / "process.json").is_file():
-            _, process = self.read_json("process.json")
-            codes.update(s["actor"] for s in process.get("steps") or []
-                         if isinstance(s.get("actor"), str))
+        """Two different role codes seen anywhere in the case that share one English code."""
         seen: dict[str, str] = {}
-        for code in sorted(codes):
-            en = self.v.role_codes.get(_nfc(code), code)
+        for code, en in sorted(self._codes.items()):
             if en in seen and seen[en] != code:
-                return (f"role codes {seen[en]!r} and {code!r} both map to {en!r}: "
-                        "the case is left unchanged")
+                return (f"role codes {_safe(seen[en])} and {_safe(code)} both map to"
+                        f" {_safe(en)}: the case is left unchanged")
             seen.setdefault(en, code)
         return None
 
     def run(self) -> MigrationReport:
-        problem = self.role_collision()
-        if problem:
-            self.report.refused = problem
-            return self.report
         path = self.path
         if (path / "roles.csv").is_file():
             self.roles()
@@ -806,7 +840,19 @@ class _Migration:
             self.report.refused = ("a renamed file would overwrite an existing one: "
                                    + ", ".join(sorted(collisions)))
             return self.report
+        problem = self.role_collision()
+        if problem:
+            self.texts.clear()
+            self.removed.clear()
+            self.report.files.clear()
+            self.report.renamed.clear()
+            self.report.free_text.clear()
+            self.report.refused = problem
+            return self.report
         self.report.unknown = {name: len(files) for name, files in sorted(self._unknown.items())}
+        self.report.unverified = {name: len(files)
+                                  for name, files in sorted(self._unverified.items())
+                                  if name not in self._unknown}
         return self.report
 
     def write(self) -> None:
@@ -830,10 +876,18 @@ def _strings(node: Any) -> Any:
             yield from _strings(v)
 
 
+class CaseError(Exception):
+    """A case that could not be read or migrated; the message has no case content."""
+
+
 def migrate_case(path: Path, *, dry_run: bool = False) -> MigrationReport:
     """Migrate the case folder ``path`` in place, or only report with ``dry_run``."""
-    migration = _Migration(Path(path), _Vocab())
-    report = migration.run()
+    migration = _Migration(Path(path), _vocabulary())
+    try:
+        report = migration.run()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        # Only the kind of error and the file: a message may quote the file's content.
+        raise CaseError(f"{type(exc).__name__} in {_safe(migration._file or '(no file)')}") from None
     report.dry_run = dry_run
     if report.refused is None and not dry_run:
         migration.write()
@@ -858,6 +912,11 @@ def describe(report: MigrationReport, *, check: bool = False) -> str:
         lines.append("  unknown identifiers (not in the glossary or case vocabulary):")
         for name, n in report.unknown.items():
             lines.append(f"    {name}: {n} file(s)")
+    if report.unverified:
+        lines.append("  unverified names (not in the English set; check by hand, extension"
+                     " tables and columns are migrated by hand):")
+        for name, n in report.unverified.items():
+            lines.append(f"    {name}: {n} file(s)")
     if report.free_text:
         lines.append("  free text still Vietnamese (counts):")
         for rel, n in sorted(report.free_text.items()):
@@ -874,7 +933,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     status = 0
     for case in args.cases:
-        report = migrate_case(case, dry_run=args.dry_run or args.check)
+        try:
+            report = migrate_case(case, dry_run=args.dry_run or args.check)
+        except CaseError as exc:
+            print(f"{case.name}: failed: {exc}")
+            status = 1
+            continue
         print(describe(report, check=args.check))
         if report.refused or (args.check and not report.clean):
             status = 1

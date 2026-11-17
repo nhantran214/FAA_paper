@@ -97,7 +97,12 @@ text still in Vietnamese (exit 1 while names remain). It renames the one `## Diá
 of `story.md` to `## Events` and changes no other free text. A case whose role codes would
 merge (two Vietnamese codes with one English code) is refused and left unchanged. An
 identifier that is in neither the glossary nor the case vocabulary is reported by name, never
-guessed. The output is counts, file names and identifier names only, never a cell or a line of text.
+guessed.
+Extension tables and their columns (data files, `schema.json` extensions) are migrated by hand:
+the script reports their names and does not rename them. Find them with `--check`: names that
+look Vietnamese are listed as "unknown identifiers" (they fail the check); every other name in
+a name position that is not in the English set is listed as "unverified" (it does not fail the
+check; read it and confirm it is English). The output is counts, file names and identifier names only, never a cell or a line of text.
 
 ## Open points for the lead
 
