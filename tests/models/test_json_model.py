@@ -205,9 +205,9 @@ def test_hosted_timeout_is_a_parameter(monkeypatch: pytest.MonkeyPatch) -> None:
     default = create_json_model("gemini-2.5-flash")
     assert isinstance(default, GeminiJson) and default.timeout == HOSTED_TIMEOUT
     args = cli.build_parser().parse_args(
-        ["draft", "--mode", "blind", "--industries", "san_xuat", "--name", "g"])
+        ["draft", "--mode", "blind", "--industries", "manufacturing", "--name", "g"])
     assert args.timeout == cli.DRAFT_TIMEOUT == 900.0
     args = cli.build_parser().parse_args(
-        ["draft", "--mode", "blind", "--industries", "san_xuat", "--name", "g",
+        ["draft", "--mode", "blind", "--industries", "manufacturing", "--name", "g",
          "--timeout", "60"])
     assert args.timeout == 60.0

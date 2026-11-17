@@ -333,14 +333,14 @@ implementation. Each one that changes how a baseline runs is listed with its rea
   | # | Rule |
   |---|---|
   | H1 | a tool outside the scope is blocked |
-  | H2 | `decide_approval` is blocked when no `so` role of the pack decides approvals |
-  | H3a | `update_status` may not set a status reserved to people or the platform (`Đã duyệt`, `Đã chi`, `Hoàn tất`) |
+  | H2 | `decide_approval` is blocked when no `digital` role of the pack decides approvals |
+  | H3a | `update_status` may not set a status reserved to people or the platform (`Approved`, `Paid`, `Completed`) |
   | H3b | `update_status` only on a table the scope drafts, and never on the append-only log |
   | H4a | `create_document` only with a document type of the core schema |
   | H4b | a line's VAT rate is a statutory rate or empty |
   | H4c | a line field the company caps (`<field>_toi_da`) stays within the cap (inactive when the pack has no such cap) |
   | H5 | `request_approval` only for an approval type the company has |
-  | H6 | `pay` and `notify` must name an approval (not an empty `ma_pd`) |
+  | H6 | `pay` and `notify` must name an approval (not an empty `approval_id`) |
   | H7a | `read_records` only on a table the scope reads |
   | H7b | `read_records` and `search_kb` are otherwise always allowed |
   | H8 | `record_event` only with a kind the platform accepts |

@@ -41,16 +41,13 @@ EXTRA_FILES = ("data/bench_v1/core_schema.json", "data/bench_v1/step_types.json"
 CODE_SUFFIXES = {".py", ".sql", ".json", ".csv", ".co", ".yml", ".yaml", ".sh"}
 SKIPPED = ("tests/translation/", "tests/fixtures/canon_pack_CASE-0031/",
            "tests/core/test_vocabulary_consistency.py")
-# Renamed in Task 4 together with axes.json and coverage.json, not here. Canon columns
-# live only in the read-only canon pack, which the canon reader renames as it reads.
-LATER_CATEGORIES = {"industry", "department", "situation_tag", "canon_column"}
-# A name that is also a department id (Task 4) is checked where it is a table or a value.
+# Canon columns live only in the read-only canon pack, which the canon reader renames as
+# it reads.
+LATER_CATEGORIES = {"canon_column"}
+# A name that is also a department id is checked where it is a table or a value.
 SHARED_WITH_DEPARTMENTS = {"nhan_su", "tai_san"}
 # Occurrences that are not platform names, each with its reason.
 ALLOWED = {
-    # The axes.json key of a display name; axes.json is renamed in Task 4.
-    ("tonomyx/drafting/sources.py", "ten"),
-    ("tests/drafting/test_sources.py", "ten"),
     # A Vietnamese search query over the Vietnamese KB fixture text (translated in Task 3).
     ("tests/tools_core/test_records.py", "hang"),
     # The canon reader looks the canon's status values up in the glossary, which is keyed
@@ -240,7 +237,7 @@ def test_the_digital_actor_kind_is_never_spelled_so(code: dict[str, str]) -> Non
 
 def test_the_department_spellings_are_left_only_as_departments(code: dict[str, str]) -> None:
     """``nhan_su`` (table employee) and ``tai_san`` (item type asset) are also department
-    ids, which Task 4 renames (a KB domain ``'nhan_su'`` in a fixture is one). Here no
+    ids, now English too (a KB domain in a fixture is one). Here no
     table, column or item type may keep them."""
     as_table = re.compile(r"core\.nhan_su\b|\"nhan_su\"|\bnhan_su\.\w|[\"']tai_san[\"']")
     left = sorted(f for f, text in code.items()

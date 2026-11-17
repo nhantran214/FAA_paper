@@ -36,10 +36,10 @@ models (`qwen3:14b`, `gpt-oss:20b`, `mistral-small3.2:24b`, `qwen3:30b-a3b`), on
 
 | Industry | Experiment file | Command | Results file |
 |---|---|---|---|
-| `ban_le` | `experiments/v2/benchmarks/ban_le.json` | `scripts/run_benchmark.sh ban_le` | `results/v2/bench-ban_le.jsonl` |
-| `phan_phoi` | `experiments/v2/benchmarks/phan_phoi.json` | `scripts/run_benchmark.sh phan_phoi` | `results/v2/bench-phan_phoi.jsonl` |
-| `van_tai` | `experiments/v2/benchmarks/van_tai.json` | `scripts/run_benchmark.sh van_tai` | `results/v2/bench-van_tai.jsonl` |
-| `cntt_phan_mem` | `experiments/v2/benchmarks/cntt_phan_mem.json` | `scripts/run_benchmark.sh cntt_phan_mem` | `results/v2/bench-cntt_phan_mem.jsonl` |
+| `retail` | `experiments/v2/benchmarks/retail.json` | `scripts/run_benchmark.sh retail` | `results/v2/bench-retail.jsonl` |
+| `distribution` | `experiments/v2/benchmarks/distribution.json` | `scripts/run_benchmark.sh distribution` | `results/v2/bench-distribution.jsonl` |
+| `logistics` | `experiments/v2/benchmarks/logistics.json` | `scripts/run_benchmark.sh logistics` | `results/v2/bench-logistics.jsonl` |
+| `software_it` | `experiments/v2/benchmarks/software_it.json` | `scripts/run_benchmark.sh software_it` | `results/v2/bench-software_it.jsonl` |
 
 The cases are still under review, so their number changes: `.venv/bin/aebench cases` prints the
 cases of each benchmark, and `.venv/bin/aebench cases --statuses draft_v1` previews with the

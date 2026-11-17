@@ -1,8 +1,8 @@
 {
-  "name": "bench-cntt_phan_mem",
+  "name": "bench-distribution",
   "cases": {
     "industries": [
-      "cntt_phan_mem"
+      "distribution"
     ],
     "statuses": [
       "approved"

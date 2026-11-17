@@ -640,12 +640,12 @@ def test_a_person_step_of_a_role_bound_to_several_goes_to_whoever_acts(conn: Con
     receive_step = TemplateStep(
         "receive",
         "record_external_fact",
-        "kho",
+        "warehouse",
         {"doc": "goods_receipt", "doc_type": "goods_receipt", "event_kind": "RECEIVED"},
         next="end",
     )
     tpl = template(receive_step, decide={"next": "receive"})
-    tpl = replace(tpl, roles=(*tpl.roles, TemplateRole("kho", "human", Duties(), None)))
+    tpl = replace(tpl, roles=(*tpl.roles, TemplateRole("warehouse", "human", Duties(), None)))
     environment = FakeEnvironment({"decide": approve, "receive": receive})
     result = _run_with(conn, _with_people(STOREKEEPER), tpl, environment=environment)
     assert result.refusals == []

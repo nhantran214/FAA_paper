@@ -175,7 +175,7 @@ def template(
         by_id[s.id] = s
     for sid, changes in step_changes.items():
         by_id[sid] = replace(by_id[sid], **changes)
-    return ProcessTemplate("mua_hang", "Purchasing", "1.0", roles, "open", by_id)
+    return ProcessTemplate("purchasing", "Purchasing", "1.0", roles, "open", by_id)
 
 
 def instance(data: dict[str, list[dict[str, Any]]] | None = None) -> CaseInstance:

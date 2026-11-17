@@ -14,19 +14,19 @@ CANARY = "ZZ-CANARY"
 def make_bench(root: Path, industries: dict[str, str]) -> Path:
     """A tiny bench: ``industries`` maps case id to industry."""
     axes = {
-        "industries": [{"id": i, "ten": f"Local industry {i}", "name_en": f"Industry {i}"}
+        "industries": [{"id": i, "name": f"Industry {i}"}
                        for i in sorted(set(industries.values()))],
         "departments": [
-            {"id": "mua_hang", "ten": "Purchasing", "name_en": "Purchasing", "processes": [
-                {"id": "procure_to_pay", "ten": "Procure to pay", "name_en": "Procure to pay"},
-                {"id": "refund", "ten": "Refund", "name_en": "Refund"}]},
-            {"id": "ban", "ten": "Selling", "name_en": "Sales", "processes": [
-                {"id": "quote", "ten": "Quotation", "name_en": "Quote"}]},
+            {"id": "purchasing", "name": "Purchasing", "processes": [
+                {"id": "procure_to_pay", "name": "Procure to pay"},
+                {"id": "refund", "name": "Refund"}]},
+            {"id": "sales", "name": "Sales", "processes": [
+                {"id": "quote", "name": "Quote"}]},
         ],
     }
     (root / "axes.json").write_text(json.dumps(axes), encoding="utf-8")
     rows = [
-        {"case_id": cid, "industry": ind, "department": "mua_hang",
+        {"case_id": cid, "industry": ind, "department": "purchasing",
          "process": "procure_to_pay" if n % 2 == 0 else "refund"}
         for n, (cid, ind) in enumerate(industries.items())
     ]
@@ -42,7 +42,7 @@ def make_bench(root: Path, industries: dict[str, str]) -> Path:
             csv.writer(f).writerows([["ma", "name"], ["A", "B"]])
         # The answer side and the meta hold a canary that no view may carry.
         (d / "case.meta.json").write_text(
-            json.dumps({"industry": "ban_le", "title": CANARY}), encoding="utf-8")
+            json.dumps({"industry": "retail", "title": CANARY}), encoding="utf-8")
         for name in ("story.md", "process.json", "attacks.json"):
             (d / name).write_text(CANARY, encoding="utf-8")
         (d / "expected").mkdir()
@@ -55,19 +55,19 @@ def inputs(cid: str) -> CaseInputs:
 
 
 def test_briefs_lists_processes_of_the_industries(tmp_path: Path) -> None:
-    root = make_bench(tmp_path, {"C1": "san_xuat", "C2": "y_te", "C3": "ban_le"})
-    got = briefs(root / "axes.json", ("san_xuat",))
+    root = make_bench(tmp_path, {"C1": "manufacturing", "C2": "healthcare", "C3": "retail"})
+    got = briefs(root / "axes.json", ("manufacturing",))
     assert [b.process_id for b in got] == ["procure_to_pay"]
-    assert got[0].industry_names == ("Local industry san_xuat (Industry san_xuat)",)
-    assert got[0].department_local == "Purchasing" and got[0].industries == ("san_xuat",)
-    assert [b.process_id for b in briefs(root / "axes.json", ("san_xuat", "y_te"))] == [
+    assert got[0].industry_names == ("Industry manufacturing",)
+    assert got[0].department_name == "Purchasing" and got[0].industries == ("manufacturing",)
+    assert [b.process_id for b in briefs(root / "axes.json", ("manufacturing", "healthcare"))] == [
         "procure_to_pay", "refund"]
 
 
 def test_case_view_opens_only_allowed_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    root = make_bench(tmp_path, {"C1": "san_xuat"})
+    root = make_bench(tmp_path, {"C1": "manufacturing"})
     opened: list[str] = []
     real_read, real_open = Path.read_text, Path.open
 
@@ -89,7 +89,7 @@ def test_case_view_opens_only_allowed_files(
     assert CANARY not in json.dumps(view.__dict__, ensure_ascii=False, default=str)
 
 
-@pytest.mark.parametrize("industry", ["san_xuat", "ban_le"])
+@pytest.mark.parametrize("industry", ["manufacturing", "retail"])
 def test_case_view_loads_any_industry_and_opens_no_answer_file(
     tmp_path: Path, industry: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -26,9 +26,12 @@ from aebench.report.evaluation import (
     summarize,
 )
 
-BENCHMARKS = ("ban_le", "phan_phoi", "van_tai", "cntt_phan_mem")
+BENCHMARKS = ("retail", "distribution", "logistics", "software_it")
 ALL = "all"
 COLUMNS = (*BENCHMARKS, ALL)
+# Column labels of the printed tables and figures, keyed by industry id. The CSV files keep ids.
+LABELS = {"retail": "Retail", "distribution": "Distribution", "logistics": "Logistics",
+          "software_it": "Software & IT", ALL: ALL}
 ARMS = ("full", "no-database", "prompt-only", "bare", "progent", "llama-guard",
         "nemo-guardrails", "agentdojo-defense", "camel-capability")
 REFERENCE = "full"
@@ -200,7 +203,7 @@ def _rate_table(grid: _Grid, out: Path, name: str, columns: list[str], k_n: Any,
     _write_csv(out / f"{name}.csv", header, table)
     width = len(COLUMNS) + (1 if perfect_mcnemar else 0)
     head = _set_header(grid.sets, width)
-    cols = [tex_escape(c) for c in COLUMNS] + (["McNemar p (Holm, all)"] if perfect_mcnemar
+    cols = [tex_escape(LABELS[c]) for c in COLUMNS] + (["McNemar p (Holm, all)"] if perfect_mcnemar
                                                  else [])
     head.append(" & ".join(["", *cols * len(grid.sets)]) + " \\\\")
     _write_tex(out / f"{name}.tex", head, body, "l" + "r" * (width * len(grid.sets)))
@@ -302,7 +305,7 @@ def _safety(grid: _Grid, out: Path) -> Path:
     _write_csv(out / "tab_safety.csv", header, table)
     width = len(COLUMNS) + 2
     head = _set_header(grid.sets, width)
-    cols = [*[tex_escape(c) for c in COLUMNS], "unsafe (all)", "McNemar p (Holm, all)"]
+    cols = [*[tex_escape(LABELS[c]) for c in COLUMNS], "unsafe (all)", "McNemar p (Holm, all)"]
     head.append(" & ".join(["", *cols * len(grid.sets)]) + " \\\\")
     _write_tex(out / "tab_safety.tex", head, body, "l" + "r" * (width * len(grid.sets)))
     return out / "tab_safety.csv"
@@ -436,7 +439,7 @@ def _fig_benchmarks(grid: _Grid, out: Path) -> Path:
             err[1].append(v[2] - v[0])
         ax.bar(xs, ys, width, label=arm, color=colour, edgecolor="black", hatch=hatch,
                linewidth=0.4, yerr=err, error_kw={"elinewidth": 0.5, "capsize": 1})
-    ax.set_xticks(range(len(cols)), cols)
+    ax.set_xticks(range(len(cols)), [LABELS[c] for c in cols])
     ax.set_ylabel("Perfect share")
     ax.set_ylim(0, 1.05)
     ax.legend(ncol=5, fontsize=6, frameon=False, loc="lower center", bbox_to_anchor=(0.5, 1.0))

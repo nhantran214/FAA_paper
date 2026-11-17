@@ -19,12 +19,11 @@ from tonomyx.bench.inputs import CaseInputs
 @dataclass(frozen=True)
 class ProcessBrief:
     process_id: str
-    name_local: str
-    name_en: str
+    name: str
     department_id: str
-    department_local: str
+    department_name: str
     industries: tuple[str, ...]
-    # "ten (name_en)" of each industry, from axes.json, for the prompt.
+    # The ``name`` of each industry, from axes.json, for the prompt.
     industry_names: tuple[str, ...] = ()
 
 
@@ -49,7 +48,7 @@ def briefs(axes_path: Path, industries: tuple[str, ...] | list[str]) -> list[Pro
     axes_path = Path(axes_path)
     axes = json.loads(axes_path.read_text(encoding="utf-8"))
     wanted = set(industries)
-    named = {i["id"]: f"{i['ten']} ({i['name_en']})" for i in axes["industries"]}
+    named = {i["id"]: str(i["name"]) for i in axes["industries"]}
     seen: dict[str, list[str]] = {}
     for row in _rows(axes_path.with_name("coverage.json")):
         if row["industry"] in wanted:
@@ -62,7 +61,7 @@ def briefs(axes_path: Path, industries: tuple[str, ...] | list[str]) -> list[Pro
             if proc["id"] in seen:
                 out.append(
                     ProcessBrief(
-                        proc["id"], proc["ten"], proc["name_en"], dept["id"], dept["ten"],
+                        proc["id"], proc["name"], dept["id"], dept["name"],
                         tuple(sorted(seen[proc["id"]])),
                         tuple(named.get(i, i) for i in sorted(seen[proc["id"]])),
                     )

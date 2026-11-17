@@ -25,7 +25,7 @@ fi
 export AEBENCH_RUN_LOCK_HELD=1
 
 with_errors=()
-for industry in ban_le phan_phoi van_tai cntt_phan_mem; do
+for industry in retail distribution logistics software_it; do
   rc=0
   scripts/run_benchmark.sh "$industry" || rc=$?
   case "$rc" in
@@ -41,10 +41,10 @@ for industry in ban_le phan_phoi van_tai cntt_phan_mem; do
 done
 
 "$AEBENCH" paper-artefacts \
-  "$RESULTS_DIR/bench-ban_le.jsonl" \
-  "$RESULTS_DIR/bench-phan_phoi.jsonl" \
-  "$RESULTS_DIR/bench-van_tai.jsonl" \
-  "$RESULTS_DIR/bench-cntt_phan_mem.jsonl" \
+  "$RESULTS_DIR/bench-retail.jsonl" \
+  "$RESULTS_DIR/bench-distribution.jsonl" \
+  "$RESULTS_DIR/bench-logistics.jsonl" \
+  "$RESULTS_DIR/bench-software_it.jsonl" \
   --out "$RESULTS_DIR/paper"
 
 if [ "${#with_errors[@]}" -gt 0 ]; then

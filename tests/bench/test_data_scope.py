@@ -7,7 +7,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BENCH_ROOT = REPO_ROOT / "data" / "bench_v1"
-PAPER = {"ban_le", "phan_phoi", "van_tai", "cntt_phan_mem"}
+PAPER = {"retail", "distribution", "logistics", "software_it"}
 
 
 def test_data_holds_only_paper_industry_cases() -> None:

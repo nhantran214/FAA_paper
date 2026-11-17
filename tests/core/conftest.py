@@ -66,7 +66,7 @@ def seeded(
         "INSERT INTO core.budget (budget_id, department, period, budget_limit)"
         " VALUES ('NGS-01', 'Accounting', '2026-Q4', 100000000)"
     )
-    c.execute("INSERT INTO core.kb_article VALUES ('KB-01', 'Purchasing procedure', 'mua_hang')")
+    c.execute("INSERT INTO core.kb_article VALUES ('KB-01', 'Purchasing procedure', 'purchasing')")
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
         " created_by,"

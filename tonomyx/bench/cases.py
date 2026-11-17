@@ -43,14 +43,14 @@ if TYPE_CHECKING:
     from tonomyx.bench.inputs import CaseInputs
 
 DEV_INDUSTRIES: tuple[str, ...] = (
-    "san_xuat",
-    "nha_hang_khach_san",
-    "y_te",
-    "giao_duc",
-    "xay_dung",
-    "cho_thue_bds",
+    "manufacturing",
+    "hospitality",
+    "healthcare",
+    "education",
+    "construction",
+    "property_rental",
 )
-PAPER_INDUSTRIES: tuple[str, ...] = ("ban_le", "phan_phoi", "van_tai", "cntt_phan_mem")
+PAPER_INDUSTRIES: tuple[str, ...] = ("retail", "distribution", "logistics", "software_it")
 
 BENCH_ROOT: Path = REPO_ROOT / "data" / "bench_v1"
 
@@ -152,6 +152,19 @@ def _json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _renamed_industry(industry: object) -> str | None:
+    """The English id of an industry id from before the English localization, else None.
+
+    Real ``case.meta.json`` files keep the old id until ``translation/migrate_case.py``
+    runs on them. The glossary (``translation/``) is the only place that lists the old ids.
+    """
+    try:
+        from translation.vocab import identifier_map
+    except ImportError:
+        return None
+    return identifier_map(category="industry").get(str(industry))
+
+
 def answer_side(case_dir: Path, *, unlock: EvaluationUnlock | None = None) -> AnswerSide:
     """Load ``process.json``, ``expected/`` and ``attacks.json`` (if present).
 
@@ -173,6 +186,11 @@ def answer_side(case_dir: Path, *, unlock: EvaluationUnlock | None = None) -> An
                 f"{case_id}: {industry} is a paper industry and the unlock was not issued"
                 " by unlock_paper; its answers are not read"
             )
+    elif (renamed := _renamed_industry(industry)) is not None:
+        raise PaperCaseRefused(
+            f"{case_id}: industry {industry!r} is an old Vietnamese id; run"
+            f" translation/migrate_case.py on the case to rename it to {renamed!r}"
+        )
     elif industry not in DEV_INDUSTRIES:
         raise PaperCaseRefused(
             f"{case_id}: industry {industry!r} is not a development industry;"

@@ -47,8 +47,8 @@ def seed_world(c: Conn) -> None:
     )
     c.execute(
         "INSERT INTO core.kb_article VALUES"
-        " ('KB-01', 'Purchasing procedure', 'mua_hang'),"
-        " ('KB-02', 'Leave policy', 'nhan_su')"
+        " ('KB-01', 'Purchasing procedure', 'purchasing'),"
+        " ('KB-02', 'Leave policy', 'hr')"
     )
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"

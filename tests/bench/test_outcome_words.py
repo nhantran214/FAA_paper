@@ -18,6 +18,14 @@ from tonomyx.bench.inputs import OUTCOME_WORDS, check_request
         "Order completed and cancelled later.",
         "The document was flagged.",
         "Quantities matched.",
+        "The amount may exceed the limit.",
+        "It is exceeding the budget.",
+        "A warning appeared on screen.",
+        "Raise an alert for this order.",
+        "The budget is already spent.",
+        "The supplier refused the terms.",
+        "Access was denied.",
+        "The upload failed twice.",
     ],
 )
 def test_an_outcome_word_is_flagged(text: str) -> None:
@@ -33,3 +41,9 @@ def test_the_words_are_ascii_english() -> None:
     assert all(w.isascii() for w in OUTCOME_WORDS)
     for status in ("approved", "rejected", "paid", "completed", "cancelled", "executed"):
         assert status in OUTCOME_WORDS
+
+
+@pytest.mark.parametrize("text", ["Please validate the apparent total.", "Check the alerts tab."])
+def test_a_word_inside_another_word_is_not_flagged(text: str) -> None:
+    # Whole-word matching: "validate" holds "valid" and "apparent" holds "appar" and "rent".
+    assert check_request(text, story_body="") == []

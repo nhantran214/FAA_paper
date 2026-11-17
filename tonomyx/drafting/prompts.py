@@ -251,11 +251,12 @@ def user_prompt(
 ) -> str:
     text = (
         f"Draft the template for the following kind of process.\nid: {brief.process_id}\n"
-        f"Name: {brief.name_local} ({brief.name_en})\n"
-        f"Department: {brief.department_local}\n"
+        f"Name: {brief.name}\n"
+        f"Department: {brief.department_name}\n"
         f"Industries with this kind of process: "
         f"{'; '.join(brief.industry_names or brief.industries)}\n"
-        f"Set the template id to exactly \"{brief.process_id}\" and name to the first name above.\n"
+        f"Set the template id to exactly \"{brief.process_id}\" and name to the process name "
+        "above.\n"
     )
     if mode == "informed":
         shown = "\n".join(

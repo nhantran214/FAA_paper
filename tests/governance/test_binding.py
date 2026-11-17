@@ -139,14 +139,14 @@ def test_ties_go_to_the_fewest_extra_duties_before_company_order():
 def test_distinct_codes_preferred():
     p1 = Role("P1", "human", FS({"document"}), True, FS())
     p2 = Role("P2", "human", FS(), False, FS({"x"}))
-    t = tmpl(trole("maker", "human", ["document"], True), trole("kho", "human", ["document"]))
+    t = tmpl(trole("maker", "human", ["document"], True), trole("warehouse", "human", ["document"]))
     # Both score best on P1; the second takes P2, the person not yet taken.
     assert map_roles(t, pack(p1, p2)) == {
         "maker": RoleMapping("maker", ("P1",), True),
-        "kho": RoleMapping("kho", ("P2",), False),
+        "warehouse": RoleMapping("warehouse", ("P2",), False),
     }
     # With one person of the kind, the code is reused.
-    assert bind_roles(t, pack(p1)) == {"maker": ("P1",), "kho": ("P1",)}
+    assert bind_roles(t, pack(p1)) == {"maker": ("P1",), "warehouse": ("P1",)}
 
 
 def test_decide_only_codes_are_not_taken():
