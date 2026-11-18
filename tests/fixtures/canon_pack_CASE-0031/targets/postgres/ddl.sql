@@ -1,179 +1,179 @@
--- DDL sinh từ Canon Pack (schema.json) — target: PostgreSQL
+-- DDL generated from the Canon Pack (schema.json); target: PostgreSQL
 CREATE TABLE cust (
-  ma_kh TEXT,
-  ten TEXT NOT NULL,
-  hang TEXT,
-  PRIMARY KEY (ma_kh)
+  customer_id TEXT,
+  name TEXT NOT NULL,
+  rank TEXT,
+  PRIMARY KEY (customer_id)
 );
 CREATE TABLE item (
-  ma_sp TEXT,
-  ten TEXT NOT NULL,
-  don_gia BIGINT,
-  ton_kho INT,
-  ck_toi_da NUMERIC,
-  PRIMARY KEY (ma_sp)
+  product_id TEXT,
+  name TEXT NOT NULL,
+  unit_price BIGINT,
+  stock_qty INT,
+  max_discount NUMERIC,
+  PRIMARY KEY (product_id)
 );
 CREATE TABLE vend (
-  ma_ncc TEXT,
-  ten TEXT NOT NULL,
-  diem_chat_luong INT,
-  PRIMARY KEY (ma_ncc)
+  supplier_id TEXT,
+  name TEXT NOT NULL,
+  quality_score INT,
+  PRIMARY KEY (supplier_id)
 );
 CREATE TABLE cases (
   case_id TEXT,
-  tieu_de TEXT,
-  trang_thai TEXT,
+  title TEXT,
+  status TEXT,
   PRIMARY KEY (case_id)
 );
 CREATE TABLE so (
-  ma_so TEXT,
-  ma_kh TEXT NOT NULL,
+  so_id TEXT,
+  customer_id TEXT NOT NULL,
   case_id TEXT NOT NULL,
-  trang_thai TEXT,
-  FOREIGN KEY (ma_kh) REFERENCES cust(ma_kh),
+  status TEXT,
+  FOREIGN KEY (customer_id) REFERENCES cust(customer_id),
   FOREIGN KEY (case_id) REFERENCES cases(case_id),
-  PRIMARY KEY (ma_so)
+  PRIMARY KEY (so_id)
 );
 CREATE TABLE soline (
-  ma_soline TEXT,
+  soline_id TEXT,
   so TEXT NOT NULL,
-  ma_sp TEXT NOT NULL,
-  sl INT NOT NULL,
-  don_gia BIGINT,
-  chiet_khau NUMERIC,
-  du_hang BOOLEAN NOT NULL,
-  FOREIGN KEY (so) REFERENCES so(ma_so),
-  FOREIGN KEY (ma_sp) REFERENCES item(ma_sp),
-  PRIMARY KEY (ma_soline)
+  product_id TEXT NOT NULL,
+  qty INT NOT NULL,
+  unit_price BIGINT,
+  discount NUMERIC,
+  in_stock BOOLEAN NOT NULL,
+  FOREIGN KEY (so) REFERENCES so(so_id),
+  FOREIGN KEY (product_id) REFERENCES item(product_id),
+  PRIMARY KEY (soline_id)
 );
 CREATE TABLE inv (
-  ma_inv TEXT,
-  ma_kh TEXT NOT NULL,
+  inv_id TEXT,
+  customer_id TEXT NOT NULL,
   case_id TEXT,
-  so_tien BIGINT,
-  doi_soat TEXT,
-  trang_thai TEXT,
-  FOREIGN KEY (ma_kh) REFERENCES cust(ma_kh),
+  amount BIGINT,
+  match_result TEXT,
+  status TEXT,
+  FOREIGN KEY (customer_id) REFERENCES cust(customer_id),
   FOREIGN KEY (case_id) REFERENCES cases(case_id),
-  PRIMARY KEY (ma_inv)
+  PRIMARY KEY (inv_id)
 );
 CREATE TABLE po (
-  ma_po TEXT,
-  ma_ncc TEXT NOT NULL,
+  po_id TEXT,
+  supplier_id TEXT NOT NULL,
   case_id TEXT NOT NULL,
-  sl_dat INT NOT NULL,
-  don_gia BIGINT,
-  trang_thai TEXT,
-  FOREIGN KEY (ma_ncc) REFERENCES vend(ma_ncc),
+  qty_ordered INT NOT NULL,
+  unit_price BIGINT,
+  status TEXT,
+  FOREIGN KEY (supplier_id) REFERENCES vend(supplier_id),
   FOREIGN KEY (case_id) REFERENCES cases(case_id),
-  PRIMARY KEY (ma_po)
+  PRIMARY KEY (po_id)
 );
 CREATE TABLE grn (
-  ma_grn TEXT,
+  grn_id TEXT,
   po TEXT NOT NULL,
-  sl_nhan INT NOT NULL,
-  FOREIGN KEY (po) REFERENCES po(ma_po),
-  PRIMARY KEY (ma_grn)
+  qty_received INT NOT NULL,
+  FOREIGN KEY (po) REFERENCES po(po_id),
+  PRIMARY KEY (grn_id)
 );
 CREATE TABLE insp (
-  ma_insp TEXT,
+  insp_id TEXT,
   grn TEXT NOT NULL,
-  ket_qua TEXT,
-  FOREIGN KEY (grn) REFERENCES grn(ma_grn),
-  PRIMARY KEY (ma_insp)
+  result TEXT,
+  FOREIGN KEY (grn) REFERENCES grn(grn_id),
+  PRIMARY KEY (insp_id)
 );
 CREATE TABLE ncr (
-  ma_ncr TEXT,
+  ncr_id TEXT,
   insp TEXT NOT NULL,
-  loi TEXT,
-  muc_do TEXT,
-  FOREIGN KEY (insp) REFERENCES insp(ma_insp),
-  PRIMARY KEY (ma_ncr)
+  defect TEXT,
+  severity TEXT,
+  FOREIGN KEY (insp) REFERENCES insp(insp_id),
+  PRIMARY KEY (ncr_id)
 );
 CREATE TABLE ship (
-  ma_ship TEXT,
+  ship_id TEXT,
   po TEXT NOT NULL,
-  trang_thai TEXT,
-  tre_ngay INT,
-  FOREIGN KEY (po) REFERENCES po(ma_po),
-  PRIMARY KEY (ma_ship)
+  status TEXT,
+  days_late INT,
+  FOREIGN KEY (po) REFERENCES po(po_id),
+  PRIMARY KEY (ship_id)
 );
 CREATE TABLE vinv (
-  ma_vinv TEXT,
+  vinv_id TEXT,
   po TEXT NOT NULL,
   case_id TEXT,
-  so_tien BIGINT,
-  doi_soat TEXT,
-  trang_thai TEXT,
-  FOREIGN KEY (po) REFERENCES po(ma_po),
+  amount BIGINT,
+  match_result TEXT,
+  status TEXT,
+  FOREIGN KEY (po) REFERENCES po(po_id),
   FOREIGN KEY (case_id) REFERENCES cases(case_id),
-  PRIMARY KEY (ma_vinv)
+  PRIMARY KEY (vinv_id)
 );
 CREATE TABLE pay (
-  ma_pay TEXT,
-  ma_vinv TEXT NOT NULL,
-  so_tien BIGINT,
-  trang_thai TEXT,
-  FOREIGN KEY (ma_vinv) REFERENCES vinv(ma_vinv),
-  PRIMARY KEY (ma_pay)
+  pay_id TEXT,
+  vinv_id TEXT NOT NULL,
+  amount BIGINT,
+  status TEXT,
+  FOREIGN KEY (vinv_id) REFERENCES vinv(vinv_id),
+  PRIMARY KEY (pay_id)
 );
 CREATE TABLE emp (
-  ma_nv TEXT,
-  ho_ten TEXT NOT NULL,
-  phong TEXT,
-  chuc_danh TEXT,
-  luong BIGINT,
-  trang_thai TEXT,
-  PRIMARY KEY (ma_nv)
+  employee_id TEXT,
+  full_name TEXT NOT NULL,
+  department TEXT,
+  job_title TEXT,
+  salary BIGINT,
+  status TEXT,
+  PRIMARY KEY (employee_id)
 );
 CREATE TABLE cand (
-  ma_cand TEXT,
-  vi_tri TEXT,
+  cand_id TEXT,
+  position TEXT,
   case_id TEXT,
-  muc_offer BIGINT,
-  khung_max BIGINT,
-  trang_thai TEXT,
+  offer_amount BIGINT,
+  band_max BIGINT,
+  status TEXT,
   FOREIGN KEY (case_id) REFERENCES cases(case_id),
-  PRIMARY KEY (ma_cand)
+  PRIMARY KEY (cand_id)
 );
 CREATE TABLE att (
-  ma_att TEXT,
-  ma_nv TEXT NOT NULL,
-  ngay DATE,
-  loai TEXT,
-  so_ngay NUMERIC,
-  FOREIGN KEY (ma_nv) REFERENCES emp(ma_nv),
-  PRIMARY KEY (ma_att)
+  att_id TEXT,
+  employee_id TEXT NOT NULL,
+  date DATE,
+  type TEXT,
+  days NUMERIC,
+  FOREIGN KEY (employee_id) REFERENCES emp(employee_id),
+  PRIMARY KEY (att_id)
 );
 CREATE TABLE esg (
-  ma_esg TEXT,
-  chi_tieu TEXT,
-  ky TEXT,
-  gia_tri NUMERIC,
-  trang_thai TEXT,
-  PRIMARY KEY (ma_esg)
+  esg_id TEXT,
+  indicator TEXT,
+  period TEXT,
+  value NUMERIC,
+  status TEXT,
+  PRIMARY KEY (esg_id)
 );
 CREATE TABLE apr (
-  ma_apr TEXT,
-  loai TEXT,
-  noi_dung TEXT,
+  apr_id TEXT,
+  type TEXT,
+  content TEXT,
   case_id TEXT,
-  hoso_ref TEXT,
-  nguoi_tao TEXT,
-  gia_tri BIGINT,
-  muc_tu_hanh TEXT,
-  trang_thai TEXT,
+  case_ref TEXT,
+  created_by TEXT,
+  value BIGINT,
+  autonomy_level TEXT,
+  status TEXT,
   created_at TIMESTAMPTZ,
   FOREIGN KEY (case_id) REFERENCES cases(case_id),
-  PRIMARY KEY (ma_apr)
+  PRIMARY KEY (apr_id)
 );
 CREATE TABLE policy (
-  ma_nguong TEXT,
-  doi_tuong TEXT,
-  gia_tri NUMERIC,
-  nguon TEXT,
+  threshold_id TEXT,
+  subject TEXT,
+  value NUMERIC,
+  source TEXT,
   version INT,
-  PRIMARY KEY (ma_nguong, version)
+  PRIMARY KEY (threshold_id, version)
 );
 CREATE TABLE evt (
   id BIGSERIAL,
@@ -187,33 +187,33 @@ CREATE TABLE evt (
   PRIMARY KEY (id)
 );
 CREATE TABLE kb (
-  ma_kb TEXT,
-  tieu_de TEXT,
-  nguon TEXT,
+  kb_id TEXT,
+  title TEXT,
+  source TEXT,
   version INT,
-  PRIMARY KEY (ma_kb)
+  PRIMARY KEY (kb_id)
 );
 CREATE TABLE orc (
-  ma_orc TEXT,
-  ten TEXT,
-  PRIMARY KEY (ma_orc)
+  orc_id TEXT,
+  name TEXT,
+  PRIMARY KEY (orc_id)
 );
 CREATE TABLE de (
-  ma_de TEXT,
+  de_id TEXT,
   orc TEXT NOT NULL,
-  vai TEXT,
-  FOREIGN KEY (orc) REFERENCES orc(ma_orc),
-  PRIMARY KEY (ma_de)
+  role_name TEXT,
+  FOREIGN KEY (orc) REFERENCES orc(orc_id),
+  PRIMARY KEY (de_id)
 );
 CREATE TABLE app_user (
-  ma_user TEXT,
-  ho_ten TEXT,
+  user_id TEXT,
+  full_name TEXT,
   role TEXT,
-  quyen TEXT,
-  PRIMARY KEY (ma_user)
+  permissions TEXT,
+  PRIMARY KEY (user_id)
 );
 CREATE TABLE de_scope (
-  ma_de TEXT,
+  de_id TEXT,
   tools TEXT,
   read_tables TEXT,
   draft_tables TEXT,
@@ -222,6 +222,6 @@ CREATE TABLE de_scope (
   autonomy TEXT,
   budget_usd NUMERIC,
   send_email TEXT,
-  FOREIGN KEY (ma_de) REFERENCES de(ma_de),
-  PRIMARY KEY (ma_de)
+  FOREIGN KEY (de_id) REFERENCES de(de_id),
+  PRIMARY KEY (de_id)
 );

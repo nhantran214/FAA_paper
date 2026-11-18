@@ -104,8 +104,9 @@ def case_vocab() -> dict[str, dict[str, str]]:
 
 
 # Role-code parts the approver rows of the case vocabulary do not show: the digital employee
-# (``DE``) keeps its code, the coordinator (``DP``) is ``COORD``.
-ROLE_PART_EXTRAS = {"DE": "DE", "DP": "COORD"}
+# (``DE``) keeps its code, the coordinator (``DP``) is ``COORD``, and the outside parties are
+# ``NCC`` -> ``SUP`` (supplier), ``NG`` -> ``EXT`` (external), ``KH`` -> ``CUS`` (customer).
+ROLE_PART_EXTRAS = {"DE": "DE", "DP": "COORD", "NCC": "SUP", "NG": "EXT", "KH": "CUS"}
 
 
 def role_part_map() -> dict[str, str]:

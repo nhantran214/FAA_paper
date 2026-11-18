@@ -522,12 +522,12 @@ def test_role_codes_not_listed_as_a_whole_are_renamed_part_by_part(case: Path) -
 
 def test_a_role_code_with_an_unknown_part_is_unknown_and_kept(case: Path) -> None:
     with (case / "roles.csv").open("a", encoding="utf-8") as f:
-        f.write("DE-LO,so,chung_tu,t,\nNG-01,nguoi,,,\n")
+        f.write("DE-LO,so,chung_tu,t,\nQZ-01,nguoi,,,\n")
     report = migrate_case(case)
     codes = {r["role_code"] for r in csv_dicts(case / "roles.csv")}
-    assert {"DE-LO", "NG-01"} <= codes  # not guessed
+    assert {"DE-LO", "QZ-01"} <= codes  # not guessed
     assert report.unknown.get("DE-LO") == 1  # `KHO` looks Vietnamese
-    assert "NG-01" in report.unverified and "NG-01" not in report.unknown
+    assert "QZ-01" in report.unverified and "QZ-01" not in report.unknown
     assert not report.clean
 
 
@@ -539,3 +539,90 @@ def test_a_merge_of_renamed_codes_is_still_refused(case: Path, capsys: pytest.Ca
     out = capsys.readouterr().out
     assert "DE-KT" in out and "DE-ACC" in out
     assert snapshot(case) == before
+
+
+# --- Task 6: role-code parts, quiet codes, path masking, per-case errors ---------------------
+
+
+@pytest.mark.parametrize(("vi", "en"), [("NCC", "SUP"), ("NG", "EXT"), ("KH", "CUS")])
+def test_the_party_role_code_parts_are_renamed(vi: str, en: str) -> None:
+    from translation.vocab import rename_role_code, role_part_map
+
+    assert role_part_map()[vi] == en
+    assert rename_role_code(vi) == en
+    assert rename_role_code(f"{vi}-02") == f"{en}-02"
+    assert rename_role_code(f"DE-{vi}-03") == f"DE-{en}-03"
+
+
+def test_party_role_codes_of_roles_csv_are_migrated(case: Path) -> None:
+    with (case / "roles.csv").open("a", encoding="utf-8") as f:
+        f.write("NCC-02,ngoai,,,\nKH-02,ngoai,,,\nNG-02,ngoai,,,\n")
+    report = migrate_case(case)
+    codes = {r["role_code"] for r in csv_dicts(case / "roles.csv")}
+    assert {"SUP-02", "CUS-02", "EXT-02"} <= codes
+    assert not {"NCC-02", "KH-02", "NG-02"} & codes
+    assert not {"SUP-02", "CUS-02", "EXT-02"} & set(report.unverified)
+    assert report.refused is None
+
+
+def test_a_plain_param_that_is_an_english_code_does_not_collide(case: Path) -> None:
+    """``HEAD-IT`` as a plain string value is not a role code of this case; ``TP-IT`` of
+    roles.csv becomes ``HEAD-IT``, and the two must not be reported as a merge."""
+    with (case / "roles.csv").open("a", encoding="utf-8") as f:
+        f.write("TP-IT,nguoi,,,\n")
+    process = load(case / "process.json")
+    process["steps"][0]["params"]["title"] = "HEAD-IT"
+    (case / "process.json").write_text(json.dumps(process, ensure_ascii=False), encoding="utf-8")
+    report = migrate_case(case)
+    assert report.refused is None
+    assert "HEAD-IT" in {r["role_code"] for r in csv_dicts(case / "roles.csv")}
+
+
+def test_a_plain_param_that_is_a_vietnamese_code_of_another_role_still_merges(case: Path) -> None:
+    """A param value that is a renamed code still counts: two Vietnamese spellings of one
+    role seen anywhere are refused."""
+    with (case / "roles.csv").open("a", encoding="utf-8") as f:
+        f.write("TP-CNTT,nguoi,,,\n")
+    process = load(case / "process.json")
+    process["steps"][0]["params"]["title"] = "TP-IT"
+    (case / "process.json").write_text(json.dumps(process, ensure_ascii=False), encoding="utf-8")
+    assert migrate_case(case, dry_run=True).refused
+
+
+def test_file_names_keep_their_slashes_but_identifiers_stay_strict() -> None:
+    from translation.migrate_case import _safe, _safe_path
+
+    assert _safe_path("expected/final_state/phe_duyet.csv") == "expected/final_state/phe_duyet.csv"
+    assert _safe_path("policy.json") == "policy.json"
+    assert _safe_path("data/a b.csv") == "(not a file name)"
+    assert _safe_path("data/\u0110.csv") == "(not a file name)"
+    assert _safe("data/phe_duyet") == "(not an identifier)"  # `/` is not allowed in a name
+
+
+def test_a_failure_names_the_file_with_its_folder(case: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    huge = "x" * (csv.field_size_limit() + 10)
+    (case / "data" / "doi_tac.csv").write_text(f"ma_dt,ten\nNCC-01,{huge}\n", encoding="utf-8")
+    before = snapshot(case)
+    assert main([str(case)]) == 1
+    out = capsys.readouterr().out
+    assert "failed: Error in data/doi_tac.csv" in out and "xxxx" not in out
+    assert snapshot(case) == before
+
+
+@pytest.mark.parametrize("error", [csv.Error("secret"), IndexError("secret"),
+                                   UnicodeDecodeError("utf-8", b"\xff", 0, 1, "secret"),
+                                   UnicodeError("secret")])
+def test_per_case_errors_are_reported_without_their_message(
+    case: Path, error: Exception, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str]
+) -> None:
+    import translation.migrate_case as mod
+
+    def boom(self: Any) -> None:
+        self._file = "roles.csv"
+        raise error
+
+    monkeypatch.setattr(mod._Migration, "run", boom)
+    assert main([str(case)]) == 1
+    out = capsys.readouterr().out
+    assert f"failed: {type(error).__name__} in roles.csv" in out and "secret" not in out

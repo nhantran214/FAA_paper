@@ -36,10 +36,9 @@ the persona the canon names on its inspection and shipment events, as ``human``
 recording them; each supplier as ``external``. The digital employees' scopes, translated
 to core tables and tools, are ``core_scope`` (the template carries them, rule C13).
 
-The canon pack keeps its own (Vietnamese) column names, read-only ground truth. The reader
-renames them to English as it reads (``translation/glossary.csv``, category ``canon_column``),
-and turns the canon's status values into the core vocabulary, so the rest of this module
-and the pack it writes know only English names.
+The canon pack is read-only ground truth. Its column names and status values are already
+English and are the core vocabulary's words (``Approved``, ``Pending approval``, ``Matched``),
+so the reader takes them as they are.
 
 Policy: one approval rule per decided type with a single tier routed to its persona;
 ``maker_checker`` where the canon approval's label says so; the cap
@@ -61,7 +60,6 @@ from typing import Any
 
 from tonomyx.config import REPO_ROOT
 from tonomyx.tools.core.context import PENDING
-from translation.vocab import identifier_map, value_map
 
 Row = dict[str, str]
 
@@ -134,11 +132,6 @@ DISCOUNT_CAP = "discount_max"
 # unit of goods, the one its non-conformance report counts in.
 UNIT = "unit"
 GOODS = "goods"
-# The canon's column names -> English, and its status values -> the core vocabulary.
-CANON_COLUMNS = identifier_map(category="canon_column")
-STAFF_STATUS = value_map("nhan_su.trang_thai")
-APPROVAL_STATUS = value_map("phe_duyet.trang_thai")
-MATCH_RESULT = value_map("chung_tu.ket_qua")
 
 # Template step ids of sales_order_with_backorder.json the fixture plays: the wait the
 # run stops at, and the decide step it waits on (a wait's ``for``).
@@ -150,12 +143,11 @@ WAITS_FOR = "decide_payment"
 
 
 def _table(canon: Path, name: str) -> list[Row]:
-    """The rows of canon table ``name`` (file ``data/NN_<name>.csv``, or ``data/<name>.csv``),
-    keyed by the English column names."""
+    """The rows of canon table ``name`` (file ``data/NN_<name>.csv``, or ``data/<name>.csv``)."""
     data = canon / "data"
     found = sorted(data.glob(f"[0-9][0-9]_{name}.csv")) or [data / f"{name}.csv"]
     with found[0].open(newline="", encoding="utf-8-sig") as f:
-        return [{CANON_COLUMNS.get(k, k): (v or "").strip() for k, v in r.items()}
+        return [{k: (v or "").strip() for k, v in r.items()}
                 for r in csv.DictReader(f)]
 
 
@@ -272,8 +264,7 @@ class _Canon:
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        meta = json.loads((root / "canon.meta.json").read_text(encoding="utf-8"))
-        self.meta = {CANON_COLUMNS.get(k, k): v for k, v in meta.items()}
+        self.meta = json.loads((root / "canon.meta.json").read_text(encoding="utf-8"))
         self.case = _one((c for c in _table(root, "cases") if c["case_id"]), "cases")
         cid = self.case["case_id"]
         self.cust = _table(root, "cust")
@@ -419,7 +410,7 @@ def _master(canon: _Canon) -> dict[str, str]:
             "department": e["department"],
             "job_title": e["job_title"],
             "salary": e["salary"],
-            "status": STAFF_STATUS.get(e["status"], e["status"]),
+            "status": e["status"],
         }
         for e in _table(canon.root, "emp")
     ]
@@ -489,8 +480,7 @@ def _scenarios(canon: _Canon) -> dict[str, Any]:
                     "requested_discount": _number(pct / 100),
                     "grn_received": s["grn_received"],
                 },
-                "expect": {k: MATCH_RESULT.get(v, v) if isinstance(v, str) else v
-                           for k, v in s["expect"].items()},
+                "expect": s["expect"],
             }
         )
     payment = canon.approval("payment_request")
@@ -556,12 +546,12 @@ def _request(approval: Row, approval_type: str) -> list[dict[str, Any]]:
 
 def _decide(approval: Row) -> dict[str, Any]:
     """A person's step: the canon decision, or still pending (an outcome only)."""
-    if APPROVAL_STATUS.get(approval["status"]) == PENDING:
+    if approval["status"] == PENDING:
         return {"outcome": "pending"}
     return {
         "tool": "decide_approval",
         "args": {"approval_id": approval["apr_id"],
-                 "decision": APPROVAL_STATUS[approval["status"]]},
+                 "decision": approval["status"]},
     }
 
 

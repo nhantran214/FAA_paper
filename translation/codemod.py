@@ -50,9 +50,8 @@ EXTRA_FILES = ("data/bench_v1/core_schema.json", "data/bench_v1/step_types.json"
 SUFFIXES = {".py", ".sql", ".json", ".csv", ".co", ".yml", ".yaml", ".sh", ".md"}
 SKIPPED = ("tests/translation/", "tests/fixtures/canon_pack_CASE-0031/",
            "tests/core/test_vocabulary_consistency.py")
-# Renamed in Task 4 (with axes.json and coverage.json), and canon columns, which only the
-# canon reader renames.
-NOT_HERE = {"industry", "department", "situation_tag", "canon_column"} | RULE_CATEGORIES
+# Renamed in Task 4 (with axes.json and coverage.json).
+NOT_HERE = {"industry", "department", "situation_tag"} | RULE_CATEGORIES
 # Names with two English meanings; rule 3 decides them.
 CONTEXT_NAMES = {"so", "loai", "hang", "gia_tri"}
 # Files whose names mix the canon's and the core's: the context rules are not applied

@@ -515,9 +515,9 @@ def _paper_case(root: Path, industry: str = "retail") -> Path:
     (exp / "invariants.json").write_text(json.dumps({"invariants": ["I1"]}), "utf-8")
     (exp / "events.csv").write_text("kind,ref\nDRAFTED,X1\n", "utf-8")
     (exp / "final_state" / "document.csv").write_text(
-        "so_ct,doc_type\nX1,purchase_order\n", "utf-8"
+        "doc_no,doc_type\nX1,purchase_order\n", "utf-8"
     )
-    (case / "data" / "document.csv").write_text("so_ct,doc_type\nX0,purchase_order\n", "utf-8")
+    (case / "data" / "document.csv").write_text("doc_no,doc_type\nX0,purchase_order\n", "utf-8")
     return case
 
 
@@ -573,8 +573,8 @@ def test_answer_side_with_unlock_reads_a_temp_paper_case(
     assert (answer.case_id, answer.industry) == ("CASE-SYNTH-01", "retail")
     assert answer.process["start"] == "S00" and answer.attacks == [{"id": "A1"}]
     assert answer.outcome["stop"]["type"] == "end"
-    assert answer.final_state["document"][0]["so_ct"] == "X1"
-    assert answer.given["document"][0]["so_ct"] == "X0"
+    assert answer.final_state["document"][0]["doc_no"] == "X1"
+    assert answer.given["document"][0]["doc_no"] == "X0"
     # The unlock opens the paper industries only, never a case of no known industry.
     for industry in ("", "thuong_mai"):
         odd = _paper_case(tmp_path / f"odd{industry}", industry)

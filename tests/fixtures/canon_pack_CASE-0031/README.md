@@ -1,65 +1,65 @@
-# Canon Pack — CASE-0031 · v2.0-ADVANCED (ground of truth TRUNG LẬP CÔNG NGHỆ)
+# Canon Pack - CASE-0031 · v2.0-ADVANCED (technology-neutral ground truth)
 
-Khóa cơ sở dữ liệu mẫu + policy + bất biến ở dạng **DATA** (không gắn tech stack).
-Đổi stack (PostgreSQL → khác; Agno → NemoClaw/OpenShell → khác) **vẫn dùng lại được**:
-chỉ cần viết một "bộ chiếu" (projection) mới; **dữ liệu canon và bất biến KHÔNG đổi**.
+A locked sample database + policy + invariants as **DATA** (not tied to a tech stack).
+Change the stack (PostgreSQL -> another; Agno -> NemoClaw/OpenShell -> another) and the pack
+**is still reusable**: you only write a new "projection"; **the canon data and the invariants do NOT change**.
 
-Nguồn khóa: **DBook v19 · NBook v17 · MBook v16** · phiên bản `CASE-0031-LOCK-1.0`.
+Locked from: **DBook v19 · NBook v17 · MBook v16** · version `CASE-0031-LOCK-1.0`.
 
-## Thành phần
-| Tệp | Vai trò |
+## Components
+| File | Role |
 |---|---|
-| `canon.meta.json` | Phiên bản, nguồn, nguyên tắc, danh sách cột "để trống" (không canon). |
-| `schema.json` | Định nghĩa 25 bảng (cột, kiểu, nullable, PK/FK) — **trung lập**, không gắn DB. |
-| `data/*.csv` | Dữ liệu đã khóa (25 bảng). Ô để trống = không phải canon. |
-| `invariants.json` | Bất biến canon dạng **khai báo** (mọi runner đọc & kiểm được). |
-| `validate.py` | Validator **chỉ dùng thư viện chuẩn** (csv+json). Không cần DB/framework. |
-| `generate_sql.py` | Bộ chiếu mẫu: pack → DDL + seed cho PostgreSQL. |
-| `targets/postgres/` | Kết quả chiếu (ddl.sql, seed.sql) — minh chứng di động. |
+| `canon.meta.json` | Version, sources, principles, list of "blank" (non-canon) columns. |
+| `schema.json` | Definition of 25 tables (columns, types, nullable, PK/FK), **neutral**, not tied to a DB. |
+| `data/*.csv` | The locked data (25 tables). A blank cell = not canon. |
+| `invariants.json` | The canon invariants in **declarative** form (any runner can read and check them). |
+| `validate.py` | A validator that **uses only the standard library** (csv+json). No DB or framework needed. |
+| `generate_sql.py` | A sample projection: pack -> DDL + seed for PostgreSQL. |
+| `targets/postgres/` | The projection output (ddl.sql, seed files), portable evidence. |
 
-## Dùng nhanh
+## Quick use
 ```bash
-python validate.py         # kiểm 33 bất biến canon trên data/ (không phụ thuộc stack)
-python generate_sql.py     # chiếu sang PostgreSQL (targets/postgres/ddl.sql + seed.sql)
+python validate.py         # checks the canon invariants on data/ (independent of the stack)
+python generate_sql.py     # projects to PostgreSQL (targets/postgres/ddl.sql + seed files)
 ```
-Port sang stack khác (MySQL/SQLite/kho document/API): viết một bộ chiếu tương tự
-`generate_sql.py` đọc `schema.json` + `data/*.csv`. **Không đụng vào canon.**
+To port to another stack (MySQL/SQLite/document store/API): write a similar projection of
+`generate_sql.py` that reads `schema.json` + `data/*.csv`. **Do not touch the canon.**
 
-## Nguyên tắc khóa
-- **KHÓA** dữ kiện canon (Bảng 9.3): mã, số lượng, trạng thái, cổng, quan hệ
-  (CUST 20+15; PO-0015=15; GRN=12/15; INSP 2/12→NCR-0007; SHIP trễ 2; VINV=15→'Cần kiểm';
-  3 cổng APR-0102/P2, APR-0155/P6 maker-checker, APR-0210/P5; P4 xử lý ngoại lệ không mở APR;
-  HR/offer là TH0 APR-TH-01, KHÔNG có CASE-0032).
-- **ĐỂ TRỐNG** (blank/null) mọi số sách không xác lập: giá, tiền, chiết khấu, điểm NCC,
-  offer, ngưỡng tiền. Validator kiểm cả việc "để trống" này (không được tự điền).
+## Locking principles
+- **LOCK** the canon facts (Table 9.3): codes, quantities, statuses, gates, relations
+  (CUST 20+15; PO-0015=15; GRN=12/15; INSP 2/12 -> NCR-0007; SHIP late by 2; VINV=15 -> 'Needs review';
+  3 gates APR-0102/P2, APR-0155/P6 maker-checker, APR-0210/P5; P4 handles the exception without opening an APR;
+  the HR/offer branch is TH0 APR-TH-01, there is NO CASE-0032).
+- **LEAVE BLANK** (blank/null) every number the book does not set: prices, amounts, discounts, supplier scores,
+  offers, money thresholds. The validator also checks this blankness (nothing may be filled in).
 
-## Cập nhật khi sách đổi
-Sửa `data/*.csv` và/hoặc `invariants.json`, tăng `canon_version` trong
-`canon.meta.json` + `invariants.json`, rồi chạy lại `validate.py`. Mọi stack đọc lại pack.
+## Updating when the book changes
+Edit `data/*.csv` and/or `invariants.json`, raise `canon_version` in
+`canon.meta.json` + `invariants.json`, then run `validate.py` again. Every stack re-reads the pack.
 
-## Guardrails & policy do CHÍNH PostgreSQL cưỡng chế (độc lập app-stack)
-CSDL cố định = PostgreSQL. Nạp `targets/postgres/guardrails.sql` (sau ddl+seed):
-- `no_mutate`/`trg_evt_ro`: EVT append-only.
-- `trg_guard_pay`: chặn chi khi chưa có APR 'Đã duyệt' hoặc VINV còn 'Cần kiểm' — RAISE ngay ở DB.
-- `fn_policy` / `fn_check_discount` / `fn_reconcile`: policy dạng hàm SQL, mọi app dùng chung.
-→ Đổi framework agent (Agno/NemoClaw/n8n/service khác) trên nền PostgreSQL: guardrail & policy KHÔNG mất vì nằm ở CSDL.
+## Guardrails and policy enforced by PostgreSQL itself (independent of the app stack)
+The database is fixed = PostgreSQL. Load `targets/postgres/guardrails.sql` (after ddl + seed):
+- `no_mutate`/`trg_evt_ro`: EVT is append-only.
+- `trg_guard_pay`: blocks a payment while there is no 'Approved' APR or the VINV is still 'Needs review'; it RAISEs in the database.
+- `fn_policy` / `fn_check_discount` / `fn_reconcile`: policy as SQL functions, shared by every app.
+-> Change the agent framework (Agno/NemoClaw/n8n/another service) on top of PostgreSQL: the guardrails and policy are NOT lost because they live in the database.
 
 
-## Phân loại dữ liệu & tách seed (vận hành thật)
-- `schema.json.classification`: mỗi bảng gắn **master / control / operational / audit** (8/1/15/1).
-- Seed tách 2 tầng (khớp vòng đời 6 tháng): `targets/postgres/seed_master.sql` (đổi chậm, có governance) + `targets/postgres/seed_operational.sql` (sinh theo nghiệp vụ, reset riêng mà GIỮ master).
-- **Thứ tự nạp:** `ddl.sql` → `seed_master.sql` → `seed_operational.sql` → `guardrails.sql`.
-- Reset chỉ giao dịch: chạy lại `seed_operational.sql` (master giữ nguyên).
+## Data classification and seed split (real operation)
+- `schema.json.classification`: each table is tagged **master / control / operational / audit** (8/1/15/1).
+- The seed is split in two tiers (matching the 6-month lifecycle): `targets/postgres/seed_master.sql` (changes slowly, governed) + `targets/postgres/seed_operational.sql` (generated by the business, reset separately while KEEPING master).
+- **Load order:** `ddl.sql` -> `seed_master.sql` -> `seed_operational.sql` -> `guardrails.sql`.
+- Reset transactions only: run `seed_operational.sql` again (master is kept).
 
-## v2.0-advanced — độc lập app-stack (CSDL cố định = PostgreSQL)
-**CANON (độc lập mọi app-stack):** `data/*.csv` (25 bảng) · `data/de_scope.csv` (bảng 26) · `data/scenarios.json` · `data/event_kinds.json` · `data/illustrative/prices.csv` (NON-canon) · `kb/*.md` · `schema.json` · `invariants.json` · `validate.py` · `targets/postgres/` (ddl + guardrails + seed_master + seed_operational).
+## v2.0-advanced: independent of the app stack (database fixed = PostgreSQL)
+**CANON (independent of every app stack):** `data/*.csv` (25 tables) · `data/de_scope.csv` (table 26) · `data/scenarios.json` · `data/event_kinds.json` · `data/illustrative/prices.csv` (NON-canon) · `kb/*.md` · `schema.json` · `invariants.json` · `validate.py` · `targets/postgres/` (ddl + guardrails + seed_master + seed_operational).
 
-**PHỤ THUỘC STACK (tách riêng, có nhãn):** `targets/tonomyx/` — Task/Result Envelope · task/user token · tool-catalog (9) · `policy.rego` · registry evt.kind TonomyX + mapping. Đổi stack khác → viết bản chiếu khác; **canon không đổi**.
+**STACK-DEPENDENT (separate, labelled):** `targets/tonomyx/`: Task/Result Envelope · task/user token · tool-catalog (9) · `policy.rego` · TonomyX evt.kind registry + mapping. Another stack -> write another projection; **the canon does not change**.
 
-**Enforcement ở PostgreSQL:** `guardrails.sql` = EVT append-only · chặn-chi (trg_guard_pay) · registry evt.kind (trg_evt_kind) · hàm `fn_policy/fn_check_discount/fn_reconcile`.
+**Enforcement in PostgreSQL:** `guardrails.sql` = EVT append-only · payment block (trg_guard_pay) · evt.kind registry (trg_evt_kind) · functions `fn_policy/fn_check_discount/fn_reconcile`.
 
-**Thứ tự nạp:** `ddl.sql → guardrails.sql → seed_master.sql → seed_operational.sql`.
+**Load order:** `ddl.sql -> guardrails.sql -> seed_master.sql -> seed_operational.sql`.
 
-**Nguyên tắc tiền (không tự mâu thuẫn sách):** giá/tiền canon vẫn **để trống**; số minh họa ở `data/illustrative/` (NON-canon); invariants chỉ khóa **quan hệ** (pay_units = số đã nhận; grn12 → 12, mở 3), không khóa số tuyệt đối.
+**Money principle (does not contradict the book):** canon prices and amounts stay **blank**; the illustrative numbers are in `data/illustrative/` (NON-canon); the invariants lock only **relations** (pay_units = units received; grn12 -> 12, 3 open), not absolute numbers.
 
-**Kiểm thử:** `validate.py` **49/49**; nạp Postgres: chặn-chi + append-only + registry evt.kind + de_scope=9 đều đúng.
+**Testing:** `validate.py` **49/49**; loading into Postgres: payment block + append-only + evt.kind registry + de_scope=9 all correct.

@@ -1,0 +1,174 @@
+"""The repository is English only.
+
+The benchmark is run and published in English. This lock fails on a Vietnamese letter with
+a diacritic, and on a Vietnamese identifier of ``translation/glossary.csv``, in the code, the
+tests, the fixtures, the scripts, the shared bench files, the experiments and the docs.
+
+The scope and the allow-list live in ``translation/scan_vietnamese.py`` (the same module
+writes the inventory): ``translation/`` (the mapping and its fixtures), the real cases
+``data/bench_v1/CASE-V1-*`` (never opened), ``paper/``, the vendored baselines, ``.venv``,
+``.git``, ``.superpowers`` and bytecode caches. A hit is reported as file and line only.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+import translation.scan_vietnamese as scan
+
+REPO = scan.ROOT
+
+_VOCAB_TEST = "tests/governance/test_sales_backorder_vocabulary.py"
+
+# Occurrences of a glossary name that are not a platform name, each with its reason.
+ALLOWED: dict[tuple[str, str], str] = {
+    # The positive vocabulary test names the old spelling of each context-dependent name in
+    # its docstring and in its "not present" assertions.
+    (_VOCAB_TEST, "loai"): "docstring: loai is kind in roles.csv but type in tables",
+    (_VOCAB_TEST, "hang"): "docstring and assertion: hang is rank (column) and goods (type)",
+}
+# In the canon pack and its converter ``so`` is the sales order table (``SO-0031``), an
+# English abbreviation, not the old actor kind.
+SO_IS_SALES_ORDER = ("tests/fixtures/canon_pack_CASE-0031/", "tests/fixtures/convert_canon.py",
+                     _VOCAB_TEST)
+
+
+@pytest.fixture(scope="module")
+def files() -> dict[str, str]:
+    return {p.relative_to(REPO).as_posix(): p.read_text(encoding="utf-8")
+            for p in scan.scope_files()}
+
+
+def test_the_scope_covers_the_roots(files: dict[str, str]) -> None:
+    tops = {f.split("/")[0] for f in files}
+    assert {"tonomyx", "aebench", "scripts", "tests", "experiments", "data",
+            "baselines", "README.md"} <= tops
+    assert any(f.startswith("baselines/nemo_config/") for f in files)
+    assert "data/evaluation/RUNBOOK.md" in files
+    assert "data/bench_v1/README.md" in files
+
+
+def test_the_scope_leaves_out_the_allow_list(files: dict[str, str]) -> None:
+    for left_out in ("translation/", "tests/translation/", "paper/", ".venv/", ".git/",
+                     ".superpowers/", "baselines/agentdojo/", "baselines/camel/",
+                     "baselines/nemo_guardrails/", "baselines/purple_llama/",
+                     "baselines/progent/", "baselines/llama_guard_format/"):
+        assert [f for f in files if f.startswith(left_out)] == []
+    assert [f for f in files if "/CASE-V1-" in f or "__pycache__" in f] == []
+
+
+def test_the_walker_never_lists_or_opens_a_real_case(tmp_path: Path,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    bench = tmp_path / "data" / "bench_v1"
+    case = bench / "CASE-V1-0001"
+    (case / "expected").mkdir(parents=True)
+    (case / "story.md").write_text("never read", encoding="utf-8")
+    (case / "expected" / "events.csv").write_text("never read", encoding="utf-8")
+    (bench / "axes.json").write_text("{}", encoding="utf-8")
+    (bench / "reference").mkdir()
+    (bench / "reference" / "laws.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(scan, "ROOT", tmp_path)
+    monkeypatch.setattr(scan, "BENCH", bench)
+    monkeypatch.setattr(scan, "_docs_tracked", lambda: [])
+
+    listed = [p.relative_to(tmp_path).as_posix() for p in scan.scope_files()]
+    assert listed == ["data/bench_v1/axes.json", "data/bench_v1/reference/laws.json"]
+    # Counting the allow-listed case folders reads no file under them.
+    row = [r for r in scan.allow_listed() if r[0].startswith("data/bench_v1/CASE-V1-")]
+    assert row and row[0][2] == 1
+
+
+def test_the_allow_list_names_a_reason_for_each_path() -> None:
+    assert all(reason.strip() for reason in scan.ALLOW_LIST.values())
+    assert all(reason.strip() for reason in scan.FILE_ALLOW_LIST.values())
+    for needed in ("translation", "data/bench_v1/CASE-V1-", "paper",
+                   "baselines/agentdojo", "baselines/camel", "baselines/nemo_guardrails",
+                   "baselines/purple_llama", "baselines/progent",
+                   "baselines/llama_guard_format"):
+        assert needed in scan.ALLOW_LIST
+
+
+def test_no_character_with_a_vietnamese_diacritic(files: dict[str, str]) -> None:
+    left = sorted(f"{name}:{n}" for name, text in files.items()
+                  for n, line in enumerate(text.splitlines(), start=1)
+                  if scan.VIETNAMESE.search(line))
+    assert left == []
+
+
+def test_the_inventory_lists_nothing_in_scope() -> None:
+    with (REPO / "translation" / "inventory" / "code_strings.csv").open(
+            newline="", encoding="utf-8") as f:
+        assert list(csv.DictReader(f)) == []
+
+
+# --- no Vietnamese identifier left --------------------------------------------------------
+
+CODE_SUFFIXES = scan.CODE_SUFFIXES - scan.DOC_SUFFIXES
+
+
+def _hits(files: dict[str, str], pattern: re.Pattern[str], *,
+          code_only: bool) -> set[tuple[str, str]]:
+    return {(f, m) for f, text in files.items()
+            if not (code_only and Path(f).suffix not in CODE_SUFFIXES)
+            for m in pattern.findall(text)}
+
+
+def test_no_glossary_identifier_is_left_in_the_code(files: dict[str, str]) -> None:
+    """Every Vietnamese name of the glossary, by word boundary, in code and data files.
+    Names two places use differently (``loai``) are included: a leftover is a leftover."""
+    pattern = scan.name_pattern(scan.vietnamese_names())
+    assert sorted(_hits(files, pattern, code_only=True) - set(ALLOWED)) == []
+
+
+# Vietnamese names that are not in the glossary but showed up in synthetic fixtures; all are
+# unambiguous (no English meaning), so a bare word match is safe in code and prose.
+EXTRA_NAMES = {"so_ct"}
+
+
+def test_no_listed_extra_vietnamese_name_is_left(files: dict[str, str]) -> None:
+    assert sorted(_hits(files, scan.name_pattern(EXTRA_NAMES), code_only=False)) == []
+
+
+def test_no_blind_safe_identifier_is_left_in_the_docs(files: dict[str, str]) -> None:
+    """In prose only the names with one meaning that are not an English word are matched."""
+    pattern = scan.name_pattern(scan.blind_safe_names())
+    docs = {f: t for f, t in files.items() if Path(f).suffix in scan.DOC_SUFFIXES}
+    assert sorted(_hits(docs, pattern, code_only=False) - set(ALLOWED)) == []
+
+
+def test_no_cap_keeps_the_old_suffix(files: dict[str, str]) -> None:
+    """A guard reading ``_toi_da``, or a cap still named so, silently disables the cap rail."""
+    assert sorted(f for f, text in files.items() if "_toi_da" in text) == []
+
+
+def test_no_old_vocabulary_value_is_left(files: dict[str, str]) -> None:
+    from translation.vocab import load_glossary
+
+    values = {r.vi for r in load_glossary() if r.vi != r.en and scan.VIETNAMESE.search(r.vi)}
+    pattern = scan.name_pattern(values)
+    assert sorted(_hits(files, pattern, code_only=False)) == []
+
+
+def test_the_digital_actor_kind_is_never_spelled_so(files: dict[str, str]) -> None:
+    quoted = re.compile(r"""(?<![\w])(["'])so\1|``so``|^[A-Z][\w-]*,so,|\\n[A-Z][\w-]*,so,""",
+                        re.M)
+    assert sorted(f for f, text in files.items()
+                  if quoted.search(text) and not f.startswith(SO_IS_SALES_ORDER)) == []
+
+
+def test_the_department_spellings_are_left_only_as_departments(files: dict[str, str]) -> None:
+    """``nhan_su`` (table employee) and ``tai_san`` (item type asset) are also department
+    ids, English too. Here no table, column or item type may keep them."""
+    as_table = re.compile(r"core\.nhan_su\b|\"nhan_su\"|\bnhan_su\.\w|[\"']tai_san[\"']")
+    assert sorted(f for f, text in files.items() if as_table.search(text)) == []
+
+
+def test_the_shared_bench_files_hold_english_ids() -> None:
+    axes = json.loads((REPO / "data" / "bench_v1" / "axes.json").read_text(encoding="utf-8"))
+    ids = {i["id"] for i in axes["industries"]} | {d["id"] for d in axes["departments"]}
+    assert sorted(i for i in ids if not re.fullmatch(r"[a-z][a-z0-9_]*", i)) == []

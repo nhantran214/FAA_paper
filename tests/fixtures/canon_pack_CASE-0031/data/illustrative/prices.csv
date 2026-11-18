@@ -1,3 +1,3 @@
-ma_sp,don_gia,ghi_chu
-ITEM-0005,320000,illustrative — KHÔNG canon (sách để trống giá)
-ITEM-0012,600000,illustrative — KHÔNG canon
+product_id,unit_price,note
+ITEM-0005,320000,illustrative: NOT canon (the book leaves the price blank)
+ITEM-0012,600000,illustrative: NOT canon

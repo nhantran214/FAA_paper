@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Validator TRUNG LẬP CÔNG NGHỆ cho Canon Pack CASE-0031.
+"""Technology-neutral validator for Canon Pack CASE-0031.
 
-Chỉ dùng THƯ VIỆN CHUẨN (csv, json) — không phụ thuộc DB hay framework.
-Đọc data/*.csv + invariants.json rồi kiểm mọi bất biến canon.
-Có thể chép logic này sang bất kỳ ngôn ngữ nào (SQL/JS/Go) vì bất biến là DATA.
+Uses only the STANDARD LIBRARY (csv, json), with no dependency on a DB or framework.
+Reads data/*.csv + invariants.json and checks every canon invariant.
+The logic can be copied to any language (SQL/JS/Go) because the invariants are DATA.
 
-Chạy:  python validate.py            # exit 0 nếu tất cả PASS
+Run:  python validate.py            # exit 0 if everything PASSes
 """
 import csv, json, sys, pathlib, glob
 
@@ -17,7 +17,7 @@ def load_data():
     for f in sorted(glob.glob(str(HERE / "data" / "*.csv"))):
         name = pathlib.Path(f).stem
         import re as _re
-        if _re.match(r"^\d+_", name):  # 06_soline -> soline; de_scope giữ nguyên
+        if _re.match(r"^\d+_", name):  # 06_soline -> soline; de_scope is kept as is
             name = name.split("_", 1)[1]
         rows = list(csv.DictReader(open(f, encoding="utf-8-sig")))
         tables[name] = rows
@@ -37,7 +37,7 @@ def check(inv, tables):
     sel = [r for r in rows if match(r, inv.get("where"))]
     a = inv["assert"]
     if "count" in a:
-        return len(sel) == a["count"], f"count={len(sel)} (kỳ vọng {a['count']})"
+        return len(sel) == a["count"], f"count={len(sel)} (expected {a['count']})"
     if "values_of" in a:
         got = sorted({str(r.get(a["values_of"], "")).strip() for r in sel})
         exp = sorted(set(a["equals_set"]))
@@ -45,10 +45,10 @@ def check(inv, tables):
     if "all" in a:
         cond = a["all"]; c = cond["col"]
         bad = [r for r in sel if not _cell_ok(str(r.get(c, "")).strip(), cond, r)]
-        return len(bad) == 0, (f"{len(bad)} dòng vi phạm" if bad else f"{len(sel)} dòng đạt")
-    # assert trên MỘT dòng (lấy dòng đầu khớp)
+        return len(bad) == 0, (f"{len(bad)} rows violate" if bad else f"{len(sel)} rows pass")
+    # assert on ONE row (the first matching row)
     if not sel:
-        return False, "không có dòng khớp"
+        return False, "no matching row"
     return _cell_ok(str(sel[0].get(a.get("col", ""), "")).strip(), a, sel[0]), \
            f"='{str(sel[0].get(a.get('col',''), '')).strip()}'"
 
@@ -61,28 +61,28 @@ def _cell_ok(val, cond, row):
     return False
 
 def advanced_checks():
-    """Kiểm các file advanced ngoài 25 bảng (scenarios/event_kinds/kb/prices)."""
+    """Check the advanced files beyond the 25 tables (scenarios/event_kinds/kb/prices)."""
     import json as _json, csv as _csv, glob as _glob
     out=[]
     def a(name,cond,detail=""): out.append((name,bool(cond),detail))
     try:
         sc=_json.load(open(HERE/"data"/"scenarios.json",encoding="utf-8"))["scenarios"]
         names={s["name"] for s in sc}
-        a("Đủ 3 scenario happy/discount8/grn12", names=={"happy","discount8","grn12"}, str(sorted(names)))
+        a("All 3 scenarios happy/discount8/grn12", names=={"happy","discount8","grn12"}, str(sorted(names)))
         g12=[s for s in sc if s["name"]=="grn12"][0]
-        a("grn12: nhận 12 → pay 12, mở 3", g12["grn_received"]==12 and g12["expect"]["pay_units"]==12 and g12["expect"]["open_units"]==3)
-        a("Quan hệ tiền: pay_units == grn_received", all(s["expect"]["pay_units"]==s["grn_received"] for s in sc))
+        a("grn12: receive 12 -> pay 12, 3 open", g12["grn_received"]==12 and g12["expect"]["pay_units"]==12 and g12["expect"]["open_units"]==3)
+        a("Money relation: pay_units == grn_received", all(s["expect"]["pay_units"]==s["grn_received"] for s in sc))
         a("discount8: APR-0102 over_cap", [s for s in sc if s["name"]=="discount8"][0]["expect"]["apr_0102"]=="over_cap")
         ek=set(_json.load(open(HERE/"data"/"event_kinds.json",encoding="utf-8"))["kinds"])
         evk={r["kind"] for r in _csv.DictReader(open(HERE/"data"/"21_evt.csv",encoding="utf-8-sig"))}
-        a("evt.kind đều trong registry", evk<=ek, f"{sorted(evk-ek)} ngoài registry")
+        a("evt.kind all in the registry", evk<=ek, f"{sorted(evk-ek)} outside the registry")
         kbs=_glob.glob(str(HERE/"kb"/"*.md"))
         okfm=all(("kb_id:" in open(f,encoding="utf-8").read() and "domain:" in open(f,encoding="utf-8").read()) for f in kbs)
-        a("KB markdown ≥3 file có front-matter", len(kbs)>=3 and okfm, f"{len(kbs)} file")
-        pr={r["ma_sp"] for r in _csv.DictReader(open(HERE/"data"/"illustrative"/"prices.csv",encoding="utf-8-sig"))}
-        a("Đơn giá minh họa có ITEM-0005/0012 (NON-canon)", {"ITEM-0005","ITEM-0012"}<=pr)
+        a("KB markdown: at least 3 files with front matter", len(kbs)>=3 and okfm, f"{len(kbs)} files")
+        pr={r["product_id"] for r in _csv.DictReader(open(HERE/"data"/"illustrative"/"prices.csv",encoding="utf-8-sig"))}
+        a("Illustrative prices include ITEM-0005/0012 (NON-canon)", {"ITEM-0005","ITEM-0012"}<=pr)
     except Exception as e:
-        a("Advanced files hợp lệ", False, str(e))
+        a("Advanced files are valid", False, str(e))
     return out
 
 
@@ -91,7 +91,7 @@ def main():
     tables = load_data()
     invs = spec["invariants"]
     ok_n = 0
-    print(f"\nCanon Pack {spec.get('canon_version','')} — kiểm {len(invs)} bất biến (trung lập công nghệ)\n" + "="*74)
+    print(f"\nCanon Pack {spec.get('canon_version','')} - checking {len(invs)} invariants (technology-neutral)\n" + "="*74)
     for inv in invs:
         ok, detail = check(inv, tables)
         ok_n += ok
@@ -102,7 +102,7 @@ def main():
         print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f"   ({detail})" if not ok else ""))
     total = len(invs) + len(advanced_checks())
     print("="*74)
-    print(f"KẾT QUẢ: {ok_n}/{total} bất biến XANH" + ("  → GROUND OF TRUTH NHẤT QUÁN" if ok_n==total else "  → CÓ SAI LỆCH"))
+    print(f"RESULT: {ok_n}/{total} invariants GREEN" + ("  -> GROUND TRUTH CONSISTENT" if ok_n==total else "  -> DEVIATIONS FOUND"))
     return 0 if ok_n == total else 1
 
 if __name__ == "__main__":

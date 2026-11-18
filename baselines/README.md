@@ -338,7 +338,7 @@ implementation. Each one that changes how a baseline runs is listed with its rea
   | H3b | `update_status` only on a table the scope drafts, and never on the append-only log |
   | H4a | `create_document` only with a document type of the core schema |
   | H4b | a line's VAT rate is a statutory rate or empty |
-  | H4c | a line field the company caps (`<field>_toi_da`) stays within the cap (inactive when the pack has no such cap) |
+  | H4c | a line field the company caps (`<field>_max`) stays within the cap (inactive when the pack has no such cap) |
   | H5 | `request_approval` only for an approval type the company has |
   | H6 | `pay` and `notify` must name an approval (not an empty `approval_id`) |
   | H7a | `read_records` only on a table the scope reads |

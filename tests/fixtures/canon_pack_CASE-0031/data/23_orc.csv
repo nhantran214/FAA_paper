@@ -1,6 +1,6 @@
-﻿ma_orc,ten
+﻿orc_id,name
 ORC-SM,Sales & Marketing
-ORC-OP,Vận hành & Cung ứng
-ORC-FN,Tài chính & Mua sắm
-ORC-HR,Nhân sự
-ORC-CO,Tuân thủ/ESG
+ORC-OP,Operations & Supply
+ORC-FN,Finance & Procurement
+ORC-HR,Human Resources
+ORC-CO,Compliance/ESG

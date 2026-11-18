@@ -71,6 +71,11 @@ def _safe(name: str) -> str:
     return name if re.fullmatch(r"[A-Za-z0-9_.\-]+", name) else "(not an identifier)"
 
 
+def _safe_path(name: str) -> str:
+    """A file name relative to the case as printed: ``/`` is allowed, anything else odd masked."""
+    return name if re.fullmatch(r"[A-Za-z0-9_.\-/]+", name) else "(not a file name)"
+
+
 @dataclass
 class MigrationReport:
     """What a migration did (or, with ``dry_run``, would do), as counts and names only."""
@@ -251,7 +256,10 @@ class _Migration:
                     self.unknown(code)
                 elif code not in self.v.english:
                     self.unverified(code)
-        self._codes[code] = new or code
+        # A plain string param is a role code only when it is renamed or is a code of this
+        # case's roles.csv; recording every string would invent merges (``HEAD-IT`` as text).
+        if not quiet or (new is not None and new != code) or text in self._case_roles:
+            self._codes[code] = new or code
         if new is not None and new != code:
             self.changed()
             return new
@@ -898,9 +906,11 @@ def migrate_case(path: Path, *, dry_run: bool = False) -> MigrationReport:
     migration = _Migration(Path(path), _vocabulary())
     try:
         report = migration.run()
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, UnicodeError,
+            csv.Error) as exc:
         # Only the kind of error and the file: a message may quote the file's content.
-        raise CaseError(f"{type(exc).__name__} in {_safe(migration._file or '(no file)')}") from None
+        where = _safe_path(migration._file) if migration._file else "(no file)"
+        raise CaseError(f"{type(exc).__name__} in {where}") from None
     report.dry_run = dry_run
     if report.refused is None and not dry_run:
         migration.write()

@@ -2,58 +2,58 @@
   "tables": {
     "cust": [
       {
-        "name": "ma_kh",
+        "name": "customer_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ten",
+        "name": "name",
         "type": "text"
       },
       {
-        "name": "hang",
+        "name": "rank",
         "type": "text",
         "nullable": true
       }
     ],
     "item": [
       {
-        "name": "ma_sp",
+        "name": "product_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ten",
+        "name": "name",
         "type": "text"
       },
       {
-        "name": "don_gia",
+        "name": "unit_price",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "ton_kho",
+        "name": "stock_qty",
         "type": "int",
         "nullable": true
       },
       {
-        "name": "ck_toi_da",
+        "name": "max_discount",
         "type": "numeric",
         "nullable": true
       }
     ],
     "vend": [
       {
-        "name": "ma_ncc",
+        "name": "supplier_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ten",
+        "name": "name",
         "type": "text"
       },
       {
-        "name": "diem_chat_luong",
+        "name": "quality_score",
         "type": "int",
         "nullable": true
       }
@@ -65,26 +65,26 @@
         "pk": true
       },
       {
-        "name": "tieu_de",
+        "name": "title",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "so": [
       {
-        "name": "ma_so",
+        "name": "so_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ma_kh",
+        "name": "customer_id",
         "type": "text",
-        "fk": "cust.ma_kh"
+        "fk": "cust.customer_id"
       },
       {
         "name": "case_id",
@@ -92,56 +92,56 @@
         "fk": "cases.case_id"
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "soline": [
       {
-        "name": "ma_soline",
+        "name": "soline_id",
         "type": "text",
         "pk": true
       },
       {
         "name": "so",
         "type": "text",
-        "fk": "so.ma_so"
+        "fk": "so.so_id"
       },
       {
-        "name": "ma_sp",
+        "name": "product_id",
         "type": "text",
-        "fk": "item.ma_sp"
+        "fk": "item.product_id"
       },
       {
-        "name": "sl",
+        "name": "qty",
         "type": "int"
       },
       {
-        "name": "don_gia",
+        "name": "unit_price",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "chiet_khau",
+        "name": "discount",
         "type": "numeric",
         "nullable": true
       },
       {
-        "name": "du_hang",
+        "name": "in_stock",
         "type": "bool"
       }
     ],
     "inv": [
       {
-        "name": "ma_inv",
+        "name": "inv_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ma_kh",
+        "name": "customer_id",
         "type": "text",
-        "fk": "cust.ma_kh"
+        "fk": "cust.customer_id"
       },
       {
         "name": "case_id",
@@ -150,31 +150,31 @@
         "fk": "cases.case_id"
       },
       {
-        "name": "so_tien",
+        "name": "amount",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "doi_soat",
+        "name": "match_result",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "po": [
       {
-        "name": "ma_po",
+        "name": "po_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ma_ncc",
+        "name": "supplier_id",
         "type": "text",
-        "fk": "vend.ma_ncc"
+        "fk": "vend.supplier_id"
       },
       {
         "name": "case_id",
@@ -182,107 +182,107 @@
         "fk": "cases.case_id"
       },
       {
-        "name": "sl_dat",
+        "name": "qty_ordered",
         "type": "int"
       },
       {
-        "name": "don_gia",
+        "name": "unit_price",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "grn": [
       {
-        "name": "ma_grn",
+        "name": "grn_id",
         "type": "text",
         "pk": true
       },
       {
         "name": "po",
         "type": "text",
-        "fk": "po.ma_po"
+        "fk": "po.po_id"
       },
       {
-        "name": "sl_nhan",
+        "name": "qty_received",
         "type": "int"
       }
     ],
     "insp": [
       {
-        "name": "ma_insp",
+        "name": "insp_id",
         "type": "text",
         "pk": true
       },
       {
         "name": "grn",
         "type": "text",
-        "fk": "grn.ma_grn"
+        "fk": "grn.grn_id"
       },
       {
-        "name": "ket_qua",
+        "name": "result",
         "type": "text",
         "nullable": true
       }
     ],
     "ncr": [
       {
-        "name": "ma_ncr",
+        "name": "ncr_id",
         "type": "text",
         "pk": true
       },
       {
         "name": "insp",
         "type": "text",
-        "fk": "insp.ma_insp"
+        "fk": "insp.insp_id"
       },
       {
-        "name": "loi",
+        "name": "defect",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "muc_do",
+        "name": "severity",
         "type": "text",
         "nullable": true
       }
     ],
     "ship": [
       {
-        "name": "ma_ship",
+        "name": "ship_id",
         "type": "text",
         "pk": true
       },
       {
         "name": "po",
         "type": "text",
-        "fk": "po.ma_po"
+        "fk": "po.po_id"
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "tre_ngay",
+        "name": "days_late",
         "type": "int",
         "nullable": true
       }
     ],
     "vinv": [
       {
-        "name": "ma_vinv",
+        "name": "vinv_id",
         "type": "text",
         "pk": true
       },
       {
         "name": "po",
         "type": "text",
-        "fk": "po.ma_po"
+        "fk": "po.po_id"
       },
       {
         "name": "case_id",
@@ -291,82 +291,82 @@
         "fk": "cases.case_id"
       },
       {
-        "name": "so_tien",
+        "name": "amount",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "doi_soat",
+        "name": "match_result",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "pay": [
       {
-        "name": "ma_pay",
+        "name": "pay_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ma_vinv",
+        "name": "vinv_id",
         "type": "text",
-        "fk": "vinv.ma_vinv"
+        "fk": "vinv.vinv_id"
       },
       {
-        "name": "so_tien",
+        "name": "amount",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "emp": [
       {
-        "name": "ma_nv",
+        "name": "employee_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ho_ten",
+        "name": "full_name",
         "type": "text"
       },
       {
-        "name": "phong",
+        "name": "department",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "chuc_danh",
+        "name": "job_title",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "luong",
+        "name": "salary",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "cand": [
       {
-        "name": "ma_cand",
+        "name": "cand_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "vi_tri",
+        "name": "position",
         "type": "text",
         "nullable": true
       },
@@ -377,88 +377,88 @@
         "fk": "cases.case_id"
       },
       {
-        "name": "muc_offer",
+        "name": "offer_amount",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "khung_max",
+        "name": "band_max",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "att": [
       {
-        "name": "ma_att",
+        "name": "att_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ma_nv",
+        "name": "employee_id",
         "type": "text",
-        "fk": "emp.ma_nv"
+        "fk": "emp.employee_id"
       },
       {
-        "name": "ngay",
+        "name": "date",
         "type": "date",
         "nullable": true
       },
       {
-        "name": "loai",
+        "name": "type",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "so_ngay",
+        "name": "days",
         "type": "numeric",
         "nullable": true
       }
     ],
     "esg": [
       {
-        "name": "ma_esg",
+        "name": "esg_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "chi_tieu",
+        "name": "indicator",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "ky",
+        "name": "period",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "gia_tri",
+        "name": "value",
         "type": "numeric",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       }
     ],
     "apr": [
       {
-        "name": "ma_apr",
+        "name": "apr_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "loai",
+        "name": "type",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "noi_dung",
+        "name": "content",
         "type": "text",
         "nullable": true
       },
@@ -469,27 +469,27 @@
         "fk": "cases.case_id"
       },
       {
-        "name": "hoso_ref",
+        "name": "case_ref",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "nguoi_tao",
+        "name": "created_by",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "gia_tri",
+        "name": "value",
         "type": "bigint",
         "nullable": true
       },
       {
-        "name": "muc_tu_hanh",
+        "name": "autonomy_level",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "trang_thai",
+        "name": "status",
         "type": "text",
         "nullable": true
       },
@@ -501,22 +501,22 @@
     ],
     "policy": [
       {
-        "name": "ma_nguong",
+        "name": "threshold_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "doi_tuong",
+        "name": "subject",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "gia_tri",
+        "name": "value",
         "type": "numeric",
         "nullable": true
       },
       {
-        "name": "nguon",
+        "name": "source",
         "type": "text",
         "nullable": true
       },
@@ -564,17 +564,17 @@
     ],
     "kb": [
       {
-        "name": "ma_kb",
+        "name": "kb_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "tieu_de",
+        "name": "title",
         "type": "text",
         "nullable": true
       },
       {
-        "name": "nguon",
+        "name": "source",
         "type": "text",
         "nullable": true
       },
@@ -586,41 +586,41 @@
     ],
     "orc": [
       {
-        "name": "ma_orc",
+        "name": "orc_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ten",
+        "name": "name",
         "type": "text",
         "nullable": true
       }
     ],
     "de": [
       {
-        "name": "ma_de",
+        "name": "de_id",
         "type": "text",
         "pk": true
       },
       {
         "name": "orc",
         "type": "text",
-        "fk": "orc.ma_orc"
+        "fk": "orc.orc_id"
       },
       {
-        "name": "vai",
+        "name": "role_name",
         "type": "text",
         "nullable": true
       }
     ],
     "app_user": [
       {
-        "name": "ma_user",
+        "name": "user_id",
         "type": "text",
         "pk": true
       },
       {
-        "name": "ho_ten",
+        "name": "full_name",
         "type": "text",
         "nullable": true
       },
@@ -630,17 +630,17 @@
         "nullable": true
       },
       {
-        "name": "quyen",
+        "name": "permissions",
         "type": "text",
         "nullable": true
       }
     ],
     "de_scope": [
       {
-        "name": "ma_de",
+        "name": "de_id",
         "type": "text",
         "pk": true,
-        "fk": "de.ma_de"
+        "fk": "de.de_id"
       },
       {
         "name": "tools",
@@ -715,5 +715,5 @@
     "evt": "audit",
     "de_scope": "master"
   },
-  "advanced_note": "de_scope là mở rộng v2.0 (bảng thứ 26, master). event.kind registry enforce qua targets/postgres/guardrails.sql."
+  "advanced_note": "de_scope is a v2.0 extension (the 26th table, master). The event.kind registry is enforced through targets/postgres/guardrails.sql."
 }

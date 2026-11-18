@@ -1,4 +1,4 @@
-ma_de,tools,read_tables,draft_tables,create_apr,kb_domain,autonomy,budget_usd,send_email
+de_id,tools,read_tables,draft_tables,create_apr,kb_domain,autonomy,budget_usd,send_email
 DE-SM-01,read_records|search_kb|write_draft|log_event,cust|item,so|soline,no,sales,L2,0.05,no
 DE-SM-02,read_records|search_kb|write_draft|create_approval|log_event,cust|item|policy,so|soline,yes,sales,L2,0.05,after_apr
 DE-OP-01,read_records|log_event,item|so|soline,,no,operations,L1,0.02,no

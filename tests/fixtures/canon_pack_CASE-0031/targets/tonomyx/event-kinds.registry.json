@@ -1,4 +1,4 @@
-{"note":"Registry evt.kind của TonomyX (§5.5) — vocab của tool service (phụ thuộc stack).",
+{"note":"The TonomyX evt.kind registry (§5.5): the tool service's vocabulary (stack-dependent).",
  "kinds":["case_opened","task_dispatched","task_completed","inquiry_classified","clarification_needed",
  "draft_created","approval_requested","approval_decided","approval_escalated","external_send",
  "shortage_detected","supply_requested","grn_recorded","exception_raised","vinv_received",

@@ -1,0 +1,17 @@
+path,reason,files
+translation,the mapping and its fixtures hold Vietnamese on purpose,16
+tests/translation,fixtures for the migration script are Vietnamese on purpose,45
+data/bench_v1/CASE-V1-* (folders),"real cases, never opened by tooling (paper isolation)",96
+paper,"paper workspace, gitignored",81
+baselines/agentdojo,vendored upstream code,36977
+baselines/camel,vendored upstream code,121
+baselines/nemo_guardrails,vendored upstream code,2410
+baselines/purple_llama,vendored upstream code,950
+baselines/progent,vendored upstream code,608
+baselines/llama_guard_format,vendored upstream code,4
+.venv,virtual environment,0
+.git,version control,0
+.superpowers,agent working files,0
+__pycache__,bytecode caches,0
+tests/quality/test_comments_are_english.py,the comment scanner holds Vietnamese sample sentences and the diacritic set,1
+tests/quality/test_english_only.py,"the lock itself spells the patterns it forbids (the old suffix, the old kind ``so``)",1

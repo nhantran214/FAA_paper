@@ -1,7 +1,7 @@
-﻿ma_nguong,doi_tuong,gia_tri,nguon,version
-NG-CK-0005,Discount cap KB-0003 (maximum 5%),0.05,TriThuc,1
-NG-TON-MIN-0012,ITEM-0012 (minimum need of the order),15,TriThuc,1
-NG-PO-MAX,PO (limit): set by the company,,TriThuc,1
-NG-CHI-MAX,PAY (payment request threshold): set by the company,,TriThuc,1
-NG-NCC-MIN,VEND (minimum score): source not published,,TriThuc,1
-NG-LUONG-KD-MAX,Salary/offer band for Sales Staff: TH0,,TriThuc,1
+﻿threshold_id,subject,value,source,version
+THR-DISC-0005,Discount cap KB-0003 (maximum 5%),0.05,KnowledgeBase,1
+THR-STOCK-MIN-0012,ITEM-0012 (minimum need of the order),15,KnowledgeBase,1
+THR-PO-MAX,PO (limit): set by the company,,KnowledgeBase,1
+THR-PAY-MAX,PAY (payment request threshold): set by the company,,KnowledgeBase,1
+THR-VEND-MIN,VEND (minimum score): source not published,,KnowledgeBase,1
+THR-SALARY-SALES-MAX,Salary/offer band for Sales Staff: TH0,,KnowledgeBase,1

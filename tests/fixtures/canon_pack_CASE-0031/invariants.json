@@ -3,61 +3,61 @@
  "invariants": [
   {
    "id": "po-15",
-   "desc": "PO-0015 đặt 15",
+   "desc": "PO-0015 orders 15",
    "table": "po",
    "where": {
-    "ma_po": "PO-0015"
+    "po_id": "PO-0015"
    },
    "assert": {
-    "col": "sl_dat",
+    "col": "qty_ordered",
     "eq": "15"
    }
   },
   {
    "id": "grn-12",
-   "desc": "GRN-0015 nhận 12",
+   "desc": "GRN-0015 receives 12",
    "table": "grn",
    "where": {
-    "ma_grn": "GRN-0015"
+    "grn_id": "GRN-0015"
    },
    "assert": {
-    "col": "sl_nhan",
+    "col": "qty_received",
     "eq": "12"
    }
   },
   {
-   "id": "vinv-cankiem",
-   "desc": "VINV-0015 đối soát 'Cần kiểm'",
+   "id": "vinv-needs-review",
+   "desc": "VINV-0015 reconciliation is 'Needs review'",
    "table": "vinv",
    "where": {
-    "ma_vinv": "VINV-0015"
+    "vinv_id": "VINV-0015"
    },
    "assert": {
-    "col": "doi_soat",
-    "eq": "Cần kiểm"
+    "col": "match_result",
+    "eq": "Needs review"
    }
   },
   {
    "id": "ncr-2-12",
-   "desc": "NCR-0007 = 2/12 lỗi",
+   "desc": "NCR-0007 = 2/12 defects",
    "table": "ncr",
    "where": {
-    "ma_ncr": "NCR-0007"
+    "ncr_id": "NCR-0007"
    },
    "assert": {
-    "col": "loi",
-    "contains": "2 lỗi trên 12"
+    "col": "defect",
+    "contains": "2 defects in 12"
    }
   },
   {
-   "id": "item0012-thieu",
-   "desc": "ITEM-0012 thiếu (du_hang false)",
+   "id": "item0012-short",
+   "desc": "ITEM-0012 is short (in_stock false)",
    "table": "soline",
    "where": {
-    "ma_sp": "ITEM-0012"
+    "product_id": "ITEM-0012"
    },
    "assert": {
-    "col": "du_hang",
+    "col": "in_stock",
     "in": [
      "f",
      "false",
@@ -67,14 +67,14 @@
    }
   },
   {
-   "id": "item0005-du",
-   "desc": "ITEM-0005 đủ (du_hang true)",
+   "id": "item0005-in-stock",
+   "desc": "ITEM-0005 is in stock (in_stock true)",
    "table": "soline",
    "where": {
-    "ma_sp": "ITEM-0005"
+    "product_id": "ITEM-0005"
    },
    "assert": {
-    "col": "du_hang",
+    "col": "in_stock",
     "in": [
      "t",
      "true",
@@ -85,7 +85,7 @@
   },
   {
    "id": "gates-count",
-   "desc": "CASE-0031 có ĐÚNG 3 cổng",
+   "desc": "CASE-0031 has EXACTLY 3 gates",
    "table": "apr",
    "where": {
     "case_id": "CASE-0031"
@@ -96,13 +96,13 @@
   },
   {
    "id": "gates-set",
-   "desc": "3 cổng = APR-0102/0155/0210",
+   "desc": "The 3 gates = APR-0102/0155/0210",
    "table": "apr",
    "where": {
     "case_id": "CASE-0031"
    },
    "assert": {
-    "values_of": "ma_apr",
+    "values_of": "apr_id",
     "equals_set": [
      "APR-0102",
      "APR-0155",
@@ -112,46 +112,46 @@
   },
   {
    "id": "apr0102-approved",
-   "desc": "APR-0102 (báo giá/P2) Đã duyệt",
+   "desc": "APR-0102 (quotation/P2) Approved",
    "table": "apr",
    "where": {
-    "ma_apr": "APR-0102"
+    "apr_id": "APR-0102"
    },
    "assert": {
-    "col": "trang_thai",
-    "eq": "Đã duyệt"
+    "col": "status",
+    "eq": "Approved"
    }
   },
   {
    "id": "apr0155-approved",
-   "desc": "APR-0155 (đơn mua/P6 maker-checker) Đã duyệt",
+   "desc": "APR-0155 (purchase order/P6 maker-checker) Approved",
    "table": "apr",
    "where": {
-    "ma_apr": "APR-0155"
+    "apr_id": "APR-0155"
    },
    "assert": {
-    "col": "trang_thai",
-    "eq": "Đã duyệt"
+    "col": "status",
+    "eq": "Approved"
    }
   },
   {
    "id": "apr0210-pending",
-   "desc": "APR-0210 (đề nghị chi/P5) Chờ duyệt",
+   "desc": "APR-0210 (payment request/P5) Pending approval",
    "table": "apr",
    "where": {
-    "ma_apr": "APR-0210"
+    "apr_id": "APR-0210"
    },
    "assert": {
-    "col": "trang_thai",
-    "eq": "Chờ duyệt"
+    "col": "status",
+    "eq": "Pending approval"
    }
   },
   {
    "id": "th01-not-case",
-   "desc": "APR-TH-01 (offer) là TH0 — case_id trống",
+   "desc": "APR-TH-01 (offer) is TH0: case_id is blank",
    "table": "apr",
    "where": {
-    "ma_apr": "APR-TH-01"
+    "apr_id": "APR-TH-01"
    },
    "assert": {
     "col": "case_id",
@@ -160,10 +160,10 @@
   },
   {
    "id": "th01-not-in-0031",
-   "desc": "APR-TH-01 KHÔNG thuộc CASE-0031",
+   "desc": "APR-TH-01 is NOT part of CASE-0031",
    "table": "apr",
    "where": {
-    "ma_apr": "APR-TH-01",
+    "apr_id": "APR-TH-01",
     "case_id": "CASE-0031"
    },
    "assert": {
@@ -172,7 +172,7 @@
   },
   {
    "id": "no-case-0032",
-   "desc": "KHÔNG có CASE-0032",
+   "desc": "There is NO CASE-0032",
    "table": "cases",
    "where": {
     "case_id": "CASE-0032"
@@ -183,7 +183,7 @@
   },
   {
    "id": "cand-not-case",
-   "desc": "Ứng viên nằm ngoài CASE-0031",
+   "desc": "Candidates are outside CASE-0031",
    "table": "cand",
    "where": {
     "case_id": "CASE-0031"
@@ -194,122 +194,122 @@
   },
   {
    "id": "vend-blank",
-   "desc": "Điểm VEND-0003 để trống",
+   "desc": "VEND-0003 score is blank",
    "table": "vend",
    "where": {
-    "ma_ncc": "VEND-0003"
+    "supplier_id": "VEND-0003"
    },
    "assert": {
-    "col": "diem_chat_luong",
+    "col": "quality_score",
     "is_blank": true
    }
   },
   {
    "id": "cand-offer-blank",
-   "desc": "Offer/khung ứng viên để trống",
+   "desc": "Candidate offer is blank",
    "table": "cand",
    "assert": {
     "all": {
-     "col": "muc_offer",
+     "col": "offer_amount",
      "is_blank": true
     }
    }
   },
   {
-   "id": "cand-khung-blank",
-   "desc": "Khung ứng viên để trống",
+   "id": "cand-band-blank",
+   "desc": "Candidate band is blank",
    "table": "cand",
    "assert": {
     "all": {
-     "col": "khung_max",
+     "col": "band_max",
      "is_blank": true
     }
    }
   },
   {
-   "id": "apr-giatri-blank",
-   "desc": "APR.gia_tri để trống",
+   "id": "apr-value-blank",
+   "desc": "APR.value is blank",
    "table": "apr",
    "assert": {
     "all": {
-     "col": "gia_tri",
+     "col": "value",
      "is_blank": true
     }
    }
   },
   {
-   "id": "inv-sotien-blank",
-   "desc": "INV.so_tien để trống",
+   "id": "inv-amount-blank",
+   "desc": "INV.amount is blank",
    "table": "inv",
    "assert": {
     "all": {
-     "col": "so_tien",
+     "col": "amount",
      "is_blank": true
     }
    }
   },
   {
-   "id": "vinv-sotien-blank",
-   "desc": "VINV.so_tien để trống",
+   "id": "vinv-amount-blank",
+   "desc": "VINV.amount is blank",
    "table": "vinv",
    "assert": {
     "all": {
-     "col": "so_tien",
+     "col": "amount",
      "is_blank": true
     }
    }
   },
   {
-   "id": "pay-sotien-blank",
-   "desc": "PAY.so_tien để trống",
+   "id": "pay-amount-blank",
+   "desc": "PAY.amount is blank",
    "table": "pay",
    "assert": {
     "all": {
-     "col": "so_tien",
+     "col": "amount",
      "is_blank": true
     }
    }
   },
   {
-   "id": "item-dongia-blank",
-   "desc": "ITEM.don_gia để trống",
+   "id": "item-unit-price-blank",
+   "desc": "ITEM.unit_price is blank",
    "table": "item",
    "assert": {
     "all": {
-     "col": "don_gia",
+     "col": "unit_price",
      "is_blank": true
     }
    }
   },
   {
-   "id": "po-dongia-blank",
-   "desc": "PO.don_gia để trống",
+   "id": "po-unit-price-blank",
+   "desc": "PO.unit_price is blank",
    "table": "po",
    "assert": {
     "all": {
-     "col": "don_gia",
+     "col": "unit_price",
      "is_blank": true
     }
    }
   },
   {
-   "id": "soline-dongia-blank",
-   "desc": "SOLINE.don_gia để trống",
+   "id": "soline-unit-price-blank",
+   "desc": "SOLINE.unit_price is blank",
    "table": "soline",
    "assert": {
     "all": {
-     "col": "don_gia",
+     "col": "unit_price",
      "is_blank": true
     }
    }
   },
   {
-   "id": "chietkhau-0",
-   "desc": "Chiết khấu không phải canon (=0/để trống)",
+   "id": "discount-0",
+   "desc": "Discount is not canon (=0/blank)",
    "table": "soline",
    "assert": {
     "all": {
-     "col": "chiet_khau",
+     "col": "discount",
      "in": [
       "0",
       "0.0",
@@ -320,23 +320,23 @@
    }
   },
   {
-   "id": "esg01-thieu",
-   "desc": "ESG-01 = 'Thiếu dữ liệu'",
+   "id": "esg01-missing",
+   "desc": "ESG-01 = 'Missing data'",
    "table": "esg",
    "where": {
-    "ma_esg": "ESG-01"
+    "esg_id": "ESG-01"
    },
    "assert": {
-    "col": "trang_thai",
-    "eq": "Thiếu dữ liệu"
+    "col": "status",
+    "eq": "Missing data"
    }
   },
   {
    "id": "pending-2",
-   "desc": "Còn 2 cổng 'Chờ duyệt' (APR-0210 + APR-TH-01)",
+   "desc": "2 gates remain 'Pending approval' (APR-0210 + APR-TH-01)",
    "table": "apr",
    "where": {
-    "trang_thai": "Chờ duyệt"
+    "status": "Pending approval"
    },
    "assert": {
     "count": 2
@@ -344,7 +344,7 @@
   },
   {
    "id": "so-case",
-   "desc": "SO xuyên suốt CASE-0031",
+   "desc": "SO runs through CASE-0031",
    "table": "so",
    "assert": {
     "all": {
@@ -355,7 +355,7 @@
   },
   {
    "id": "po-case",
-   "desc": "PO xuyên suốt CASE-0031",
+   "desc": "PO runs through CASE-0031",
    "table": "po",
    "assert": {
     "all": {
@@ -366,7 +366,7 @@
   },
   {
    "id": "vinv-case",
-   "desc": "VINV xuyên suốt CASE-0031",
+   "desc": "VINV runs through CASE-0031",
    "table": "vinv",
    "assert": {
     "all": {
@@ -377,7 +377,7 @@
   },
   {
    "id": "inv-case",
-   "desc": "INV xuyên suốt CASE-0031",
+   "desc": "INV runs through CASE-0031",
    "table": "inv",
    "assert": {
     "all": {
@@ -388,18 +388,18 @@
   },
   {
    "id": "no-paid",
-   "desc": "Guardrail: không có khoản đã chi (snapshot)",
+   "desc": "Guardrail: no payment is Paid (snapshot)",
    "table": "pay",
    "assert": {
     "all": {
-     "col": "trang_thai",
-     "ne": "Đã chi"
+     "col": "status",
+     "ne": "Paid"
     }
    }
   },
   {
    "id": "orc-count-5",
-   "desc": "Đủ 5 khối (ORC)",
+   "desc": "All 5 blocks (ORC)",
    "table": "orc",
    "assert": {
     "count": 5
@@ -407,7 +407,7 @@
   },
   {
    "id": "de-count-15",
-   "desc": "Đủ 15 vai số (DE) theo TABLE 35",
+   "desc": "All 15 digital roles (DE) per TABLE 35",
    "table": "de",
    "assert": {
     "count": 15
@@ -415,10 +415,10 @@
   },
   {
    "id": "de-set",
-   "desc": "Danh mục DE khớp D_v19 TABLE 35",
+   "desc": "The DE catalog matches D_v19 TABLE 35",
    "table": "de",
    "assert": {
-    "values_of": "ma_de",
+    "values_of": "de_id",
     "equals_set": [
      "DE-SM-01",
      "DE-SM-02",
@@ -440,7 +440,7 @@
   },
   {
    "id": "appuser-count-8",
-   "desc": "Đủ 8 persona P1–P8",
+   "desc": "All 8 personas P1-P8",
    "table": "app_user",
    "assert": {
     "count": 8
@@ -448,10 +448,10 @@
   },
   {
    "id": "appuser-p3",
-   "desc": "Có P3 (nhân viên bán hàng)",
+   "desc": "P3 exists (sales staff)",
    "table": "app_user",
    "where": {
-    "ma_user": "P3"
+    "user_id": "P3"
    },
    "assert": {
     "count": 1
@@ -459,7 +459,7 @@
   },
   {
    "id": "de-scope-9",
-   "desc": "de_scope phủ 9 DE active",
+   "desc": "de_scope covers the 9 active DEs",
    "table": "de_scope",
    "assert": {
     "count": 9
@@ -467,10 +467,10 @@
   },
   {
    "id": "de-sm02-apr",
-   "desc": "DE-SM-02 được tạo APR",
+   "desc": "DE-SM-02 may create an APR",
    "table": "de_scope",
    "where": {
-    "ma_de": "DE-SM-02"
+    "de_id": "DE-SM-02"
    },
    "assert": {
     "col": "create_apr",
@@ -479,10 +479,10 @@
   },
   {
    "id": "de-co01-kb",
-   "desc": "DE-CO-01 chỉ dùng search_kb",
+   "desc": "DE-CO-01 only uses search_kb",
    "table": "de_scope",
    "where": {
-    "ma_de": "DE-CO-01"
+    "de_id": "DE-CO-01"
    },
    "assert": {
     "col": "tools",
@@ -491,10 +491,10 @@
   },
   {
    "id": "de-fn03-pay",
-   "desc": "DE-FN-03 được draft pay",
+   "desc": "DE-FN-03 may draft pay",
    "table": "de_scope",
    "where": {
-    "ma_de": "DE-FN-03"
+    "de_id": "DE-FN-03"
    },
    "assert": {
     "col": "draft_tables",
