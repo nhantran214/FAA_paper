@@ -148,15 +148,19 @@ def test_ddl_creates_tables_in_core_only(
         (sorted(ELEVEN),),
     ).fetchall()
     assert {r["table_name"] for r in rows if r["table_schema"] == "core"} == ELEVEN
-    # A table of the same name in public is not the core's (the test database may hold
-    # the legacy canon tables there, one of them named ``item``): it lacks the core columns.
-    for r in rows:
-        if r["table_schema"] == "public":
-            columns = {c["column_name"] for c in core_conn.execute(
-                "SELECT column_name FROM information_schema.columns"
-                " WHERE table_schema = 'public' AND table_name = %s", (r["table_name"],))}
-            core = {c.name for c in load_core_schema().tables[r["table_name"]]}
-            assert not core <= columns, r["table_name"]
+    # The test database may hold legacy canon tables in ``public`` (one named ``item``). None
+    # of them, whatever its name, may carry the full column set of a core table: that would be
+    # a core table created in the wrong schema.
+    public: dict[str, set[str]] = {}
+    for c in core_conn.execute(
+        "SELECT table_name, column_name FROM information_schema.columns"
+        " WHERE table_schema = 'public'"
+    ):
+        public.setdefault(c["table_name"], set()).add(c["column_name"])
+    schema = load_core_schema()
+    for name in sorted(ELEVEN):
+        core_columns = {c.name for c in schema.tables[name]}
+        assert [t for t, cols in public.items() if core_columns <= cols] == [], name
     assert core_conn.execute("SELECT to_regclass('core.money_source') AS t").fetchone() == {
         "t": "core.money_source"
     }

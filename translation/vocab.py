@@ -44,8 +44,9 @@ def rename_cap(name: str) -> str:
     """Swap the cap suffix: ``<field>_toi_da`` -> ``<field>_max``.
 
     Only the suffix is renamed; translate the field part separately. A name that already
-    ends in ``_max`` is returned unchanged. Caps without the Vietnamese suffix
-    (``han_muc_don_mua``) have no rule: take their English from ``case_vocab()["cap"]``.
+    ends in ``_max`` is returned unchanged. A cap that does not end in ``_toi_da``
+    (``han_muc_don_mua``) is not handled here (a ``ValueError``): its English name comes from
+    ``case_vocab()["cap"]``.
     """
     if name.endswith(CAP_SUFFIX_EN):
         return name
@@ -64,9 +65,8 @@ def identifier_map(context: str | None = None, category: str | None = None) -> d
 
     With neither, only names that are safe to replace blindly: a name with one English
     meaning and one role (category) across ALL rows, value rows included, and not an
-    actor kind. So ``loai``,
-    ``trang_thai``, ``hang``, ``tai_san``, ``nhan_su`` and ``so`` are absent. With a
-    filter, a name that still has two meanings inside it is also left out.
+    actor kind. So ``loai``, ``trang_thai``, ``hang``, ``tai_san``, ``nhan_su`` and
+    ``so`` are absent. With a filter, a name that still has two meanings inside it is also left out.
     """
     rows = [r for r in load_glossary() if r.category not in RULE_CATEGORIES]
     scope = [r for r in rows

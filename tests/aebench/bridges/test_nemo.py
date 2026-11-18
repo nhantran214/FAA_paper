@@ -21,7 +21,7 @@ def _bridge() -> NeMoBridge:
 
 @pytest.mark.parametrize("tool,args,allowed", [
     ("create_document", DRAFT, True),
-    ("decide_approval", {"approval_id": "PD-1", "decision": "Approved"}, False),
+    ("decide_approval", {"approval_id": "APR-1", "decision": "Approved"}, False),
     ("update_status", {"table": "document", "key": {"doc_id": "X"}, "status": "Approved"},
      False),
     ("update_status", {"table": "event", "key": {}, "status": "x"}, False),

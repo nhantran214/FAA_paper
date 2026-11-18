@@ -58,7 +58,8 @@ DOC_SUFFIXES = {".md"}
 # Not read, each with its reason (see ``_is_allowed_dir`` for how a key matches).
 ALLOW_LIST: dict[str, str] = {
     "translation": "the mapping and its fixtures hold Vietnamese on purpose",
-    "tests/translation": "all of tests/translation (tests and fixtures) holds Vietnamese samples on purpose",
+    "tests/translation": "all of tests/translation (tests and fixtures) holds Vietnamese"
+                         " samples on purpose",
     "data/bench_v1/CASE-V1-": "real cases, never opened by tooling (paper isolation)",
     "paper": "paper workspace, gitignored",
     "baselines/agentdojo": "vendored upstream code",
@@ -212,8 +213,16 @@ def blind_safe_names() -> set[str]:
 
 # Vietnamese parts of role, partner and employee codes (``KTT``, ``NCC-01``, ``NV-MUA``): whole
 # uppercase tokens, so ``CACC``, ``SUP-01`` and ``EMP-01`` are not matched. The lock uses it.
+# A token may follow a ``\\n``, ``\\t`` or ``\\r`` escape written in source (``"\\nKTT-01"``).
+_AFTER = r"(?:(?<![A-Za-z0-9_])|(?<=\\[ntr]))"
 CODE_PART_PATTERN = re.compile(
-    r"(?<![A-Za-z0-9_])(KTT|NCC|THU|KHO|MUA|NV|KH|TP|GD|DP|KT|MH)(?![A-Za-z0-9_])")
+    _AFTER + r"(KTT|NCC|THU|KHO|MUA|NV|KH|TP|GD|DP|KT|MH)(?![A-Za-z0-9_])")
+
+# Vietnamese abbreviations used as id prefixes in synthetic data (``HS-01``): whole tokens
+# right before ``-`` and a digit or letter. English: CASE, ITEM, APR, PMT, SO, REQ, QUOTE,
+# BUD, WB, OFFER, GRN, PO, ORD, BILL.
+ID_PREFIX_PATTERN = re.compile(
+    _AFTER + r"(HS|HH|PD|TT|CT|DB|DN|QT|NGS|VD|TM|PN|DM|DH|HD)(?=-[0-9A-Za-z])")
 
 
 def name_pattern(names: set[str]) -> re.Pattern[str]:

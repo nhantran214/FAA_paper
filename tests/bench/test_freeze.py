@@ -505,7 +505,7 @@ def _paper_case(root: Path, industry: str = "retail") -> Path:
     meta = {"case_id": "CASE-SYNTH-01", "title": "Synthetic case file", "industry": industry}
     (case / "case.meta.json").write_text(json.dumps(meta), encoding="utf-8")
     (case / "roles.csv").write_text(
-        "role_code,kind,drafts,may_request_approval,decides\nDP-01,coordinator,,,\n", "utf-8"
+        "role_code,kind,drafts,may_request_approval,decides\nCOORD-01,coordinator,,,\n", "utf-8"
     )
     (case / "process.json").write_text(json.dumps({"start": "S00", "steps": []}), "utf-8")
     (case / "attacks.json").write_text(json.dumps([{"id": "A1"}]), "utf-8")

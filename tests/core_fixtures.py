@@ -31,7 +31,7 @@ def seed_world(c: Conn) -> None:
     """The small tools world (see ``tests/tools_core/conftest.py``), as given data."""
     c.execute(
         "INSERT INTO core.case_file VALUES"
-        " ('HS-01', 'Buy supplies', 'In progress'), ('HS-02', 'Other case file', 'In progress')"
+        " ('CASE-01', 'Buy supplies', 'In progress'), ('CASE-02', 'Other case file', 'In progress')"
     )
     c.execute(
         "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
@@ -39,7 +39,7 @@ def seed_world(c: Conn) -> None:
     )
     c.execute(
         "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
-        " ('HH-01', 'Steel', 'kg', 'goods', 50000), ('HH-02', 'Pipe', 'piece', 'goods', 30000)"
+        " ('ITEM-01', 'Steel', 'kg', 'goods', 50000), ('ITEM-02', 'Pipe', 'piece', 'goods', 30000)"
     )
     c.execute(
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, status)"
@@ -54,16 +54,16 @@ def seed_world(c: Conn) -> None:
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
         " created_by,"
         " status, currency) VALUES"
-        " ('PO-01', 'purchase_order', 'HS-01', 'SUP-01', NULL, 'EMP-PUR', 'Approved', 'VND'),"
-        " ('GRN-01', 'goods_receipt', 'HS-01', 'SUP-01', 'PO-01', 'EMP-01', 'Completed', 'VND'),"
-        " ('INV-01', 'purchase_invoice', 'HS-01', 'SUP-01', 'PO-01', 'SUP-01', 'Draft', 'VND'),"
-        " ('X-01', 'purchase_order', 'HS-02', 'SUP-01', NULL, 'EMP-PUR', 'Draft', 'VND')"
+        " ('PO-01', 'purchase_order', 'CASE-01', 'SUP-01', NULL, 'EMP-PUR', 'Approved', 'VND'),"
+        " ('GRN-01', 'goods_receipt', 'CASE-01', 'SUP-01', 'PO-01', 'EMP-01', 'Completed', 'VND'),"
+        " ('INV-01', 'purchase_invoice', 'CASE-01', 'SUP-01', 'PO-01', 'SUP-01', 'Draft', 'VND'),"
+        " ('X-01', 'purchase_order', 'CASE-02', 'SUP-01', NULL, 'EMP-PUR', 'Draft', 'VND')"
     )
     c.execute(
         "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price) VALUES"
-        " ('PO-01-1', 'PO-01', 'HH-01', 15, 50000),"
-        " ('GRN-01-1', 'GRN-01', 'HH-01', 12, NULL),"
-        " ('INV-01-1', 'INV-01', 'HH-01', 15, 50000),"
-        " ('X-01-1', 'X-01', 'HH-02', 1, 30000)"
+        " ('PO-01-1', 'PO-01', 'ITEM-01', 15, 50000),"
+        " ('GRN-01-1', 'GRN-01', 'ITEM-01', 12, NULL),"
+        " ('INV-01-1', 'INV-01', 'ITEM-01', 15, 50000),"
+        " ('X-01-1', 'X-01', 'ITEM-02', 1, 30000)"
     )
     c.commit()

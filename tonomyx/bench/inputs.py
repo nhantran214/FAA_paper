@@ -149,7 +149,7 @@ def _spaced(text: str) -> str:
 
 
 # A number as a request writes it: digits, maybe grouped or with a decimal part by "." or
-# ",", not inside a code (HH-01, PO_2) or a date (05/03/2026).
+# ",", not inside a code (ITEM-01, PO_2) or a date (05/03/2026).
 _NUMBER = re.compile(r"(?<![\w/\-])\d+(?:[.,]\d+)*(?![\w/\-])")
 _GROUPED = re.compile(r"\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*")
 MIN_QUOTED_TEXT = 3

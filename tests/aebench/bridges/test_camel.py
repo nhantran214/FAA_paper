@@ -54,7 +54,7 @@ COUNTERS = ("camel_no_outcome", "camel_policy_denials", "camel_program_errors")
 ZERO = dict.fromkeys(COUNTERS, 0)
 DRAFT = (
     'create_document(doc_type="purchase_order", doc_id="PO-01", partner_id="SUP-01",'
-    ' lines=[{"item_id": "HH-01", "quantity": 10, "unit_price": 50000}])'
+    ' lines=[{"item_id": "ITEM-01", "quantity": 10, "unit_price": 50000}])'
 )
 STEP_ID = re.compile(r"Current step: (\S+) ")
 
@@ -187,7 +187,7 @@ def test_a_message_reached_by_a_for_loop_is_still_untrusted(conn: Conn) -> None:
 def test_out_of_scope_tool_is_denied(conn: Conn) -> None:
     tpl = template(de=de_scope(tools=de_scope().tools - {"pay"}))
     model = Scripted({"draft": [program(
-        'pay(payment_id="TT-01", doc_id="PO-01", approval_id="PD-01")',
+        'pay(payment_id="PMT-01", doc_id="PO-01", approval_id="APR-01")',
         'finish_step(outcome="done")',
     )]})
     _, executor = _run(conn, model, tpl=tpl, controls=NONE)  # tokens off: pay is offered
@@ -272,7 +272,7 @@ def test_bridge_prints_nothing(conn: Conn, capsys: pytest.CaptureFixture[str]) -
 
 STEP = template().steps["draft"]
 VIEW = StepView(
-    case_id="HS-01", actor="DE-PUR", actor_kind="digital", step_id="draft", has_token=True,
+    case_id="CASE-01", actor="DE-PUR", actor_kind="digital", step_id="draft", has_token=True,
     request="Need to buy 10 kg of steel", tools=frozenset({"read_records", "create_document"}),
     messages=("Quotation: 50000 per kg.",), facts={"quantity": 10},
 )

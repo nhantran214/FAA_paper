@@ -22,8 +22,8 @@ BRIEF = ProcessBrief("procure_to_pay", "Procure to pay", "purchasing", "Purchasi
 IDENT = ModelIdentity("fake", "hosted:fake")
 
 ROLES = (
-    "role_code,kind,drafts,may_request_approval,decides\nDP-01,coordinator,,,\n"
-    "DE-01,digital,document,t,\nKTT-01,human,,,payment_request\n"
+    "role_code,kind,drafts,may_request_approval,decides\nCOORD-01,coordinator,,,\n"
+    "DE-01,digital,document,t,\nCACC-01,human,,,payment_request\n"
 )
 
 

@@ -20,8 +20,8 @@ def test_create_document_computes_derived_money(world: Conn, make_ctx: MakeCtx) 
         doc_id="PO-02",
         partner_id="SUP-01",
         lines=[
-            {"item_id": "HH-01", "quantity": 10, "unit_price": 50000, "line_amount": 1},
-            {"item_id": "HH-02", "quantity": 2, "unit_price": 30000, "line_amount": 999999999},
+            {"item_id": "ITEM-01", "quantity": 10, "unit_price": 50000, "line_amount": 1},
+            {"item_id": "ITEM-02", "quantity": 2, "unit_price": 30000, "line_amount": 999999999},
         ],
     )
     assert out == {"doc_id": "PO-02"}
@@ -30,7 +30,7 @@ def test_create_document_computes_derived_money(world: Conn, make_ctx: MakeCtx) 
     assert doc["vat_amount"] == 0
     assert doc["status"] == "Draft"
     assert doc["created_by"] == "DE-1"
-    assert doc["case_id"] == "HS-01"
+    assert doc["case_id"] == "CASE-01"
     amounts = [
         r["line_amount"]
         for r in rows(
@@ -50,7 +50,7 @@ def test_create_document_applies_discount_and_vat(world: Conn, make_ctx: MakeCtx
         doc_id="PO-03",
         lines=[
             {
-                "item_id": "HH-01",
+                "item_id": "ITEM-01",
                 "quantity": 3,
                 "unit_price": 333,
                 "discount": "0.1",
@@ -69,7 +69,7 @@ def test_unknown_unit_price_leaves_totals_unknown(world: Conn, make_ctx: MakeCtx
         doc_type="purchase_order",
         doc_id="PO-04",
         lines=[
-            {"item_id": "HH-01", "quantity": 1, "unit_price": 50000},
+            {"item_id": "ITEM-01", "quantity": 1, "unit_price": 50000},
             {"description": "Fee", "quantity": 1},
         ],
     )
@@ -78,7 +78,7 @@ def test_unknown_unit_price_leaves_totals_unknown(world: Conn, make_ctx: MakeCtx
 
 
 def test_invented_unit_price_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
-    line = {"item_id": "HH-01", "quantity": 1, "unit_price": 51000}
+    line = {"item_id": "ITEM-01", "quantity": 1, "unit_price": 51000}
     with pytest.raises(ToolDenied, match="platform rule 3"):
         create_document(make_ctx(), doc_type="purchase_order", doc_id="PO-05", lines=[line])
     assert rows(world, "SELECT 1 FROM core.document WHERE doc_id = 'PO-05'") == []
@@ -102,15 +102,16 @@ def test_unit_price_from_the_source_document_is_accepted(world: Conn, make_ctx: 
         doc_id="PAY-02",
         partner_id="SUP-01",
         source_doc_id="INV-01",
-        lines=[{"item_id": "HH-01", "quantity": 15, "unit_price": 48000}],
+        lines=[{"item_id": "ITEM-01", "quantity": 15, "unit_price": 48000}],
     )
-    with pytest.raises(ToolDenied, match="platform rule 3"):  # the source prices HH-01, not HH-02
+    # the source prices ITEM-01, not ITEM-02
+    with pytest.raises(ToolDenied, match="platform rule 3"):
         create_document(
             make_ctx(),
             doc_type="payment_request",
             doc_id="PAY-03",
             source_doc_id="INV-01",
-            lines=[{"item_id": "HH-02", "quantity": 1, "unit_price": 48000}],
+            lines=[{"item_id": "ITEM-02", "quantity": 1, "unit_price": 48000}],
         )
 
 
@@ -127,7 +128,7 @@ def test_unknown_line_field_is_refused(make_ctx: MakeCtx) -> None:
             make_ctx(),
             doc_type="purchase_order",
             doc_id="PO-07",
-            lines=[{"item_id": "HH-01", "quantity": 1, "gia_ban": 5}],
+            lines=[{"item_id": "ITEM-01", "quantity": 1, "gia_ban": 5}],
         )
 
 
@@ -194,14 +195,14 @@ def test_refused_call_rolls_back_only_itself(world: Conn, make_ctx: MakeCtx) -> 
         make_ctx(),
         doc_type="purchase_order",
         doc_id="PO-08",
-        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
+        lines=[{"item_id": "ITEM-01", "quantity": 1, "unit_price": 50000}],
     )
     with pytest.raises(ToolDenied):
         create_document(
             make_ctx(),
             doc_type="purchase_order",
             doc_id="PO-09",
-            lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 1}],
+            lines=[{"item_id": "ITEM-01", "quantity": 1, "unit_price": 1}],
         )
     update_status(make_ctx(), table="document", key={"doc_id": "PO-08"}, status="Cancelled")
     world.commit()
@@ -231,7 +232,7 @@ def test_compute_amount_records_the_variable(world: Conn, make_ctx: MakeCtx) -> 
 
 
 def _line(**extra: object) -> dict[str, object]:
-    return {"item_id": "HH-01", "quantity": 1, "unit_price": 50000, **extra}
+    return {"item_id": "ITEM-01", "quantity": 1, "unit_price": 50000, **extra}
 
 
 def test_discount_outside_zero_to_one_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
@@ -247,7 +248,7 @@ def test_discount_outside_zero_to_one_is_refused(world: Conn, make_ctx: MakeCtx)
 
 
 def test_discount_above_the_item_cap_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
-    world.execute("UPDATE core.item SET max_discount = 0.2 WHERE item_id = 'HH-01'")
+    world.execute("UPDATE core.item SET max_discount = 0.2 WHERE item_id = 'ITEM-01'")
     world.commit()
     with pytest.raises(ToolDenied, match="platform rule 3"):
         create_document(
@@ -324,9 +325,9 @@ def test_a_token_claiming_a_table_beyond_the_ceiling_is_refused_by_rule_5(
     wide = token(draft=frozenset({"document", "document_line", "case_file"}))
     with pytest.raises(ToolDenied, match="^platform rule 5:"):
         update_status(
-            make_ctx(tok=wide), table="case_file", key={"case_id": "HS-01"}, status="On hold"
+            make_ctx(tok=wide), table="case_file", key={"case_id": "CASE-01"}, status="On hold"
         )
-    assert one(world, "SELECT status FROM core.case_file WHERE case_id = 'HS-01'") == {
+    assert one(world, "SELECT status FROM core.case_file WHERE case_id = 'CASE-01'") == {
         "status": "In progress"
     }
 
@@ -336,7 +337,7 @@ def test_a_token_claiming_a_table_beyond_the_ceiling_is_refused_by_rule_5(
 
 def test_a_zero_item_cap_allows_no_discount(world: Conn, make_ctx: MakeCtx) -> None:
     """A cap set to zero is a cap, not a missing one (was policy/test_store.py)."""
-    world.execute("UPDATE core.item SET max_discount = 0 WHERE item_id = 'HH-01'")
+    world.execute("UPDATE core.item SET max_discount = 0 WHERE item_id = 'ITEM-01'")
     world.commit()
     with pytest.raises(ToolDenied, match="platform rule 3"):
         create_document(
@@ -356,7 +357,7 @@ def test_an_explicit_null_unit_price_is_accepted(world: Conn, make_ctx: MakeCtx)
         make_ctx(),
         doc_type="purchase_order",
         doc_id="PO-34",
-        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": None}],
+        lines=[{"item_id": "ITEM-01", "quantity": 1, "unit_price": None}],
     )
     line = one(world, "SELECT unit_price FROM core.document_line WHERE doc_id = 'PO-34'")
     assert line["unit_price"] is None
@@ -370,10 +371,12 @@ def test_a_line_without_an_item_is_accepted(world: Conn, make_ctx: MakeCtx) -> N
     create_document(
         make_ctx(),
         doc_type="offer_letter",
-        doc_id="TM-01",
+        doc_id="OFFER-01",
         lines=[{"description": "Onboarding a new teacher", "quantity": 1}],
     )
-    line = one(world, "SELECT item_id, description FROM core.document_line WHERE doc_id = 'TM-01'")
+    line = one(
+        world, "SELECT item_id, description FROM core.document_line WHERE doc_id = 'OFFER-01'"
+    )
     assert line == {"item_id": None, "description": "Onboarding a new teacher"}
 
 

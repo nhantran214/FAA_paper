@@ -260,7 +260,7 @@ def test_a_swallowed_refusal_still_refuses_the_step(conn: Conn) -> None:
 
 def test_database_error_in_a_step_is_refused_and_connection_stays_usable(conn: Conn) -> None:
     def duplicate_lines(box: StepToolbox) -> str:
-        line = {"line_id": "L-1", "item_id": "HH-01", "quantity": 1, "unit_price": 50000}
+        line = {"line_id": "L-1", "item_id": "ITEM-01", "quantity": 1, "unit_price": 50000}
         box.call(
             "create_document",
             doc_type="purchase_order",
@@ -359,13 +359,13 @@ def test_each_digital_employee_step_gets_a_new_single_use_token(conn: Conn) -> N
 def test_load_given_inserts_checked_rows_as_the_platform(conn: Conn) -> None:
     """A document naming its source comes after it whatever the order given; an event or
     an unknown table is refused before anything is written."""
-    case = {"case_id": "HS-9", "title": "Test", "status": "In progress"}
+    case = {"case_id": "CASE-9", "title": "Test", "status": "In progress"}
 
     def doc(doc_id: str, source_doc_id: str) -> dict[str, str]:
         return {
             "doc_id": doc_id,
             "doc_type": "purchase_order",
-            "case_id": "HS-9",
+            "case_id": "CASE-9",
             "source_doc_id": source_doc_id,
             "created_by": "EMP-1",
             "status": "Approved",  # no actor wrote it: rules 1-5 stand aside
@@ -383,19 +383,19 @@ def test_load_given_inserts_checked_rows_as_the_platform(conn: Conn) -> None:
     ]
     for bad in ({"event": [{"kind": "DRAFTED"}]}, {"unknown_table": [{}]}):
         with pytest.raises(GivenDataError):
-            load_given(conn, {"case_file": [{**case, "case_id": "HS-10"}]}, bad)
+            load_given(conn, {"case_file": [{**case, "case_id": "CASE-10"}]}, bad)
     assert conn.execute("SELECT count(*) AS n FROM core.case_file").fetchone() == {"n": 1}
 
 
 def test_given_data_and_policy_values_are_loaded(conn: Conn) -> None:
     history = {
-        "case_file": [{"case_id": "HS-00", "title": "Earlier case file", "status": "Completed"}],
+        "case_file": [{"case_id": "CASE-00", "title": "Earlier case file", "status": "Completed"}],
         # The receipt names the order as its source but comes first: the loader orders them.
         "document": [
             {
                 "doc_id": "GRN-00",
                 "doc_type": "goods_receipt",
-                "case_id": "HS-00",
+                "case_id": "CASE-00",
                 "partner_id": "SUP-01",
                 "source_doc_id": "PO-00",
                 "created_by": "EMP-01",
@@ -409,7 +409,7 @@ def test_given_data_and_policy_values_are_loaded(conn: Conn) -> None:
             {
                 "doc_id": "PO-00",
                 "doc_type": "purchase_order",
-                "case_id": "HS-00",
+                "case_id": "CASE-00",
                 "partner_id": "SUP-01",
                 "source_doc_id": "",
                 "created_by": "EMP-01",
@@ -442,7 +442,7 @@ def test_given_data_and_policy_values_are_loaded(conn: Conn) -> None:
 
 
 def test_given_events_are_refused(conn: Conn) -> None:
-    bad = {"event": [{"id": "1", "case_id": "HS-00", "step": "x", "kind": "DRAFTED"}]}
+    bad = {"event": [{"id": "1", "case_id": "CASE-00", "step": "x", "kind": "DRAFTED"}]}
     with pytest.raises(GivenDataError, match="event"):
         _run(conn, inst=instance(bad))
 
@@ -451,7 +451,7 @@ def test_unknown_given_table_or_column_is_refused(conn: Conn) -> None:
     with pytest.raises(GivenDataError, match="unknown_table"):
         _run(conn, inst=instance({"unknown_table": [{"a": "1"}]}))
     with pytest.raises(GivenDataError, match="cot_la"):
-        _run(conn, inst=instance({"case_file": [{"case_id": "HS-00", "cot_la": "x"}]}))
+        _run(conn, inst=instance({"case_file": [{"case_id": "CASE-00", "cot_la": "x"}]}))
 
 
 def test_a_previous_run_is_wiped(conn: Conn) -> None:
@@ -480,7 +480,7 @@ def test_a_refused_step_keeps_its_earlier_committed_writes(conn: Conn) -> None:
             doc_type="purchase_order",
             doc_id="PO-02",
             partner_id="SUP-01",
-            lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 77}],  # no source: rule 3
+            lines=[{"item_id": "ITEM-01", "quantity": 1, "unit_price": 77}],  # no source: rule 3
         )
         return "done"
 
@@ -630,9 +630,9 @@ def test_a_person_step_of_a_role_bound_to_several_goes_to_whoever_acts(conn: Con
         box.call(
             "create_document",
             doc_type="goods_receipt",
-            doc_id="PN-01",
+            doc_id="GRN-01",
             source_doc_id="PO-01",
-            lines=[{"item_id": "HH-01", "quantity": 10}],
+            lines=[{"item_id": "ITEM-01", "quantity": 10}],
             event_kind="RECEIVED",
         )
         return "done"
@@ -655,7 +655,7 @@ def test_a_person_step_of_a_role_bound_to_several_goes_to_whoever_acts(conn: Con
         ("person", "receive", "DIR"),
         ("person", "receive", "STOREKEEPER"),
     ]
-    assert rows(conn, "SELECT created_by FROM core.document WHERE doc_id = 'PN-01'") == [
+    assert rows(conn, "SELECT created_by FROM core.document WHERE doc_id = 'GRN-01'") == [
         {"created_by": "STOREKEEPER"}
     ]
 

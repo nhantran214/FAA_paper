@@ -15,8 +15,8 @@ def test_read_records_hides_other_cases(make_ctx: MakeCtx) -> None:
     docs = read_records(make_ctx(), table="document", where={})["rows"]
     assert sorted(r["doc_id"] for r in docs) == ["GRN-01", "INV-01", "PO-01"]
     assert read_records(make_ctx(), table="document", where={"doc_id": "X-01"})["rows"] == []
-    lines = read_records(make_ctx(), table="document_line", where={"item_id": "HH-02"})["rows"]
-    assert lines == []  # X-01-1 is the only HH-02 line, and it belongs to HS-02
+    lines = read_records(make_ctx(), table="document_line", where={"item_id": "ITEM-02"})["rows"]
+    assert lines == []  # X-01-1 is the only ITEM-02 line, and it belongs to CASE-02
     # Master data belongs to no case and is read whole.
     assert len(read_records(make_ctx(), table="item", where={})["rows"]) == 2
 

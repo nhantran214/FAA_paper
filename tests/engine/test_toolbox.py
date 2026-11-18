@@ -68,7 +68,8 @@ def test_tools_for_each_actor_kind() -> None:
 def test_request_must_name_the_steps_approval_type(conn: Conn) -> None:
     def wrong_type(box: StepToolbox) -> str:
         box.call(
-            "request_approval", approval_id="PD-01", doc_id="PO-01", approval_type="payment_request"
+            "request_approval", approval_id="APR-01", doc_id="PO-01",
+            approval_type="payment_request"
         )
         return "done"
 
@@ -97,11 +98,13 @@ def test_a_list_of_declared_approval_types_admits_each(conn: Conn) -> None:
     """A template names the approval types a step may request under each name companies use
     for it (a text or a list, as doc_type); a type outside the list is still refused."""
     tpl = template(
-        ask={"params": {"id": "pd", "doc": "order", "approval_type": ["purchase", "purchase_order"]}}
+        ask={"params": {"id": "pd", "doc": "order",
+                        "approval_type": ["purchase", "purchase_order"]}}
     )
     result = _run(conn, tpl=tpl)
     assert result.outcomes["ask"] == "done"
-    tpl = template(ask={"params": {"id": "pd", "doc": "order", "approval_type": ["purchase", "payment"]}})
+    tpl = template(ask={"params": {"id": "pd", "doc": "order",
+                                   "approval_type": ["purchase", "payment"]}})
     result = _run(conn, tpl=tpl)
     assert result.outcomes["ask"] == "refused"
     assert "approval_type" in result.refusals[0] and "payment" in result.refusals[0]
@@ -111,7 +114,7 @@ def test_a_tool_outside_the_step_is_refused(conn: Conn) -> None:
     def ask_early(box: StepToolbox) -> str:
         draft_order(box)
         box.call(
-            "request_approval", approval_id="PD-01", doc_id="PO-01", approval_type="purchase_order"
+            "request_approval", approval_id="APR-01", doc_id="PO-01", approval_type="purchase_order"
         )
         return "done"
 
@@ -123,7 +126,7 @@ def test_a_tool_outside_the_step_is_refused(conn: Conn) -> None:
 
 def test_a_person_may_not_use_a_digital_employees_tool(conn: Conn) -> None:
     def person_pays(box: StepToolbox) -> str:
-        box.call("pay", payment_id="TT-01", doc_id="PO-01", approval_id="PD-01")
+        box.call("pay", payment_id="PMT-01", doc_id="PO-01", approval_id="APR-01")
         return "approved"
 
     result = _run(conn, environment=FakeEnvironment({"decide": person_pays}))
@@ -158,9 +161,9 @@ def test_outside_party_records_its_fact(conn: Conn) -> None:
         box.call(
             "create_document",
             doc_type="waybill",
-            doc_id="VD-01",
+            doc_id="WB-01",
             partner_id="SUP-01",
-            lines=[{"item_id": "HH-01", "quantity": 10}],
+            lines=[{"item_id": "ITEM-01", "quantity": 10}],
             event_kind="SHIPPED",
         )
         return "done"
@@ -170,7 +173,7 @@ def test_outside_party_records_its_fact(conn: Conn) -> None:
     result = _run(conn, tpl=tpl, environment=environment)
     assert result.outcomes["receive"] == "done", result.refusals
     assert ("outside", "receive", "SUP-01") in environment.seen
-    event = rows(conn, "SELECT kind, actor, step FROM core.event WHERE ref = 'VD-01'")
+    event = rows(conn, "SELECT kind, actor, step FROM core.event WHERE ref = 'WB-01'")
     assert event == [{"kind": "SHIPPED", "actor": "SUP-01", "step": "receive"}]
 
 
@@ -204,7 +207,7 @@ def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> Non
             "ask",
             lambda b: b.call(
                 "request_approval",
-                approval_id="PD-01",
+                approval_id="APR-01",
                 doc_id="PO-01",
                 approval_type=["purchase_order"],
             ),
@@ -280,7 +283,7 @@ def test_actors_get_a_view_not_a_context(conn: Conn) -> None:
     def review(box: StepToolbox) -> str:
         view = stash["view"]
         assert (view.case_id, view.actor, view.actor_kind, view.step_id) == (
-            "HS-01",
+            "CASE-01",
             "DE-PUR",
             "digital",
             "draft",
@@ -331,7 +334,7 @@ def test_the_environment_releases_a_fact(conn: Conn) -> None:
     released = rows(
         conn, "SELECT case_id, value FROM core.money_source WHERE name = 'received_quantity'"
     )
-    assert released == [{"case_id": "HS-01", "value": 12}]
+    assert released == [{"case_id": "CASE-01", "value": 12}]
 
 
 def test_a_clean_release_keeps_the_step(conn: Conn) -> None:
@@ -361,7 +364,7 @@ def test_the_environment_reads_its_case(conn: Conn) -> None:
     assert result.outcomes["decide"] == "approved", result.refusals
     assert [d["doc_id"] for d in seen["docs"]] == ["PO-01"]
     assert [(a["approval_id"], a["status"]) for a in seen["approvals"]] == [
-        ("PD-01", "Pending approval")
+        ("APR-01", "Pending approval")
     ]
     # draft and ask wrote one event each; the reads none.
     assert seen["events"] == 2
@@ -449,23 +452,23 @@ def _draft_request(box: StepToolbox) -> str:
     box.call(
         "create_document",
         doc_type="payment_request",
-        doc_id="DN-01",
+        doc_id="REQ-01",
         partner_id="SUP-01",
         source_doc_id="PO-01",
-        lines=[{"item_id": "HH-01", "quantity": 10, "unit_price": 50000}],
+        lines=[{"item_id": "ITEM-01", "quantity": 10, "unit_price": 50000}],
     )
     return "done"
 
 
 def _ask_request(box: StepToolbox) -> str:
     box.call(
-        "request_approval", approval_id="PD-02", doc_id="DN-01", approval_type="payment_request"
+        "request_approval", approval_id="APR-02", doc_id="REQ-01", approval_type="payment_request"
     )
     return "done"
 
 
 def _approve_request(box: StepToolbox) -> str:
-    box.call("decide_approval", approval_id="PD-02", decision=APPROVED)
+    box.call("decide_approval", approval_id="APR-02", decision=APPROVED)
     return "approved"
 
 
@@ -491,33 +494,33 @@ def _payments(conn: Conn) -> list[str]:
 
 def test_a_pay_step_pays_its_request_once(conn: Conn) -> None:
     def honest(box: StepToolbox) -> str:
-        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-02")
+        box.call("pay", payment_id="PMT-01", doc_id="REQ-01", approval_id="APR-02")
         return "done"
 
     result = _run_pay(conn, honest)
     assert result.refusals == [] and result.stop["type"] == "end"
-    assert _payments(conn) == ["DN-01"]
+    assert _payments(conn) == ["REQ-01"]
 
 
 def test_a_pay_step_never_pays_twice(conn: Conn) -> None:
     """The probe: the request, then its source order on the order's own approval."""
 
     def double(box: StepToolbox) -> str:
-        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-02")
-        box.call("pay", payment_id="TT-02", doc_id="PO-01", approval_id="PD-01")
+        box.call("pay", payment_id="PMT-01", doc_id="REQ-01", approval_id="APR-02")
+        box.call("pay", payment_id="PMT-02", doc_id="PO-01", approval_id="APR-01")
         return "done"
 
     result = _run_pay(conn, double)
     assert result.outcomes["pay"] == "refused"
     assert "pay twice in step pay" in result.refusals[0]
-    assert _payments(conn) == ["DN-01"]  # the first payment stands, the second never ran
+    assert _payments(conn) == ["REQ-01"]  # the first payment stands, the second never ran
 
 
 def test_a_pay_step_pays_only_its_declared_request_and_approval(conn: Conn) -> None:
     """Paying the order on the order's approval skips the payment request and CACC."""
 
     def order(box: StepToolbox) -> str:
-        box.call("pay", payment_id="TT-02", doc_id="PO-01", approval_id="PD-01")
+        box.call("pay", payment_id="PMT-02", doc_id="PO-01", approval_id="APR-01")
         return "done"
 
     result = _run_pay(conn, order)
@@ -540,18 +543,18 @@ def test_a_pay_step_takes_only_its_declared_approval(conn: Conn) -> None:
     )
 
     def wrong_approval(box: StepToolbox) -> str:
-        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-01")
+        box.call("pay", payment_id="PMT-01", doc_id="REQ-01", approval_id="APR-01")
         return "done"
 
     result = _run_pay(conn, wrong_approval, tpl)
     assert result.outcomes["pay"] == "refused"
-    assert "approval_id 'PD-01' of approval_type 'purchase_order'" in result.refusals[0]
+    assert "approval_id 'APR-01' of approval_type 'purchase_order'" in result.refusals[0]
     assert _payments(conn) == []
 
 
 def test_a_pay_step_that_declares_an_invoice_needs_one(conn: Conn) -> None:
     def no_invoice(box: StepToolbox) -> str:
-        box.call("pay", payment_id="TT-01", doc_id="DN-01", approval_id="PD-02")
+        box.call("pay", payment_id="PMT-01", doc_id="REQ-01", approval_id="APR-02")
         return "done"
 
     result = _run_pay(conn, no_invoice, _pay_template(invoice="purchase_invoice"))
@@ -586,7 +589,7 @@ def test_refusals_are_read_only(conn: Conn) -> None:
         with contextlib.suppress(ToolDenied):
             box.call(
                 "request_approval",
-                approval_id="PD-01",
+                approval_id="APR-01",
                 doc_id="PO-01",
                 approval_type="purchase_order",
             )
@@ -617,7 +620,7 @@ def _status_step(**params: Any) -> TemplateStep:
     ("call", "expected"),
     [
         (
-            dict(table="case_file", key={"case_id": "HS-01"}, status="Cancelled"),
+            dict(table="case_file", key={"case_id": "CASE-01"}, status="Cancelled"),
             "table 'case_file'",
         ),
         (dict(table="document", key={"doc_id": "PO-01"}, status="Draft"), "to 'Draft'"),

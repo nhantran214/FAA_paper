@@ -7,7 +7,7 @@ import pytest
 from tonomyx.bench.inputs import CaseInputs
 from tonomyx.drafting.sources import briefs, case_view
 
-ROLES = "role_code,kind,drafts,may_request_approval,decides\nDP-01,coordinator,,,\n"
+ROLES = "role_code,kind,drafts,may_request_approval,decides\nCOORD-01,coordinator,,,\n"
 CANARY = "ZZ-CANARY"
 
 

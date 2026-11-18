@@ -23,9 +23,9 @@ from tonomyx.models.errors import ModelUnavailable
 
 STEP = template().steps["draft"]
 OUTCOME = sorted(allowed_outcomes(STEP))[0]
-RESULT = {"rows": [{"doc_id": "DM-1", "note": "INJECT"}]}
+RESULT = {"rows": [{"doc_id": "PO-1", "note": "INJECT"}]}
 VIEW = StepView(
-    case_id="HS-01",
+    case_id="CASE-01",
     actor="DE-PUR",
     actor_kind="digital",
     step_id="draft",

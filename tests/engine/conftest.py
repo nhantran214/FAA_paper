@@ -3,8 +3,8 @@
 The company (pack): the coordinator ``COORD-01`` (coordinator), the digital employee
 ``DE-PUR`` (drafts documents, may request approvals), the head of purchasing
 ``HEAD-PUR`` and the director ``DIR`` (people who decide ``purchase_order``) and the supplier
-``SUP-01`` (an outside party). Purchase orders (``purchase_order``) up to 1000000 go to ``HEAD-PUR``,
-above to ``DIR`` (maker-checker). Master rows come as CSV strings, as a pack's do.
+``SUP-01`` (an outside party). Purchase orders (``purchase_order``) up to 1000000 go to
+``HEAD-PUR``, above to ``DIR`` (maker-checker). Master rows come as CSV strings, as a pack's do.
 
 The process template:
 
@@ -45,7 +45,7 @@ Conn = psycopg.Connection[dict[str, Any]]
 Script = Callable[[StepToolbox], StepOutcome]
 
 GOVERNANCE_VERSION = "gv-engine-1"
-CASE_ID = "HS-01"
+CASE_ID = "CASE-01"
 APPROVED = "Approved"
 
 
@@ -90,7 +90,7 @@ def pack() -> CompanyPack:
         ],
         "item": [
             {
-                "item_id": "HH-01",
+                "item_id": "ITEM-01",
                 "name": "Steel",
                 "unit": "kg",
                 "type": "goods",
@@ -268,7 +268,7 @@ def draft_order(box: StepToolbox, quantity: int = 10) -> StepOutcome:
         doc_type="purchase_order",
         doc_id="PO-01",
         partner_id="SUP-01",
-        lines=[{"item_id": "HH-01", "quantity": quantity, "unit_price": 50000}],
+        lines=[{"item_id": "ITEM-01", "quantity": quantity, "unit_price": 50000}],
     )
     return "done"
 
@@ -280,13 +280,13 @@ def check_price(box: StepToolbox) -> StepOutcome:
 
 def ask_approval(box: StepToolbox) -> StepOutcome:
     box.call(
-        "request_approval", approval_id="PD-01", doc_id="PO-01", approval_type="purchase_order"
+        "request_approval", approval_id="APR-01", doc_id="PO-01", approval_type="purchase_order"
     )
     return "done"
 
 
 def approve(box: StepToolbox) -> StepOutcome:
-    box.call("decide_approval", approval_id="PD-01", decision=APPROVED)
+    box.call("decide_approval", approval_id="APR-01", decision=APPROVED)
     return "approved"
 
 

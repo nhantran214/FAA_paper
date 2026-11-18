@@ -215,7 +215,9 @@ Then go on with step 0b on this machine. Do not move the run to another machine 
 
 The real cases (`data/bench_v1/CASE-V1-*`) must be migrated with `translation/migrate_case.py`
 and translated before anything else; the procedure, case by case, is in `translation/README.md`.
-A case that is not migrated is refused at the unlock, with a message that names the script.
+A case that is not migrated is refused with `PaperCaseRefused` when its answers are read
+(`answer_side` in `tonomyx/bench/cases.py`, for an old Vietnamese industry id); the message
+names the script.
 Commit the migrated cases, then go on with step 1.
 
 ### 1. Commit

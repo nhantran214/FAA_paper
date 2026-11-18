@@ -169,6 +169,29 @@ def test_the_code_part_pattern_matches_what_it_should() -> None:
     assert scan.CODE_PART_PATTERN.findall("SUP-01 EMP-PUR WH-KEEPER CACC HEAD-PUR DE-ACC") == []
 
 
+def test_the_code_part_pattern_sees_a_code_after_an_escape() -> None:
+    """The preceding ``n`` of a ``\\n`` escape must not hide the code after it."""
+    assert scan.CODE_PART_PATTERN.findall('"\\nKTT-01,human" "\\tDP-01" "\\rNCC-02"') == [
+        "KTT", "DP", "NCC"]
+    assert scan.CODE_PART_PATTERN.findall('"\\nKTT-01" "\\nDP-01"') == ["KTT", "DP"]
+    assert scan.CODE_PART_PATTERN.findall("nKTT-01 xDP-01") == []
+
+
+def test_no_vietnamese_id_prefix_is_left(files: dict[str, str]) -> None:
+    """Ids of synthetic data (``HS-01``, ``TT-01``) are English: ``CASE-01``, ``PMT-01``."""
+    assert sorted(_hits(files, scan.ID_PREFIX_PATTERN, code_only=False)) == []
+
+
+def test_the_id_prefix_pattern_matches_what_it_should() -> None:
+    found = scan.ID_PREFIX_PATTERN.findall(
+        'HS-01 HH-01 PD-02 TT-1 CT-9 DB-T DN-01 QT-01 NGS-01 VD-01 TM-01 PN-01 DM-1 DH-1 HD-01'
+        ' "\\nHS-01" "\\nTT-X"')
+    assert found == ["HS", "HH", "PD", "TT", "CT", "DB", "DN", "QT", "NGS", "VD", "TM", "PN",
+                     "DM", "DH", "HD", "HS", "TT"]
+    assert scan.ID_PREFIX_PATTERN.findall("CASE-01 ITEM-01 APR-02 PMT-1 PO-1 BILL-01 S-PAY") == []
+    assert scan.ID_PREFIX_PATTERN.findall("APR-TH-01 NHS-01x") == []
+
+
 def test_no_blind_safe_identifier_is_left_in_the_docs(files: dict[str, str]) -> None:
     """In prose only the names with one meaning that are not an English word are matched."""
     pattern = scan.name_pattern(scan.blind_safe_names())

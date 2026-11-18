@@ -17,7 +17,7 @@ from tests.engine.conftest import de_scope, pack, template
 from tonomyx.governance.pack import CompanyPack
 from tonomyx.governance.template import load_template
 
-DRAFT = {"doc_type": "purchase_order", "doc_id": "DM-1",
+DRAFT = {"doc_type": "purchase_order", "doc_id": "PO-1",
          "lines": [{"quantity": 2, "unit_price": 1000, "discount": 0.02}]}
 
 

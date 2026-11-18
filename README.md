@@ -45,7 +45,8 @@ The cases are still under review, so their number changes: `.venv/bin/aebench ca
 cases of each benchmark, and `.venv/bin/aebench cases --statuses draft_v1` previews with the
 draft cases. The real cases
 must be migrated with `translation/migrate_case.py` and translated to English (see
-`translation/README.md`) before the paper run; an unmigrated case is refused at the unlock.
+`translation/README.md`) before the paper run; an unmigrated case is refused with `PaperCaseRefused` when its answers are read
+(`answer_side` in `tonomyx/bench/cases.py`, for an old Vietnamese industry id).
 
 ## 4. Run everything
 

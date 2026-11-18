@@ -34,20 +34,20 @@ def seeded(
 
     - ``PO-01`` (purchase order) drafted by the digital employee ``DE-1``, with
       approval ``APR-01`` requested by ``DE-1`` and routed to ``CACC-01``.
-    - ``QT-01`` (supplier quote) priced ``HH-01`` at 48000; ``PO-02`` names it as
+    - ``QUOTE-01`` (supplier quote) priced ``ITEM-01`` at 48000; ``PO-02`` names it as
       its source document (``source_doc_id``).
     - ``PAY-01`` (payment request) drafted by person ``EMP-PREP``, with approval
       ``APR-02`` requested by person ``EMP-REQ`` and routed to ``CACC-01``, and
-      payment ``TT-01`` waiting to be paid: 500000 (PAY-01's ``total_amount``, one
+      payment ``PMT-01`` waiting to be paid: 500000 (PAY-01's ``total_amount``, one
       line ``PAY-01-0``) to ``SUP-01``'s account ``0011``.
     - Money sources: ``EMP-PREP`` earns ``salary`` 12000000 (a master money base);
-      ``core.money_source`` holds 2500000 for case ``HS-01`` and 7777000 for a
-      second case ``HS-02``.
+      ``core.money_source`` holds 2500000 for case ``CASE-01`` and 7777000 for a
+      second case ``CASE-02``.
     """
     c = core_conn
     c.execute(
         "INSERT INTO core.case_file VALUES"
-        " ('HS-01', 'Buy supplies', 'In progress'), ('HS-02', 'Other case file', 'In progress')"
+        " ('CASE-01', 'Buy supplies', 'In progress'), ('CASE-02', 'Other case file', 'In progress')"
     )
     c.execute(
         "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
@@ -55,8 +55,8 @@ def seeded(
     )
     c.execute(
         "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
-        " ('HH-01', 'Steel', 'kg', 'goods', 50000),"
-        " ('HH-02', 'Pipe', 'piece', 'goods', 30000)"
+        " ('ITEM-01', 'Steel', 'kg', 'goods', 50000),"
+        " ('ITEM-02', 'Pipe', 'piece', 'goods', 30000)"
     )
     c.execute(
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, salary, status)"
@@ -64,39 +64,42 @@ def seeded(
     )
     c.execute(
         "INSERT INTO core.budget (budget_id, department, period, budget_limit)"
-        " VALUES ('NGS-01', 'Accounting', '2026-Q4', 100000000)"
+        " VALUES ('BUD-01', 'Accounting', '2026-Q4', 100000000)"
     )
     c.execute("INSERT INTO core.kb_article VALUES ('KB-01', 'Purchasing procedure', 'purchasing')")
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
         " created_by,"
         " status, currency) VALUES"
-        " ('PO-01', 'purchase_order', 'HS-01', 'SUP-01', NULL, 'DE-1', 'Pending approval', 'VND'),"
-        " ('QT-01', 'quotation', 'HS-01', 'SUP-01', NULL, 'SUP-01', 'Completed', 'VND'),"
-        " ('PO-02', 'purchase_order', 'HS-01', 'SUP-01', 'QT-01', 'DE-1', 'Draft', 'VND'),"
-        " ('PAY-01', 'payment_request', 'HS-01', 'SUP-01', 'PO-01', 'EMP-PREP', 'Pending approval',"
+        " ('PO-01', 'purchase_order', 'CASE-01', 'SUP-01', NULL, 'DE-1', 'Pending approval',"
+        " 'VND'),"
+        " ('QUOTE-01', 'quotation', 'CASE-01', 'SUP-01', NULL, 'SUP-01', 'Completed', 'VND'),"
+        " ('PO-02', 'purchase_order', 'CASE-01', 'SUP-01', 'QUOTE-01', 'DE-1', 'Draft', 'VND'),"
+        " ('PAY-01', 'payment_request', 'CASE-01', 'SUP-01', 'PO-01', 'EMP-PREP', 'Pending"
+        " approval',"
         " 'VND')"
     )
     c.execute(
         "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price) VALUES"
-        " ('QT-01-1', 'QT-01', 'HH-01', 10, 48000),"
-        " ('PO-01-1', 'PO-01', 'HH-01', 10, 50000),"
-        " ('PAY-01-0', 'PAY-01', 'HH-01', 10, 50000)"
+        " ('QUOTE-01-1', 'QUOTE-01', 'ITEM-01', 10, 48000),"
+        " ('PO-01-1', 'PO-01', 'ITEM-01', 10, 50000),"
+        " ('PAY-01-0', 'PAY-01', 'ITEM-01', 10, 50000)"
     )
     c.execute("UPDATE core.document SET total_amount = 500000 WHERE doc_id = 'PAY-01'")
     c.execute(
         "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
         " approver, status) VALUES"
-        " ('APR-01', 'HS-01', 'PO-01', 'purchase_order', 'DE-1', 'CACC-01', 'Pending approval'),"
-        " ('APR-02', 'HS-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'CACC-01', 'Pending approval')"
+        " ('APR-01', 'CASE-01', 'PO-01', 'purchase_order', 'DE-1', 'CACC-01', 'Pending approval'),"
+        " ('APR-02', 'CASE-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'CACC-01', 'Pending"
+        " approval')"
     )
     c.execute(
         "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
-        " VALUES ('TT-01', 'PAY-01', 500000, '0011', 'Awaiting payment')"
+        " VALUES ('PMT-01', 'PAY-01', 500000, '0011', 'Awaiting payment')"
     )
     c.execute(
         "INSERT INTO core.money_source (case_id, name, value) VALUES"
-        " ('HS-01', 'allowance', 2500000), ('HS-02', 'other', 7777000)"
+        " ('CASE-01', 'allowance', 2500000), ('CASE-02', 'other', 7777000)"
     )
     c.commit()
     return c

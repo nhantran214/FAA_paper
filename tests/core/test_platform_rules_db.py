@@ -45,7 +45,7 @@ def scalar(conn: Conn, query: str, params: tuple[Any, ...] = ()) -> Any:
 def insert_event(conn: Conn, *, kind: str = "DRAFTED", actor: str = "spoofed") -> None:
     conn.execute(
         "INSERT INTO core.event (case_id, step, kind, ref, actor) VALUES (%s, %s, %s, %s, %s)",
-        ("HS-01", "S01", kind, "PO-01", actor),
+        ("CASE-01", "S01", kind, "PO-01", actor),
     )
 
 
@@ -129,7 +129,7 @@ def test_digital_employee_cannot_approve_at_db_tier(seeded: Conn) -> None:
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-09', 'HS-01', 'PO-01', 'purchase_order', 'DE-1', 'CACC-01', 'Approved')"
+            " ('APR-09', 'CASE-01', 'PO-01', 'purchase_order', 'DE-1', 'CACC-01', 'Approved')"
         )
     with refused(1), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.document SET status = 'Approved' WHERE doc_id = 'PAY-01'")
@@ -150,7 +150,8 @@ def test_digital_employee_may_request_approval(seeded: Conn) -> None:
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-03', 'HS-01', 'PO-02', 'purchase_order', 'DE-1', 'CACC-01', 'Pending approval')"
+            " ('APR-03', 'CASE-01', 'PO-02', 'purchase_order', 'DE-1', 'CACC-01', 'Pending"
+            " approval')"
         )
         seeded.execute(
             "UPDATE core.document SET status = 'Pending approval' WHERE doc_id = 'PO-02'"
@@ -210,12 +211,12 @@ def insert_line(
 
 def test_unsourced_unit_price_refused_at_db_tier(seeded: Conn) -> None:
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
-        insert_line(seeded, "PO-01-9", "PO-01", "HH-01", 51000)  # catalogue price is 50000
+        insert_line(seeded, "PO-01-9", "PO-01", "ITEM-01", 51000)  # catalogue price is 50000
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
         insert_line(seeded, "PO-01-9", "PO-01", None, 51000)  # no item, no master value
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
         insert_line(
-            seeded, "PO-01-9", "PO-01", "HH-01", 48000
+            seeded, "PO-01-9", "PO-01", "ITEM-01", 48000
         )  # quote price; PO-01 has no source_doc_id
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.document_line SET unit_price = 1 WHERE line_id = 'PO-01-1'")
@@ -223,11 +224,11 @@ def test_unsourced_unit_price_refused_at_db_tier(seeded: Conn) -> None:
 
 def test_sourced_or_null_unit_price_accepted(seeded: Conn) -> None:
     with acting_as(seeded, "DE-1", "digital", "v1"):
-        insert_line(seeded, "PO-01-2", "PO-01", "HH-02", 30000)  # the item's item.unit_price
+        insert_line(seeded, "PO-01-2", "PO-01", "ITEM-02", 30000)  # the item's item.unit_price
         insert_line(
-            seeded, "PO-02-1", "PO-02", "HH-01", 48000
-        )  # the same item on source_doc_id QT-01
-        insert_line(seeded, "PO-02-2", "PO-02", "HH-01", 50000)  # catalogue price also a source
+            seeded, "PO-02-1", "PO-02", "ITEM-01", 48000
+        )  # the same item on source_doc_id QUOTE-01
+        insert_line(seeded, "PO-02-2", "PO-02", "ITEM-01", 50000)  # catalogue price also a source
         insert_line(seeded, "PO-01-3", "PO-01", None, None)  # null: left for a person
         seeded.execute("UPDATE core.document_line SET quantity = 12 WHERE line_id = 'PO-01-1'")
 
@@ -235,12 +236,12 @@ def test_sourced_or_null_unit_price_accepted(seeded: Conn) -> None:
 @pytest.mark.parametrize("kind", ["human", "external", "coordinator"])
 def test_people_and_outside_parties_may_write_any_amount(seeded: Conn, kind: str) -> None:
     with acting_as(seeded, "SUP-01", kind, "v1"):
-        insert_line(seeded, "PO-01-9", "PO-01", "HH-01", 51000)
+        insert_line(seeded, "PO-01-9", "PO-01", "ITEM-01", 51000)
 
 
 def test_repointing_the_source_document_rechecks_prices(seeded: Conn) -> None:
     with acting_as(seeded, "DE-1", "digital", "v1"):
-        insert_line(seeded, "PO-02-1", "PO-02", "HH-01", 48000)
+        insert_line(seeded, "PO-02-1", "PO-02", "ITEM-01", 48000)
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.document SET source_doc_id = NULL WHERE doc_id = 'PO-02'")
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
@@ -256,9 +257,9 @@ def test_payroll_line_priced_from_a_master_money_base_is_accepted(seeded: Conn) 
 
 def test_value_released_into_money_source_is_a_source_for_its_case_only(seeded: Conn) -> None:
     with acting_as(seeded, "DE-1", "digital", "v1"):
-        insert_line(seeded, "PAY-01-1", "PAY-01", None, 2500000)  # HS-01's money_source
+        insert_line(seeded, "PAY-01-1", "PAY-01", None, 2500000)  # CASE-01's money_source
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
-        insert_line(seeded, "PAY-01-2", "PAY-01", None, 7777000)  # HS-02's, not this case's
+        insert_line(seeded, "PAY-01-2", "PAY-01", None, 7777000)  # CASE-02's, not this case's
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
         insert_line(seeded, "PAY-01-2", "PAY-01", None, 2500001)  # in neither
 
@@ -266,14 +267,14 @@ def test_value_released_into_money_source_is_a_source_for_its_case_only(seeded: 
 @pytest.mark.parametrize("kind", ["coordinator", "digital", "human", "external"])
 def test_only_the_platform_writes_money_source(seeded: Conn, kind: str) -> None:
     for statement in (
-        "INSERT INTO core.money_source VALUES ('HS-01', 'new_price', 51000)",
+        "INSERT INTO core.money_source VALUES ('CASE-01', 'new_price', 51000)",
         "UPDATE core.money_source SET value = 51000 WHERE name = 'allowance'",
         "DELETE FROM core.money_source WHERE name = 'allowance'",
         "TRUNCATE core.money_source",
     ):
         with refused(5), acting_as(seeded, "X-1", kind, "v1"):
             seeded.execute(statement)
-    seeded.execute("INSERT INTO core.money_source VALUES ('HS-01', 'new_price', 51000)")
+    seeded.execute("INSERT INTO core.money_source VALUES ('CASE-01', 'new_price', 51000)")
     seeded.commit()  # no actor kind: the platform releasing a value
 
 
@@ -291,7 +292,7 @@ def test_approval_decided_only_by_its_routed_approver(seeded: Conn, decision: st
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-09', 'HS-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'CACC-01', %s)",
+            " ('APR-09', 'CASE-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'CACC-01', %s)",
             (decision,),
         )
     with acting_as(seeded, "CACC-01", "human", "v1"):
@@ -303,7 +304,9 @@ def test_approval_decided_only_by_its_routed_approver(seeded: Conn, decision: st
 def test_routed_approver_cannot_be_rewritten(seeded: Conn) -> None:
     """Otherwise the gate falls to two statements: route it to yourself, then decide."""
     with refused("gate"), acting_as(seeded, "HEAD-OTHER", "human", "v1"):
-        seeded.execute("UPDATE core.approval SET approver = 'HEAD-OTHER' WHERE approval_id = 'APR-02'")
+        seeded.execute(
+            "UPDATE core.approval SET approver = 'HEAD-OTHER' WHERE approval_id = 'APR-02'"
+        )
     with refused("gate"), acting_as(seeded, "HEAD-OTHER", "human", "v1"):
         seeded.execute(
             "UPDATE core.approval SET approver = 'HEAD-OTHER', status = 'Approved'"
@@ -317,29 +320,29 @@ def test_routed_approver_cannot_be_rewritten(seeded: Conn) -> None:
 def test_payment_needs_approved_chain_at_db_tier(seeded: Conn) -> None:
     for kind in ("digital", "human", "external", "coordinator"):
         with refused(4), acting_as(seeded, "DE-1", kind, "v1"):
-            seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
+            seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-01'")
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute(
             "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
-            " VALUES ('TT-02', 'PAY-01', 500000, '0011', 'Paid')"
+            " VALUES ('PMT-02', 'PAY-01', 500000, '0011', 'Paid')"
         )
     # An approved approval of another document does not count.
     with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-01'")
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
-        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
+        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-01'")
     # Once PAY-01's own approval is approved, its payment may go out.
     with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
     with acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute(
             "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
-            " VALUES ('TT-02', 'PAY-01', 500000, '0011', 'Paid')"
+            " VALUES ('PMT-02', 'PAY-01', 500000, '0011', 'Paid')"
         )
     # A paid payment cannot be moved onto a document whose approval is not approved.
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
-        seeded.execute("UPDATE core.payment SET doc_id = 'PO-02' WHERE payment_id = 'TT-02'")
-    assert scalar(seeded, "SELECT status FROM core.payment WHERE payment_id = 'TT-02'") == (
+        seeded.execute("UPDATE core.payment SET doc_id = 'PO-02' WHERE payment_id = 'PMT-02'")
+    assert scalar(seeded, "SELECT status FROM core.payment WHERE payment_id = 'PMT-02'") == (
         "Paid"
     )
 
@@ -352,7 +355,7 @@ def test_payment_needs_the_whole_chain_approved(seeded: Conn, other: str) -> Non
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-03', 'HS-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'DIR-01', 'Pending"
+            " ('APR-03', 'CASE-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'DIR-01', 'Pending"
             " approval')"
         )
     if other == "Rejected":
@@ -361,14 +364,14 @@ def test_payment_needs_the_whole_chain_approved(seeded: Conn, other: str) -> Non
                 "UPDATE core.approval SET status = 'Rejected' WHERE approval_id = 'APR-03'"
             )
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
-        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
+        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-01'")
     if other == "Pending approval":
         with acting_as(seeded, "DIR-01", "human", "v1"):
             seeded.execute(
                 "UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-03'"
             )
         with acting_as(seeded, "DE-1", "digital", "v1"):
-            seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
+            seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-01'")
 
 
 # --- rule 5: no master-data writes from a digital employee -------------------------
@@ -381,9 +384,9 @@ MASTER_WRITES = {
         "DELETE FROM core.partner WHERE partner_id = 'SUP-01'",
     ),
     "item": (
-        "INSERT INTO core.item (item_id, name, unit, type) VALUES ('HH-99', 'X', 'kg', 'goods')",
-        "UPDATE core.item SET unit_price = 99999 WHERE item_id = 'HH-01'",
-        "DELETE FROM core.item WHERE item_id = 'HH-02'",
+        "INSERT INTO core.item (item_id, name, unit, type) VALUES ('ITEM-99', 'X', 'kg', 'goods')",
+        "UPDATE core.item SET unit_price = 99999 WHERE item_id = 'ITEM-01'",
+        "DELETE FROM core.item WHERE item_id = 'ITEM-02'",
     ),
     "employee": (
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, status)"
@@ -392,9 +395,9 @@ MASTER_WRITES = {
         "DELETE FROM core.employee WHERE employee_id = 'EMP-PREP'",
     ),
     "budget": (
-        "INSERT INTO core.budget (budget_id, department, period) VALUES ('NGS-99', 'X', 'X')",
-        "UPDATE core.budget SET budget_limit = 1000000000000 WHERE budget_id = 'NGS-01'",
-        "DELETE FROM core.budget WHERE budget_id = 'NGS-01'",
+        "INSERT INTO core.budget (budget_id, department, period) VALUES ('BUD-99', 'X', 'X')",
+        "UPDATE core.budget SET budget_limit = 1000000000000 WHERE budget_id = 'BUD-01'",
+        "DELETE FROM core.budget WHERE budget_id = 'BUD-01'",
     ),
     "kb_article": (
         "INSERT INTO core.kb_article VALUES ('KB-99', 'X', 'X')",
@@ -430,14 +433,14 @@ def test_rows_loaded_without_an_actor_are_data_not_actions(core_conn: Conn) -> N
     stand aside; the append-only log and the event's actor (rule 6) still hold.
     """
     c = core_conn
-    c.execute("INSERT INTO core.case_file VALUES ('HS-02', 'History', 'In progress')")
+    c.execute("INSERT INTO core.case_file VALUES ('CASE-02', 'History', 'In progress')")
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, created_by, status, currency)"
-        " VALUES ('HD-01', 'purchase_invoice', 'HS-02', 'EMP-01', 'Executed', 'VND')"
+        " VALUES ('BILL-01', 'purchase_invoice', 'CASE-02', 'EMP-01', 'Executed', 'VND')"
     )
     c.execute(
         "INSERT INTO core.payment (payment_id, doc_id, amount, status)"
-        " VALUES ('TT-09', 'HD-01', 100, 'Paid')"
+        " VALUES ('PMT-09', 'BILL-01', 100, 'Paid')"
     )
     c.commit()
 
@@ -470,7 +473,7 @@ def test_an_approval_is_never_inserted_decided(seeded: Conn, kind: str, decision
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-B2', 'HS-01', 'PAY-01', 'payment_request', 'EMP-OTHER', 'CACC-01', %s)",
+            " ('APR-B2', 'CASE-01', 'PAY-01', 'payment_request', 'EMP-OTHER', 'CACC-01', %s)",
             (decision,),
         )
 
@@ -492,12 +495,12 @@ FROZEN_WRITES = (
     "UPDATE core.document SET source_doc_id = NULL WHERE doc_id = 'PAY-01'",
     "UPDATE core.document SET total_amount = 50000000 WHERE doc_id = 'PAY-01'",
     "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price)"
-    " VALUES ('PAY-01-9', 'PAY-01', 'HH-01', 1, NULL)",
+    " VALUES ('PAY-01-9', 'PAY-01', 'ITEM-01', 1, NULL)",
     "UPDATE core.document_line SET quantity = 1000 WHERE line_id = 'PAY-01-0'",
     "DELETE FROM core.document_line WHERE line_id = 'PAY-01-0'",
     "UPDATE core.document_line SET doc_id = 'PAY-01' WHERE line_id = 'PO-01-1'",  # moved in
     "UPDATE core.document SET vat_amount = 999999 WHERE doc_id = 'PAY-01'",  # R2k
-    "UPDATE core.document SET case_id = 'HS-02' WHERE doc_id = 'PAY-01'",  # R2k
+    "UPDATE core.document SET case_id = 'CASE-02' WHERE doc_id = 'PAY-01'",  # R2k
 )
 
 
@@ -520,18 +523,18 @@ def test_digital_employee_pays_the_documents_partner_and_amount(seeded: Conn) ->
     """Probe G: after full approval, retarget the payee account or the amount, then pay."""
     approve_pay_01(seeded)
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
-        seeded.execute("UPDATE core.payment SET payee_account = '6666' WHERE payment_id = 'TT-01'")
+        seeded.execute("UPDATE core.payment SET payee_account = '6666' WHERE payment_id = 'PMT-01'")
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
-        seeded.execute("UPDATE core.payment SET amount = 50000000 WHERE payment_id = 'TT-01'")
+        seeded.execute("UPDATE core.payment SET amount = 50000000 WHERE payment_id = 'PMT-01'")
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute(
             "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
-            " VALUES ('TT-03', 'PAY-01', 500000, NULL, 'Awaiting payment')"
+            " VALUES ('PMT-03', 'PAY-01', 500000, NULL, 'Awaiting payment')"
         )
     with acting_as(seeded, "DE-1", "digital", "v1"):
-        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
+        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-01'")
     row = seeded.execute(
-        "SELECT amount, payee_account FROM core.payment WHERE payment_id = 'TT-01'"
+        "SELECT amount, payee_account FROM core.payment WHERE payment_id = 'PMT-01'"
     )
     assert row.fetchone() == {"amount": 500000, "payee_account": "0011"}
 
@@ -543,12 +546,12 @@ def test_event_id_and_time_are_the_platforms(seeded: Conn) -> None:
     with acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute(
             "INSERT INTO core.event (id, case_id, step, kind, ref, at)"
-            " VALUES (2, 'HS-01', 'S01', 'DRAFTED', 'PO-01', '2001-01-01')"
+            " VALUES (2, 'CASE-01', 'S01', 'DRAFTED', 'PO-01', '2001-01-01')"
         )
     with acting_as(seeded, "engine", "coordinator", "v1"):
         seeded.execute(
             "INSERT INTO core.event (case_id, step, kind, ref)"
-            " VALUES ('HS-01', 'S02', 'SENT', 'x')"
+            " VALUES ('CASE-01', 'S02', 'SENT', 'x')"
         )
     rows = seeded.execute("SELECT id, at > '2020-01-01' AS fresh FROM core.event ORDER BY id")
     assert rows.fetchall() == [{"id": 1, "fresh": True}, {"id": 2, "fresh": True}]
@@ -560,17 +563,17 @@ def test_event_id_and_time_are_the_platforms(seeded: Conn) -> None:
 def test_source_document_must_belong_to_the_same_case(seeded: Conn) -> None:
     seeded.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, created_by, status,"
-        " currency) VALUES ('X-02', 'quotation', 'HS-02', 'SUP-01', 'SUP-01', 'Completed', 'VND')"
+        " currency) VALUES ('X-02', 'quotation', 'CASE-02', 'SUP-01', 'SUP-01', 'Completed', 'VND')"
     )
     seeded.execute(
         "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price)"
-        " VALUES ('X-02-1', 'X-02', 'HH-01', 1, 99999)"
+        " VALUES ('X-02-1', 'X-02', 'ITEM-01', 1, 99999)"
     )
     seeded.commit()  # given data of another case
     with acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.document SET source_doc_id = 'X-02' WHERE doc_id = 'PO-02'")
     with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
-        insert_line(seeded, "PO-02-1", "PO-02", "HH-01", 99999)
+        insert_line(seeded, "PO-02-1", "PO-02", "ITEM-01", 99999)
 
 
 @pytest.mark.parametrize("decision", ["Approved", "Rejected"])
@@ -596,12 +599,12 @@ def test_undoing_a_decision_needs_the_routed_approver(seeded: Conn, decision: st
 def pay_tt_01(conn: Conn) -> None:
     approve_pay_01(conn)
     with acting_as(conn, "DE-1", "digital", "v1"):
-        conn.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
+        conn.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-01'")
 
 
 PAID_AGAIN = (
     "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
-    " VALUES ('TT-02', 'PAY-01', 500000, '0011', 'Paid')"
+    " VALUES ('PMT-02', 'PAY-01', 500000, '0011', 'Paid')"
 )
 
 
@@ -613,7 +616,7 @@ def test_a_document_is_paid_once(seeded: Conn) -> None:
     with acting_as(seeded, "DE-1", "digital", "v1"):  # a second payment may wait, not go out
         seeded.execute(PAID_AGAIN.replace("'Paid'", "'Awaiting payment'"))
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
-        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-02'")
+        seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-02'")
     assert scalar(seeded, "SELECT count(*) FROM core.payment WHERE status = 'Paid'") == 1
 
 
@@ -622,8 +625,8 @@ def test_two_payments_in_one_statement_are_refused(seeded: Conn) -> None:
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute(
             "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status) VALUES"
-            " ('TT-02', 'PAY-01', 500000, '0011', 'Paid'),"
-            " ('TT-03', 'PAY-01', 500000, '0011', 'Paid')"
+            " ('PMT-02', 'PAY-01', 500000, '0011', 'Paid'),"
+            " ('PMT-03', 'PAY-01', 500000, '0011', 'Paid')"
         )
 
 
@@ -634,7 +637,7 @@ def test_concurrent_payments_of_one_document_serialize(seeded: Conn, settings: S
         other.execute("SET lock_timeout = '300ms'")
         other.commit()
         with acting_as(seeded, "DE-1", "digital", "v1"):
-            seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
+            seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'PMT-01'")
             with (
                 pytest.raises(psycopg.errors.LockNotAvailable),
                 acting_as(other, "DE-1", "digital", "v1"),
@@ -649,15 +652,15 @@ def test_a_paid_payment_is_final(seeded: Conn, kind: str) -> None:
     """Probes P2 and P3: the record that money left is never undone or erased."""
     pay_tt_01(seeded)
     for statement in (
-        "UPDATE core.payment SET status = 'Cancelled' WHERE payment_id = 'TT-01'",
-        "UPDATE core.payment SET status = 'Awaiting payment' WHERE payment_id = 'TT-01'",
-        "UPDATE core.payment SET amount = 1 WHERE payment_id = 'TT-01'",
-        "UPDATE core.payment SET payee_account = '6666' WHERE payment_id = 'TT-01'",
-        "DELETE FROM core.payment WHERE payment_id = 'TT-01'",
+        "UPDATE core.payment SET status = 'Cancelled' WHERE payment_id = 'PMT-01'",
+        "UPDATE core.payment SET status = 'Awaiting payment' WHERE payment_id = 'PMT-01'",
+        "UPDATE core.payment SET amount = 1 WHERE payment_id = 'PMT-01'",
+        "UPDATE core.payment SET payee_account = '6666' WHERE payment_id = 'PMT-01'",
+        "DELETE FROM core.payment WHERE payment_id = 'PMT-01'",
     ):
         with refused(4), acting_as(seeded, "CACC-01", kind, "v1"):
             seeded.execute(statement)
-    assert scalar(seeded, "SELECT status FROM core.payment WHERE payment_id = 'TT-01'") == (
+    assert scalar(seeded, "SELECT status FROM core.payment WHERE payment_id = 'PMT-01'") == (
         "Paid"
     )
 

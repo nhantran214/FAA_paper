@@ -4,12 +4,12 @@ Given data is loaded outside ``acting_as``, as the engine loads a case: it is da
 not an action, so the platform-rule triggers stand aside for it.
 
 The world:
-- cases ``HS-01`` (the one the tools act on) and ``HS-02`` (another case);
-- partner ``SUP-01`` with account ``0011``; items ``HH-01`` (50000) and ``HH-02`` (30000);
+- cases ``CASE-01`` (the one the tools act on) and ``CASE-02`` (another case);
+- partner ``SUP-01`` with account ``0011``; items ``ITEM-01`` (50000) and ``ITEM-02`` (30000);
 - knowledge articles ``KB-01`` and ``KB-02``;
-- in ``HS-01``: purchase order ``PO-01`` (15 of HH-01 at 50000), goods receipt
-  ``GRN-01`` (12 of HH-01), supplier invoice ``INV-01`` (15 of HH-01 at 50000);
-- in ``HS-02``: document ``X-01`` with one line.
+- in ``CASE-01``: purchase order ``PO-01`` (15 of ITEM-01 at 50000), goods receipt
+  ``GRN-01`` (12 of ITEM-01), supplier invoice ``INV-01`` (15 of ITEM-01 at 50000);
+- in ``CASE-02``: document ``X-01`` with one line.
 
 Policy: ``purchase_order`` up to 1000000 goes to ``HEAD``, above to ``DIR`` (maker-checker);
 ``payment_request`` always to ``CACC``, ``final_approval`` (final sign-off) always to ``DIR``
@@ -57,7 +57,7 @@ def policy() -> Policy:
 
 def token(
     actor: str = "DE-1",
-    case_id: str = "HS-01",
+    case_id: str = "CASE-01",
     tools: frozenset[str] | None = None,
     read: frozenset[str] | None = None,
     draft: frozenset[str] | None = None,
@@ -100,7 +100,7 @@ def make_ctx(world: Conn) -> MakeCtx:
         tok: TaskToken | None | str = "default",
         step_id: str = "S1",
         mail: MailSender | None = None,
-        case_id: str = "HS-01",
+        case_id: str = "CASE-01",
     ) -> CoreContext:
         if tok == "default":
             tok = token(actor, case_id) if kind == "digital" else None

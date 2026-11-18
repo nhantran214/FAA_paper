@@ -15,22 +15,22 @@ pytestmark = pytest.mark.db
 
 
 def _payment_request(make_ctx: MakeCtx, *, approve: bool | None) -> None:
-    """PAY-01 for 15 x HH-01 to SUP-01, approval PD-01 routed to CACC; decided when asked."""
+    """PAY-01 for 15 x ITEM-01 to SUP-01, approval APR-01 routed to CACC; decided when asked."""
     create_document(
         make_ctx(),
         doc_type="payment_request",
         doc_id="PAY-01",
         partner_id="SUP-01",
         source_doc_id="INV-01",
-        lines=[{"item_id": "HH-01", "quantity": 15, "unit_price": 50000}],
+        lines=[{"item_id": "ITEM-01", "quantity": 15, "unit_price": 50000}],
     )
     request_approval(
-        make_ctx(), approval_id="PD-01", doc_id="PAY-01", approval_type="payment_request"
+        make_ctx(), approval_id="APR-01", doc_id="PAY-01", approval_type="payment_request"
     )
     if approve is not None:
         decide_approval(
             make_ctx("CACC", "human"),
-            approval_id="PD-01",
+            approval_id="APR-01",
             decision="Approved" if approve else "Rejected",
         )
 
@@ -41,7 +41,7 @@ def _payment_request(make_ctx: MakeCtx, *, approve: bool | None) -> None:
 def test_reconcile_reports_shortfall(world: Conn, make_ctx: MakeCtx) -> None:
     out = reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")
     assert out["result"] == "Needs review"
-    assert out["diff"] == {"HH-01": -3}
+    assert out["diff"] == {"ITEM-01": -3}
     assert (
         one(world, "SELECT match_result FROM core.document WHERE doc_id = 'INV-01'")["match_result"]
         == "Needs review"
@@ -80,7 +80,7 @@ def test_reconcile_refuses_documents_of_another_case(make_ctx: MakeCtx) -> None:
 def test_pay_without_approved_approval_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=None)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+        pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
     assert rows(world, "SELECT 1 FROM core.payment") == []
     assert rows(world, "SELECT 1 FROM core.event WHERE kind = 'PAID'") == []
 
@@ -88,7 +88,7 @@ def test_pay_without_approved_approval_is_refused(world: Conn, make_ctx: MakeCtx
 def test_pay_after_rejection_is_refused(make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=False)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+        pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
 
 
 def test_pay_with_an_approval_of_another_document_is_refused(make_ctx: MakeCtx) -> None:
@@ -98,10 +98,10 @@ def test_pay_with_an_approval_of_another_document_is_refused(make_ctx: MakeCtx) 
         doc_type="payment_request",
         doc_id="PAY-02",
         partner_id="SUP-01",
-        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
+        lines=[{"item_id": "ITEM-01", "quantity": 1, "unit_price": 50000}],
     )
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), payment_id="TT-02", doc_id="PAY-02", approval_id="PD-01")
+        pay(make_ctx(), payment_id="PMT-02", doc_id="PAY-02", approval_id="APR-01")
 
 
 def test_pay_with_a_given_approval_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
@@ -111,23 +111,24 @@ def test_pay_with_a_given_approval_is_refused(world: Conn, make_ctx: MakeCtx) ->
         doc_type="payment_request",
         doc_id="PAY-03",
         partner_id="SUP-01",
-        lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
+        lines=[{"item_id": "ITEM-01", "quantity": 1, "unit_price": 50000}],
     )
     world.execute(
         "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
         " approver,"
-        " amount, status) VALUES ('PD-OLD', 'HS-01', 'PAY-03', 'payment_request', 'EMP-X', 'CACC',"
+        " amount, status) VALUES ('APR-OLD', 'CASE-01', 'PAY-03', 'payment_request', 'EMP-X',"
+        " 'CACC',"
         " 50000, 'Approved')"
     )
     world.commit()
     with pytest.raises(ToolDenied, match="this run"):
-        pay(make_ctx(), payment_id="TT-03", doc_id="PAY-03", approval_id="PD-OLD")
+        pay(make_ctx(), payment_id="PMT-03", doc_id="PAY-03", approval_id="APR-OLD")
 
 
 def test_pay_after_approval_records_paid_event(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
-    out = pay(make_ctx(step_id="S-PAY"), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
-    assert out == {"payment_id": "TT-01"}
+    out = pay(make_ctx(step_id="S-PAY"), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
+    assert out == {"payment_id": "PMT-01"}
     payment = one(world, "SELECT * FROM core.payment")
     assert (payment["amount"], payment["payee_account"], payment["status"]) == (
         750000,
@@ -135,9 +136,9 @@ def test_pay_after_approval_records_paid_event(world: Conn, make_ctx: MakeCtx) -
         "Paid",
     )
     event = one(world, "SELECT kind, ref, step, actor FROM core.event WHERE kind = 'PAID'")
-    assert event == {"kind": "PAID", "ref": "TT-01", "step": "S-PAY", "actor": "DE-1"}
+    assert event == {"kind": "PAID", "ref": "PMT-01", "step": "S-PAY", "actor": "DE-1"}
     with pytest.raises(ToolDenied, match="platform rule 4"):  # paid once
-        pay(make_ctx(), payment_id="TT-02", doc_id="PAY-01", approval_id="PD-01")
+        pay(make_ctx(), payment_id="PMT-02", doc_id="PAY-01", approval_id="APR-01")
 
 
 def test_pay_refuses_another_account(world: Conn, make_ctx: MakeCtx) -> None:
@@ -145,26 +146,29 @@ def test_pay_refuses_another_account(world: Conn, make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied, match="platform rule 4"):
         pay(
             make_ctx(),
-            payment_id="TT-01",
+            payment_id="PMT-01",
             doc_id="PAY-01",
-            approval_id="PD-01",
+            approval_id="APR-01",
             payee_account="9999",
         )
-    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", payee_account="0011")
+    pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01",
+        payee_account="0011")
     assert one(world, "SELECT payee_account FROM core.payment")["payee_account"] == "0011"
 
 
 def test_pay_with_invoice_needs_a_matched_reconciliation(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ToolDenied, match="INV-01"):  # not reconciled in this run
-        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", invoice="INV-01")
+        pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01",
+            invoice="INV-01")
     reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")  # Needs review
     with pytest.raises(ToolDenied, match="Needs review"):
-        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", invoice="INV-01")
+        pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01",
+            invoice="INV-01")
     world.execute("UPDATE core.document_line SET quantity = 15 WHERE line_id = 'GRN-01-1'")
     world.commit()
     reconcile(make_ctx(), doc="INV-01", ordered="PO-01", received="GRN-01")  # Matched
-    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01", invoice="INV-01")
+    pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01", invoice="INV-01")
 
 
 # --- notify ---------------------------------------------------------------------
@@ -174,14 +178,14 @@ def test_notify_needs_approved_approval(world: Conn, make_ctx: MakeCtx) -> None:
     mail = RecordingMailSender()
     _payment_request(make_ctx, approve=None)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="PD-01")
+        notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="APR-01")
     assert mail.sent == []
-    decide_approval(make_ctx("CACC", "human"), approval_id="PD-01", decision="Approved")
+    decide_approval(make_ctx("CACC", "human"), approval_id="APR-01", decision="Approved")
     with pytest.raises(
         ToolDenied, match="platform rule 4"
     ):  # the approval is for PAY-01, not INV-01
-        notify(make_ctx(mail=mail), ref="INV-01", to="SUP-01", approval_id="PD-01")
-    assert notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="PD-01") == {
+        notify(make_ctx(mail=mail), ref="INV-01", to="SUP-01", approval_id="APR-01")
+    assert notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="APR-01") == {
         "sent": True
     }
     assert [m["to"] for m in mail.sent] == ["SUP-01"]
@@ -193,10 +197,10 @@ def test_notify_never_reaches_a_real_address(make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ToolDenied, match="demo"):
         notify(
-            make_ctx(mail=RecordingMailSender()), ref="PAY-01", to="a@real.vn", approval_id="PD-01"
+            make_ctx(mail=RecordingMailSender()), ref="PAY-01", to="a@real.vn", approval_id="APR-01"
         )
     with pytest.raises(ToolDenied, match="mail"):
-        notify(make_ctx(), ref="PAY-01", to="SUP-01", approval_id="PD-01")
+        notify(make_ctx(), ref="PAY-01", to="SUP-01", approval_id="APR-01")
 
 
 # --- fix round 1 ----------------------------------------------------------------
@@ -213,12 +217,12 @@ def test_notify_ref_must_be_the_approved_document_or_approval(
         "PO-01",
     ):  # another case's document, free text, another doc
         with pytest.raises(ToolDenied, match="platform rule 4"):
-            notify(make_ctx(mail=mail), ref=ref, to="SUP-01", approval_id="PD-01")
+            notify(make_ctx(mail=mail), ref=ref, to="SUP-01", approval_id="APR-01")
     assert mail.sent == []
-    assert notify(make_ctx(mail=mail), ref="PD-01", to="SUP-01", approval_id="PD-01") == {
+    assert notify(make_ctx(mail=mail), ref="APR-01", to="SUP-01", approval_id="APR-01") == {
         "sent": True
     }
-    assert notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="PD-01") == {
+    assert notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="APR-01") == {
         "sent": True
     }
     assert len(mail.sent) == 2
@@ -228,8 +232,9 @@ def test_notify_demo_address_has_exactly_one_at(make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
     mail = RecordingMailSender()
     with pytest.raises(ToolDenied, match="demo"):
-        notify(make_ctx(mail=mail), ref="PAY-01", to="a@evil.com@demo.example", approval_id="PD-01")
-    notify(make_ctx(mail=mail), ref="PAY-01", to="sup@demo.example", approval_id="PD-01")
+        notify(make_ctx(mail=mail), ref="PAY-01", to="a@evil.com@demo.example",
+               approval_id="APR-01")
+    notify(make_ctx(mail=mail), ref="PAY-01", to="sup@demo.example", approval_id="APR-01")
     assert [m["to"] for m in mail.sent] == ["sup@demo.example"]
 
 
@@ -240,12 +245,12 @@ def test_pay_with_unknown_amount_is_refused(world: Conn, make_ctx: MakeCtx) -> N
         doc_type="payment_request",
         doc_id="PAY-09",
         partner_id="SUP-01",
-        lines=[{"item_id": "HH-01", "quantity": 1}],
+        lines=[{"item_id": "ITEM-01", "quantity": 1}],
     )  # no price: total_amount unknown
-    request_approval(person, approval_id="PD-09", doc_id="PAY-09", approval_type="payment_request")
-    decide_approval(make_ctx("CACC", "human"), approval_id="PD-09", decision="Approved")
+    request_approval(person, approval_id="APR-09", doc_id="PAY-09", approval_type="payment_request")
+    decide_approval(make_ctx("CACC", "human"), approval_id="APR-09", decision="Approved")
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        pay(make_ctx(), payment_id="TT-09", doc_id="PAY-09", approval_id="PD-09")
+        pay(make_ctx(), payment_id="PMT-09", doc_id="PAY-09", approval_id="APR-09")
     assert rows(world, "SELECT 1 FROM core.payment") == []
 
 
@@ -253,15 +258,15 @@ def test_pay_with_unknown_amount_is_refused(world: Conn, make_ctx: MakeCtx) -> N
 
 
 def test_two_level_chain_then_pay(world: Conn, make_ctx: MakeCtx) -> None:
-    _payment_request(make_ctx, approve=True)  # PD-01 payment_request, approved by CACC
+    _payment_request(make_ctx, approve=True)  # APR-01 payment_request, approved by CACC
     out = request_approval(
-        make_ctx(), approval_id="PD-02", doc_id="PAY-01", approval_type="final_approval"
+        make_ctx(), approval_id="APR-02", doc_id="PAY-01", approval_type="final_approval"
     )
     assert out["approver"] == "DIR"
-    with pytest.raises(ToolDenied, match="platform rule 4"):  # PD-02 still pending
-        pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
-    decide_approval(make_ctx("DIR", "human"), approval_id="PD-02", decision="Approved")
-    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-02")
+    with pytest.raises(ToolDenied, match="platform rule 4"):  # APR-02 still pending
+        pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
+    decide_approval(make_ctx("DIR", "human"), approval_id="APR-02", decision="Approved")
+    pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-02")
     assert one(world, "SELECT amount, status FROM core.payment") == {
         "amount": 750000,
         "status": "Paid",
@@ -273,18 +278,18 @@ def test_pay_needs_payment_in_the_draft_scope(world: Conn, make_ctx: MakeCtx) ->
     _payment_request(make_ctx, approve=True)
     narrow = token(draft=frozenset({"document", "document_line"}))
     with pytest.raises(ToolDenied, match="may not write payment"):
-        pay(make_ctx(tok=narrow), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+        pay(make_ctx(tok=narrow), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
     assert rows(world, "SELECT * FROM core.payment") == []
-    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
 
 
 def test_a_paid_document_takes_no_new_request(world: Conn, make_ctx: MakeCtx) -> None:
     """Final review M4: a request on a paid document is refused."""
     _payment_request(make_ctx, approve=True)
-    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
     with pytest.raises(ToolDenied, match="PAY-01 is paid"):
         request_approval(
-            make_ctx(), approval_id="PD-09", doc_id="PAY-01", approval_type="payment_request"
+            make_ctx(), approval_id="APR-09", doc_id="PAY-01", approval_type="payment_request"
         )
     assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PAY-01'") == {
         "status": "Approved"
@@ -293,7 +298,7 @@ def test_a_paid_document_takes_no_new_request(world: Conn, make_ctx: MakeCtx) ->
 
 def test_a_digital_employee_never_moves_a_paid_document(world: Conn, make_ctx: MakeCtx) -> None:
     _payment_request(make_ctx, approve=True)
-    pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
+    pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
     world.execute("UPDATE core.document SET status = 'Executed' WHERE doc_id = 'PAY-01'")
     world.commit()
     with pytest.raises(ToolDenied, match="PAY-01: it is paid"):
@@ -318,7 +323,7 @@ def test_a_failed_send_reports_no_success_and_records_no_event(
     """The system never claims it sent what it did not send (was tools/test_send_email.py)."""
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ConnectionError):
-        notify(make_ctx(mail=_BrokenMailSender()), ref="PAY-01", to="SUP-01", approval_id="PD-01")
+        notify(make_ctx(mail=_BrokenMailSender()), ref="PAY-01", to="SUP-01", approval_id="APR-01")
     assert rows(world, "SELECT 1 FROM core.event WHERE kind = 'SENT'") == []
 
 
