@@ -30,15 +30,15 @@ def tmpl(*roles):
 
 
 def test_bind_roles_matches_by_kind_and_duties():
-    p = pack(Role("DP-1", "coordinator", FS(), False, FS()),
+    p = pack(Role("COORD-1", "coordinator", FS(), False, FS()),
              Role("DE", "digital", FS({"document"}), True, FS()),
-             Role("TP", "human", FS(), False, FS({"purchase_order", "x"})),
-             Role("KT", "human", FS(), False, FS({"payment_request"})),
-             Role("NCC", "external", FS(), False, FS()))
-    t = tmpl(trole("dp", "coordinator"), trole("de", "digital", ["document"], True),
+             Role("HEAD", "human", FS(), False, FS({"purchase_order", "x"})),
+             Role("ACC", "human", FS(), False, FS({"payment_request"})),
+             Role("SUP", "external", FS(), False, FS()))
+    t = tmpl(trole("coord", "coordinator"), trole("de", "digital", ["document"], True),
              trole("buyer_mgr", "human", decides=["purchase_order"]), trole("sup", "external"))
     assert bind_roles(t, p) == {
-        "dp": ("DP-1",), "de": ("DE",), "buyer_mgr": ("TP",), "sup": ("NCC",)
+        "coord": ("COORD-1",), "de": ("DE",), "buyer_mgr": ("HEAD",), "sup": ("SUP",)
     }
 
 
@@ -64,37 +64,37 @@ def test_roles_strict_binding_refused_are_mapped_and_marked_inexact():
 def test_a_person_who_only_decides_binds_to_every_person_deciding_its_types():
     """Ruling R12a: approval tiers route one approval type to several people; the role binds
     to all of them, in the company's order, and the gate's routing picks one at run time."""
-    p = pack(Role("TP", "human", FS(), False, FS({"payment_request"})),
-             Role("KT", "human", FS(), False, FS({"purchase_order"})),
-             Role("GD", "human", FS(), False, FS({"payment_request", "pduyet_cuoi"})),
+    p = pack(Role("HEAD", "human", FS(), False, FS({"payment_request"})),
+             Role("ACC", "human", FS(), False, FS({"purchase_order"})),
+             Role("DIR", "human", FS(), False, FS({"payment_request", "final_approval"})),
              Role("TK", "human", FS({"document"}), False, FS({"payment_request"})))
     t = tmpl(trole("decide_payment", "human", decides=["payment_request"]))
-    assert bind_roles(t, p) == {"decide_payment": ("TP", "GD")}
+    assert bind_roles(t, p) == {"decide_payment": ("HEAD", "DIR")}
 
 
 def test_listed_approval_types_are_alternative_names():
     """A template lists the names companies give one approval; a person deciding any of them
     binds."""
-    p = pack(Role("TP", "human", FS(), False, FS({"leave_application"})),
-             Role("KT", "human", FS(), False, FS({"payment_request"})))
+    p = pack(Role("HEAD", "human", FS(), False, FS({"leave_application"})),
+             Role("ACC", "human", FS(), False, FS({"payment_request"})))
     t = tmpl(trole("approver", "human", decides=["leave", "leave_application", "leave_request"]))
-    assert bind_roles(t, p) == {"approver": ("TP",)}
+    assert bind_roles(t, p) == {"approver": ("HEAD",)}
 
 
 def test_a_person_role_with_no_duties_binds_to_every_person_without_drafts_or_requests():
-    p = pack(Role("THU-KHO", "human", FS(), False, FS()),
-             Role("KTT", "human", FS(), False, FS({"payment_request"})),
-             Role("NV", "human", FS(), True, FS()),
+    p = pack(Role("WH-KEEPER", "human", FS(), False, FS()),
+             Role("CACC", "human", FS(), False, FS({"payment_request"})),
+             Role("EMP", "human", FS(), True, FS()),
              Role("TK", "human", FS({"document"}), False, FS()))
     t = tmpl(trole("human", "human"))
-    assert bind_roles(t, p) == {"human": ("THU-KHO", "KTT")}
+    assert bind_roles(t, p) == {"human": ("WH-KEEPER", "CACC")}
 
 
 def test_an_optional_role_may_bind_to_no_company_role():
     p = pack(Role("DE", "digital", FS({"document"}), True, FS()))
-    t = tmpl(trole("de", "digital", ["document"], True), trole("ncc", "external", optional=True),
+    t = tmpl(trole("de", "digital", ["document"], True), trole("sup", "external", optional=True),
              trole("approver", "human", decides=["x"], optional=True))
-    assert bind_roles(t, p) == {"de": ("DE",), "ncc": (), "approver": ()}
+    assert bind_roles(t, p) == {"de": ("DE",), "sup": (), "approver": ()}
     with pytest.raises(BindingError, match="approver"):
         bind_roles(tmpl(trole("approver", "human", decides=["x"])), p)
 
@@ -103,8 +103,8 @@ def test_an_optional_role_with_candidates_is_mapped_like_any_other():
     """Rewritten for Task 14 (was test_an_optional_role_is_still_never_ambiguous): an optional
     role binds to nothing only when the company has no role of its kind."""
     p = pack(Role("N1", "external", FS(), False, FS()), Role("N2", "external", FS(), False, FS()))
-    assert map_roles(tmpl(trole("ncc", "external", optional=True)), p) == {
-        "ncc": RoleMapping("ncc", ("N1",), True)
+    assert map_roles(tmpl(trole("sup", "external", optional=True)), p) == {
+        "sup": RoleMapping("sup", ("N1",), True)
     }
 
 
@@ -120,13 +120,13 @@ def test_blind_style_role_maps_to_best_overlap():
 
 
 def test_identical_duty_roles_tiebreak_in_company_order():
-    a = Role("DE-MH", "digital", FS({"document"}), True, FS())
-    b = Role("DE-KT", "digital", FS({"document"}), True, FS())
+    a = Role("DE-PUR", "digital", FS({"document"}), True, FS())
+    b = Role("DE-ACC", "digital", FS({"document"}), True, FS())
     t = tmpl(trole("de", "digital", ["document"], True))
     first = map_roles(t, pack(a, b))
-    assert first == {"de": RoleMapping("de", ("DE-MH",), True)}
+    assert first == {"de": RoleMapping("de", ("DE-PUR",), True)}
     assert all(map_roles(t, pack(a, b)) == first for _ in range(5))
-    assert map_roles(t, pack(b, a)) == {"de": RoleMapping("de", ("DE-KT",), True)}
+    assert map_roles(t, pack(b, a)) == {"de": RoleMapping("de", ("DE-ACC",), True)}
 
 
 def test_ties_go_to_the_fewest_extra_duties_before_company_order():
@@ -151,40 +151,40 @@ def test_distinct_codes_preferred():
 
 def test_decide_only_codes_are_not_taken():
     """A decide-only person's codes do not count as taken by the roles mapped after it."""
-    p = pack(Role("TP", "human", FS(), False, FS({"purchase_order"})),
-             Role("NV", "human", FS(), True, FS()))
+    p = pack(Role("HEAD", "human", FS(), False, FS({"purchase_order"})),
+             Role("EMP", "human", FS(), True, FS()))
     t = tmpl(trole("approver", "human", decides=["purchase_order"]),
              trole("viewer", "human", drafts=["report"]))
-    assert bind_roles(t, p) == {"approver": ("TP",), "viewer": ("TP",)}
+    assert bind_roles(t, p) == {"approver": ("HEAD",), "viewer": ("HEAD",)}
 
 
 def test_no_candidate_of_kind_raises():
-    p = pack(Role("DP", "coordinator", FS(), False, FS()),
+    p = pack(Role("COORD", "coordinator", FS(), False, FS()),
              Role("P1", "human", FS({"document"}), True, FS()))
-    t = tmpl(trole("dp", "coordinator"), trole("de", "digital", ["document"], True),
-             trole("ncc", "external"))
+    t = tmpl(trole("coord", "coordinator"), trole("de", "digital", ["document"], True),
+             trole("sup", "external"))
     with pytest.raises(BindingError) as e:
         map_roles(t, p)
     assert e.value.problems == [
         "template role 'de': no company role of kind 'digital'",
-        "template role 'ncc': no company role of kind 'external'",
+        "template role 'sup': no company role of kind 'external'",
     ]
-    t = tmpl(trole("dp", "coordinator"), trole("ncc", "external", optional=True))
-    assert map_roles(t, p)["ncc"] == RoleMapping("ncc", (), True)
+    t = tmpl(trole("coord", "coordinator"), trole("sup", "external", optional=True))
+    assert map_roles(t, p)["sup"] == RoleMapping("sup", (), True)
 
 
 def test_decide_only_person_fallback():
-    p = pack(Role("TP", "human", FS(), False, FS({"purchase_order"})),
-             Role("THU-KHO", "human", FS({"document"}), False, FS()),
-             Role("KT", "human", FS(), False, FS({"payment_request"})))
+    p = pack(Role("HEAD", "human", FS(), False, FS({"purchase_order"})),
+             Role("WH-KEEPER", "human", FS({"document"}), False, FS()),
+             Role("ACC", "human", FS(), False, FS({"payment_request"})))
     t = tmpl(trole("approver", "human", decides=["leave"]))
     # No person decides leave: every person who decides any approval type.
-    assert map_roles(t, p) == {"approver": RoleMapping("approver", ("TP", "KT"), False)}
+    assert map_roles(t, p) == {"approver": RoleMapping("approver", ("HEAD", "ACC"), False)}
     # Today's rule still wins when it finds someone.
     t = tmpl(trole("approver", "human", decides=["payment_request"]))
-    assert map_roles(t, p) == {"approver": RoleMapping("approver", ("KT",), True)}
+    assert map_roles(t, p) == {"approver": RoleMapping("approver", ("ACC",), True)}
     # Nobody decides anything: an error, or nothing for an optional role.
-    nobody = pack(Role("THU-KHO", "human", FS(), False, FS()))
+    nobody = pack(Role("WH-KEEPER", "human", FS(), False, FS()))
     t = tmpl(trole("approver", "human", decides=["leave"]))
     with pytest.raises(BindingError, match="'approver': no company role of kind 'human'"):
         map_roles(t, nobody)
@@ -215,13 +215,13 @@ def test_exact_matches_are_assigned_before_best_overlap():
 def test_a_drafting_person_prefers_a_code_no_approver_holds():
     """M4: between candidates of equal overlap, a person who drafts lands on a code that no
     decide-only role holds, before the company's order decides."""
-    tp = Role("TP", "human", FS(), False, FS({"purchase_order"}))
-    nv = Role("NV", "human", FS(), False, FS({"x"}))
+    head = Role("HEAD", "human", FS(), False, FS({"purchase_order"}))
+    nv = Role("EMP", "human", FS(), False, FS({"x"}))
     t = tmpl(trole("maker", "human", drafts=["report"]),
              trole("approver", "human", decides=["purchase_order"]))
-    assert bind_roles(t, pack(tp, nv)) == {"maker": ("NV",), "approver": ("TP",)}
+    assert bind_roles(t, pack(head, nv)) == {"maker": ("EMP",), "approver": ("HEAD",)}
     # Alone of its kind, the approver's code is still taken.
-    assert bind_roles(t, pack(tp)) == {"maker": ("TP",), "approver": ("TP",)}
+    assert bind_roles(t, pack(head)) == {"maker": ("HEAD",), "approver": ("HEAD",)}
 
 
 @pytest.mark.db

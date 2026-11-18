@@ -1,15 +1,15 @@
 """Fixtures for the engine: a small company, a small process template and fake actors.
 
-The company (pack): the coordinator ``DP-01`` (coordinator), the digital employee
-``DE-MH`` (drafts documents, may request approvals), the head of purchasing
-``TP-MH`` and the director ``GD`` (people who decide ``purchase_order``) and the supplier
-``NCC-01`` (an outside party). Purchase orders (``purchase_order``) up to 1000000 go to ``TP-MH``,
-above to ``GD`` (maker-checker). Master rows come as CSV strings, as a pack's do.
+The company (pack): the coordinator ``COORD-01`` (coordinator), the digital employee
+``DE-PUR`` (drafts documents, may request approvals), the head of purchasing
+``HEAD-PUR`` and the director ``DIR`` (people who decide ``purchase_order``) and the supplier
+``SUP-01`` (an outside party). Purchase orders (``purchase_order``) up to 1000000 go to ``HEAD-PUR``,
+above to ``DIR`` (maker-checker). Master rows come as CSV strings, as a pack's do.
 
 The process template:
 
     open (open_case) -> draft (create_document, DE) -> review (check, DE, optional)
-      -> ask (request_approval, DE) -> decide (decide_approval, TP)
+      -> ask (request_approval, DE) -> decide (decide_approval, HEAD)
       decide: next -> end (stop); on pending -> hold (wait)
 
 The fakes play whatever a test scripts per step id, only through the toolbox.
@@ -60,7 +60,7 @@ def pack() -> CompanyPack:
     policy = Policy(
         approval_rules={
             "purchase_order": ApprovalRule(
-                "purchase_order", True, (Tier(Decimal("1000000"), "TP-MH"), Tier(None, "GD"))
+                "purchase_order", True, (Tier(Decimal("1000000"), "HEAD-PUR"), Tier(None, "DIR"))
             ),
         },
         caps={"purchase_order_limit": Decimal("5000000"), "rate": Decimal("0.5")},
@@ -68,17 +68,17 @@ def pack() -> CompanyPack:
         statutory_refs=(),
     )
     roles = (
-        Role("DP-01", "coordinator", frozenset(), False, frozenset()),
-        Role("DE-MH", "digital", frozenset({"document"}), True, frozenset()),
-        Role("TP-MH", "human", frozenset(), False, frozenset({"purchase_order"})),
-        Role("NCC-01", "external", frozenset(), False, frozenset()),
+        Role("COORD-01", "coordinator", frozenset(), False, frozenset()),
+        Role("DE-PUR", "digital", frozenset({"document"}), True, frozenset()),
+        Role("HEAD-PUR", "human", frozenset(), False, frozenset({"purchase_order"})),
+        Role("SUP-01", "external", frozenset(), False, frozenset()),
         # Every tier's approver is a person of the pack (validator, final review M1).
-        Role("GD", "human", frozenset(), False, frozenset({"purchase_order"})),
+        Role("DIR", "human", frozenset(), False, frozenset({"purchase_order"})),
     )
     master = {
         "partner": [
             {
-                "partner_id": "NCC-01",
+                "partner_id": "SUP-01",
                 "type": "supplier",
                 "name": "Company A",
                 "tax_code": "",
@@ -121,18 +121,18 @@ def template(
     """The test template. ``step_changes`` maps a step id to a dict of field changes;
     extra ``steps`` are added (or replace the step of the same id)."""
     roles = (
-        TemplateRole("dp", "coordinator", Duties(), None),
+        TemplateRole("coord", "coordinator", Duties(), None),
         TemplateRole(
             "de",
             "digital",
             Duties(drafts=frozenset({"document"}), may_request=True),
             de or de_scope(),
         ),
-        TemplateRole("tp", "human", Duties(decides=frozenset({"purchase_order"})), None),
-        TemplateRole("ncc", "external", Duties(), None),
+        TemplateRole("head", "human", Duties(decides=frozenset({"purchase_order"})), None),
+        TemplateRole("sup", "external", Duties(), None),
     )
     base = [
-        TemplateStep("open", "open_case", "dp", {"title": "Buy supplies"}, next="draft"),
+        TemplateStep("open", "open_case", "coord", {"title": "Buy supplies"}, next="draft"),
         TemplateStep(
             "draft",
             "create_document",
@@ -162,13 +162,13 @@ def template(
         TemplateStep(
             "decide",
             "decide_approval",
-            "tp",
+            "head",
             {"approval": "appr_order", "decision": "decision"},
             next="end",
             on={"pending": "hold"},
         ),
-        TemplateStep("end", "stop", "dp", {"reason": "Completed mua"}),
-        TemplateStep("hold", "wait", "dp", {"for": "approval_decision"}),
+        TemplateStep("end", "stop", "coord", {"reason": "Completed purchase"}),
+        TemplateStep("hold", "wait", "coord", {"for": "approval_decision"}),
     ]
     by_id = {s.id: s for s in base}
     for s in steps:
@@ -267,7 +267,7 @@ def draft_order(box: StepToolbox, quantity: int = 10) -> StepOutcome:
         "create_document",
         doc_type="purchase_order",
         doc_id="PO-01",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         lines=[{"item_id": "HH-01", "quantity": quantity, "unit_price": 50000}],
     )
     return "done"

@@ -31,7 +31,7 @@ def test_verdict_counters_are_added_to_the_steps_counters() -> None:
     model = Scripted([READ], [READ], [FINISH])
     executor = ModelExecutor(model, pack(), policy_prompt=True, guard=Counting())
     view = replace(VIEW, messages=())
-    assert executor.perform(STEP, "DE-MH", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
+    assert executor.perform(STEP, "DE-PUR", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
     (record,) = executor.records
     assert record.counters == {"g_unreadable": 2}
     assert [c.outcome for c in record.calls] == ["guard_blocked", "guard_blocked", "ok"]

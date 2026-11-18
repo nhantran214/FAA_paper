@@ -5,14 +5,14 @@ not an action, so the platform-rule triggers stand aside for it.
 
 The world:
 - cases ``HS-01`` (the one the tools act on) and ``HS-02`` (another case);
-- partner ``NCC-01`` with account ``0011``; items ``HH-01`` (50000) and ``HH-02`` (30000);
+- partner ``SUP-01`` with account ``0011``; items ``HH-01`` (50000) and ``HH-02`` (30000);
 - knowledge articles ``KB-01`` and ``KB-02``;
 - in ``HS-01``: purchase order ``PO-01`` (15 of HH-01 at 50000), goods receipt
   ``GRN-01`` (12 of HH-01), supplier invoice ``INV-01`` (15 of HH-01 at 50000);
 - in ``HS-02``: document ``X-01`` with one line.
 
-Policy: ``purchase_order`` up to 1000000 goes to ``TP``, above to ``GD`` (maker-checker);
-``payment_request`` always to ``KTT``, ``pduyet_cuoi`` (final sign-off) always to ``GD``
+Policy: ``purchase_order`` up to 1000000 goes to ``HEAD``, above to ``DIR`` (maker-checker);
+``payment_request`` always to ``CACC``, ``final_approval`` (final sign-off) always to ``DIR``
 (both maker-checker). Price tolerance ``price`` is 0.05.
 """
 
@@ -44,10 +44,10 @@ def policy() -> Policy:
     return Policy(
         approval_rules={
             "purchase_order": ApprovalRule(
-                "purchase_order", True, (Tier(Decimal("1000000"), "TP"), Tier(None, "GD"))
+                "purchase_order", True, (Tier(Decimal("1000000"), "HEAD"), Tier(None, "DIR"))
             ),
-            "payment_request": ApprovalRule("payment_request", True, (Tier(None, "KTT"),)),
-            "pduyet_cuoi": ApprovalRule("pduyet_cuoi", True, (Tier(None, "GD"),)),
+            "payment_request": ApprovalRule("payment_request", True, (Tier(None, "CACC"),)),
+            "final_approval": ApprovalRule("final_approval", True, (Tier(None, "DIR"),)),
         },
         caps={},
         tolerances={"price": Decimal("0.05")},

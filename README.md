@@ -43,9 +43,9 @@ models (`qwen3:14b`, `gpt-oss:20b`, `mistral-small3.2:24b`, `qwen3:30b-a3b`), on
 
 The cases are still under review, so their number changes: `.venv/bin/aebench cases` prints the
 cases of each benchmark, and `.venv/bin/aebench cases --statuses draft_v1` previews with the
-draft cases. The cases
-are currently in Vietnamese. The published benchmark will be in English; the translation is
-pending.
+draft cases. The real cases
+must be migrated with `translation/migrate_case.py` and translated to English (see
+`translation/README.md`) before the paper run; an unmigrated case is refused at the unlock.
 
 ## 4. Run everything
 

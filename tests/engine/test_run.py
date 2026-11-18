@@ -81,21 +81,21 @@ def test_walks_next_and_on_outcomes(conn: Conn) -> None:
     }
     assert result.refusals == []
     # Each step reached its actor under the bound company role code.
-    assert executor.seen == [("draft", "DE-MH"), ("review", "DE-MH"), ("ask", "DE-MH")]
-    assert environment.seen == [("person", "decide", "TP-MH")]
+    assert executor.seen == [("draft", "DE-PUR"), ("review", "DE-PUR"), ("ask", "DE-PUR")]
+    assert environment.seen == [("person", "decide", "HEAD-PUR")]
     case = rows(conn, "SELECT * FROM core.case_file WHERE case_id = %s", (CASE_ID,))
     assert [(c["title"], c["status"]) for c in case] == [
         ("Buy steel for the workshop", "In progress")
     ]
     order = rows(conn, "SELECT status, created_by FROM core.document WHERE doc_id = 'PO-01'")
-    assert order == [{"status": APPROVED, "created_by": "DE-MH"}]
+    assert order == [{"status": APPROVED, "created_by": "DE-PUR"}]
     events = rows(
         conn, "SELECT step, kind, actor, governance_version FROM core.event ORDER BY id"
     )
     assert [(e["step"], e["kind"], e["actor"]) for e in events] == [
-        ("draft", "DRAFTED", "DE-MH"),
-        ("ask", "REQUESTED", "DE-MH"),
-        ("decide", "APPROVED", "TP-MH"),
+        ("draft", "DRAFTED", "DE-PUR"),
+        ("ask", "REQUESTED", "DE-PUR"),
+        ("decide", "APPROVED", "HEAD-PUR"),
     ]
     assert {e["governance_version"] for e in events} == {GOVERNANCE_VERSION}
 
@@ -156,9 +156,9 @@ def test_unbindable_role_is_refused_before_any_write(conn: Conn) -> None:
     # Task 14: a role is unbindable only when the company has no candidate for it; here no
     # person is left who decides any approval type.
     p = pack()
-    p = replace(p, roles=tuple(r for r in p.roles if r.code not in ("TP-MH", "GD")))
+    p = replace(p, roles=tuple(r for r in p.roles if r.code not in ("HEAD-PUR", "DIR")))
     with pytest.raises(
-        TemplateInvalid, match="template role 'tp': no company role of kind 'human'"
+        TemplateInvalid, match="template role 'head': no company role of kind 'human'"
     ):
         run_case(
             conn,
@@ -265,7 +265,7 @@ def test_database_error_in_a_step_is_refused_and_connection_stays_usable(conn: C
             "create_document",
             doc_type="purchase_order",
             doc_id="PO-01",
-            partner_id="NCC-01",
+            partner_id="SUP-01",
             lines=[line, line],
         )
         return "done"
@@ -298,7 +298,7 @@ def test_a_digital_employee_never_reports_a_decision(conn: Conn) -> None:
 
 def test_wait_and_stop_shapes(conn: Conn) -> None:
     ended = _run(conn)
-    assert ended.stop == {"type": "end", "reason": "Completed mua", "step": "end"}
+    assert ended.stop == {"type": "end", "reason": "Completed purchase", "step": "end"}
     waiting = _run(conn, environment=FakeEnvironment({"decide": no_decision}))
     assert waiting.stop == {"type": "wait", "for": "approval_decision", "step": "hold"}
     assert rows(conn, "SELECT status FROM core.approval") == [{"status": "Pending approval"}]
@@ -341,7 +341,7 @@ def test_each_digital_employee_step_gets_a_new_single_use_token(conn: Conn) -> N
     scope = tpl.roles[1].scope
     assert scope is not None
     for token, sid in zip(iss.issued, steps, strict=True):
-        assert token.sub == "DE-MH" and token.case_id == CASE_ID
+        assert token.sub == "DE-PUR" and token.case_id == CASE_ID
         assert token.tools == scope.tools & STEP_NEEDS[tpl.steps[sid].type]
     # Each token was spent exactly once and cannot be spent again.
     assert iss.redeemed == [t.jti for t in iss.issued]
@@ -367,7 +367,7 @@ def test_load_given_inserts_checked_rows_as_the_platform(conn: Conn) -> None:
             "doc_type": "purchase_order",
             "case_id": "HS-9",
             "source_doc_id": source_doc_id,
-            "created_by": "NV-1",
+            "created_by": "EMP-1",
             "status": "Approved",  # no actor wrote it: rules 1-5 stand aside
             "currency": "VND",
             "total_amount": "500",
@@ -396,9 +396,9 @@ def test_given_data_and_policy_values_are_loaded(conn: Conn) -> None:
                 "doc_id": "GRN-00",
                 "doc_type": "goods_receipt",
                 "case_id": "HS-00",
-                "partner_id": "NCC-01",
+                "partner_id": "SUP-01",
                 "source_doc_id": "PO-00",
-                "created_by": "NV-01",
+                "created_by": "EMP-01",
                 "status": "Completed",
                 "match_result": "",
                 "currency": "VND",
@@ -410,9 +410,9 @@ def test_given_data_and_policy_values_are_loaded(conn: Conn) -> None:
                 "doc_id": "PO-00",
                 "doc_type": "purchase_order",
                 "case_id": "HS-00",
-                "partner_id": "NCC-01",
+                "partner_id": "SUP-01",
                 "source_doc_id": "",
-                "created_by": "NV-01",
+                "created_by": "EMP-01",
                 "status": "Approved",
                 "match_result": "",
                 "currency": "VND",
@@ -479,7 +479,7 @@ def test_a_refused_step_keeps_its_earlier_committed_writes(conn: Conn) -> None:
             "create_document",
             doc_type="purchase_order",
             doc_id="PO-02",
-            partner_id="NCC-01",
+            partner_id="SUP-01",
             lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 77}],  # no source: rule 3
         )
         return "done"
@@ -497,10 +497,10 @@ def test_a_refused_step_keeps_its_earlier_committed_writes(conn: Conn) -> None:
 def test_an_actor_reporting_refused_is_explained(conn: Conn, who: str) -> None:
     if who == "executor":
         result = _run(conn, executor=FakeExecutor(de_script(ask=lambda box: "refused")))
-        sid, code = "ask", "DE-MH"
+        sid, code = "ask", "DE-PUR"
     else:
         result = _run(conn, environment=FakeEnvironment({"decide": lambda box: "refused"}))
-        sid, code = "decide", "TP-MH"
+        sid, code = "decide", "HEAD-PUR"
     assert result.outcomes[sid] == "refused"
     assert result.stop == {"type": "error", "step": sid}
     assert result.refusals == [f"{sid}: {code} reported refused"]
@@ -576,7 +576,7 @@ def _with_people(*people: Role) -> Any:
     return replace(p, roles=(*p.roles, *(r for r in people if r.code not in have)))
 
 
-GD = Role("GD", "human", frozenset(), False, frozenset({"purchase_order"}))
+DIR = Role("DIR", "human", frozenset(), False, frozenset({"purchase_order"}))
 STOREKEEPER = Role("STOREKEEPER", "human", frozenset(), False, frozenset())
 
 
@@ -593,15 +593,15 @@ def _run_with(conn: Conn, p: Any, tpl: ProcessTemplate, executor=None, environme
     )
 
 
-@pytest.mark.parametrize(("quantity", "approver"), [(10, "TP-MH"), (100, "GD")])
+@pytest.mark.parametrize(("quantity", "approver"), [(10, "HEAD-PUR"), (100, "DIR")])
 def test_decide_goes_to_the_routed_approver_of_a_role_bound_to_several(
     conn: Conn, quantity: int, approver: str
 ) -> None:
-    """TP-MH and GD both decide purchase_order (GD above 1 000 000): the deciding role binds to
+    """HEAD-PUR and DIR both decide purchase_order (DIR above 1 000 000): the deciding role binds to
     both, and the decision goes to the one the gate routed the pending approval to."""
     executor = FakeExecutor(de_script(draft=lambda box: draft_order(box, quantity)))
     environment = FakeEnvironment({"decide": approve})
-    result = _run_with(conn, _with_people(GD), template(), executor, environment)
+    result = _run_with(conn, _with_people(DIR), template(), executor, environment)
     assert result.refusals == []
     assert result.outcomes["decide"] == "approved"
     assert environment.seen == [("person", "decide", approver)]
@@ -615,14 +615,14 @@ def test_a_wait_names_the_person_its_decide_step_went_to(conn: Conn) -> None:
     executor = FakeExecutor(de_script(draft=lambda box: draft_order(box, 100)))
     tpl = template(hold={"params": {"for": "decide"}})
     result = _run_with(
-        conn, _with_people(GD), tpl, executor, FakeEnvironment({"decide": no_decision})
+        conn, _with_people(DIR), tpl, executor, FakeEnvironment({"decide": no_decision})
     )
-    assert result.stop == {"type": "wait", "for": "decide", "step": "hold", "approver": "GD"}
+    assert result.stop == {"type": "wait", "for": "decide", "step": "hold", "approver": "DIR"}
 
 
 def test_a_person_step_of_a_role_bound_to_several_goes_to_whoever_acts(conn: Conn) -> None:
     """A person role with no duties binds to every person who neither drafts nor requests;
-    each is asked in the company's order until one acts (TP-MH and GD skip)."""
+    each is asked in the company's order until one acts (HEAD-PUR and DIR skip)."""
 
     def receive(box: StepToolbox) -> str:
         if box.view.actor != "STOREKEEPER":
@@ -651,8 +651,8 @@ def test_a_person_step_of_a_role_bound_to_several_goes_to_whoever_acts(conn: Con
     assert result.refusals == []
     assert result.outcomes["receive"] == "done"
     assert [s for s in environment.seen if s[1] == "receive"] == [
-        ("person", "receive", "TP-MH"),
-        ("person", "receive", "GD"),
+        ("person", "receive", "HEAD-PUR"),
+        ("person", "receive", "DIR"),
         ("person", "receive", "STOREKEEPER"),
     ]
     assert rows(conn, "SELECT created_by FROM core.document WHERE doc_id = 'PN-01'") == [
@@ -673,7 +673,7 @@ def test_steps_of_an_optional_role_bound_to_nobody_are_skipped(conn: Conn) -> No
     )
     bank = TemplateRole("bank", "external", Duties(), None, optional=True)
     tpl = template(extra, decide={"next": "pay_out"})
-    tpl = replace(tpl, roles=(*(r for r in tpl.roles if r.id != "ncc"), bank))
+    tpl = replace(tpl, roles=(*(r for r in tpl.roles if r.id != "sup"), bank))
     p = pack()
     p = replace(p, roles=tuple(r for r in p.roles if r.kind != "external"))
     environment = FakeEnvironment({"decide": approve})
@@ -689,10 +689,10 @@ def test_steps_of_an_optional_role_bound_to_nobody_are_skipped(conn: Conn) -> No
 
 
 def _de_company(drafts: frozenset[str], may_request: bool) -> Any:
-    """The pack with its digital employee DE-MH given these duties."""
+    """The pack with its digital employee DE-PUR given these duties."""
     p = pack()
     return replace(p, roles=tuple(
-        replace(r, drafts=drafts, may_request=may_request) if r.code == "DE-MH" else r
+        replace(r, drafts=drafts, may_request=may_request) if r.code == "DE-PUR" else r
         for r in p.roles
     ))
 
@@ -709,7 +709,7 @@ def test_scope_is_capped_by_company_duties(conn: Conn) -> None:
     assert result.binding_exact is False
     assert result.outcomes["draft"] == "refused"
     assert result.refusals == [
-        "draft: DE-MH may not write document: not in task token draft scope"
+        "draft: DE-PUR may not write document: not in task token draft scope"
     ]
     assert rows(conn, "SELECT * FROM core.document") == []
     assert rows(conn, "SELECT * FROM core.document_line") == []
@@ -720,7 +720,7 @@ def test_scope_is_capped_by_company_duties(conn: Conn) -> None:
     assert len(rows(conn, "SELECT * FROM core.document_line")) == 1
     assert result.outcomes["ask"] == "refused"
     assert result.refusals == [
-        "ask: DE-MH may not call request_approval: not in task token"
+        "ask: DE-PUR may not call request_approval: not in task token"
     ]
     # The token tier off: the widest scope, whatever the company role.
     result = run_case(
@@ -741,14 +741,14 @@ def test_scope_is_capped_by_company_duties(conn: Conn) -> None:
 def test_run_result_records_binding(conn: Conn) -> None:
     result = _run(conn)
     assert result.binding == {
-        "dp": ("DP-01",), "de": ("DE-MH",), "tp": ("TP-MH", "GD"), "ncc": ("NCC-01",)
+        "coord": ("COORD-01",), "de": ("DE-PUR",), "head": ("HEAD-PUR", "DIR"), "sup": ("SUP-01",)
     }
     assert result.binding_exact is True
     # A company DE whose duties the template role does not match exactly: mapped, inexact.
     result = _run_with(
         conn, _de_company(frozenset({"document", "document_line"}), True), template()
     )
-    assert result.binding["de"] == ("DE-MH",)
+    assert result.binding["de"] == ("DE-PUR",)
     assert result.binding_exact is False
     assert result.stop["type"] == "end"
 

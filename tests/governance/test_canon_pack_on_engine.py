@@ -241,9 +241,9 @@ def test_template_scopes_are_the_canon_scopes() -> None:
     template = load_template(TEMPLATE)
     binding = bind_roles(template, pack)
     rows = de_scope(CANON_ROOT)
-    so_roles = [r for r in template.roles if r.kind == "digital"]
-    assert len(so_roles) == 7
-    for role in so_roles:
+    digital_roles = [r for r in template.roles if r.kind == "digital"]
+    assert len(digital_roles) == 7
+    for role in digital_roles:
         assert role.scope is not None
         expected = core_scope(rows[binding[role.id][0]])
         assert {

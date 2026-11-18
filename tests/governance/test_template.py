@@ -17,7 +17,7 @@ def base():
     return {
         "id": "p2p", "name": "Purchasing", "version": "1",
         "roles": [
-            {"id": "dp", "kind": "coordinator"},
+            {"id": "coord", "kind": "coordinator"},
             {"id": "de", "kind": "digital",
              "duties": {"drafts": ["document"], "may_request": True},
              "scope": {"tools": ["create_document"], "read": ["document"],
@@ -26,7 +26,7 @@ def base():
         ],
         "start": "s1",
         "steps": [
-            {"id": "s1", "type": "open_case", "role": "dp",
+            {"id": "s1", "type": "open_case", "role": "coord",
              "params": {"title": "x"}, "next": "s2"},
             {"id": "s2", "type": "check", "role": "de", "guidance": "Kiem tra",
              "params": {"expr": "1=1"}, "optional": True,
@@ -61,7 +61,7 @@ def test_template_step_type_must_exist(tmp_path):
         load_template(write(tmp_path, d))
 
 
-def test_so_role_requires_scope(tmp_path):
+def test_digital_role_requires_scope(tmp_path):
     d = base()
     del d["roles"][1]["scope"]
     with pytest.raises(TemplateError, match="de"):
@@ -70,10 +70,10 @@ def test_so_role_requires_scope(tmp_path):
 
 def test_a_role_may_be_optional(tmp_path):
     d = base()
-    d["roles"].append({"id": "ncc", "kind": "external", "optional": True})
+    d["roles"].append({"id": "sup", "kind": "external", "optional": True})
     t = load_template(write(tmp_path, d))
     roles = {r.id: r for r in t.roles}
-    assert roles["ncc"].optional and not roles["de"].optional
+    assert roles["sup"].optional and not roles["de"].optional
 
 
 def test_step_params_and_on_are_deep_frozen(tmp_path):

@@ -65,7 +65,7 @@ def test_openai_chat_mock_completion() -> None:
                                 "function": {
                                     "name": "so_create",
                                     "arguments": json.dumps(
-                                        {"customer_id": "KH-0001", "item_code": "ITEM-0001"}),
+                                        {"customer_id": "CUS-0001", "item_code": "ITEM-0001"}),
                                 },
                             }
                         ],
@@ -92,7 +92,7 @@ def test_openai_chat_mock_completion() -> None:
 
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": "You are a sales agent."},
-        {"role": "user", "content": "Create a sales order for customer KH-0001."},
+        {"role": "user", "content": "Create a sales order for customer CUS-0001."},
     ]
     tools: list[dict[str, Any]] = [
         {

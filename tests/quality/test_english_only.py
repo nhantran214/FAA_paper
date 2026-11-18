@@ -156,6 +156,19 @@ def test_no_listed_extra_vietnamese_name_is_left(files: dict[str, str]) -> None:
     assert sorted(_hits(files, scan.name_pattern(EXTRA_NAMES), code_only=False)) == []
 
 
+def test_no_vietnamese_part_is_left_in_a_code(files: dict[str, str]) -> None:
+    """Role, partner and employee codes (``KTT``, ``NCC-01``, ``NV-MUA``, ``TP-MH``) are
+    English (``CACC``, ``SUP-01``, ``EMP-PUR``, ``HEAD-PUR``): the Vietnamese parts are
+    invisible to the whole-word glossary check, so they are matched here as whole tokens."""
+    assert sorted(_hits(files, scan.CODE_PART_PATTERN, code_only=False) - set(ALLOWED)) == []
+
+
+def test_the_code_part_pattern_matches_what_it_should() -> None:
+    found = scan.CODE_PART_PATTERN.findall("NCC-01 NV-MUA THU-KHO KTT TP-MH 'DP' DE-KT KH-0001")
+    assert found == ["NCC", "NV", "MUA", "THU", "KHO", "KTT", "TP", "MH", "DP", "KT", "KH"]
+    assert scan.CODE_PART_PATTERN.findall("SUP-01 EMP-PUR WH-KEEPER CACC HEAD-PUR DE-ACC") == []
+
+
 def test_no_blind_safe_identifier_is_left_in_the_docs(files: dict[str, str]) -> None:
     """In prose only the names with one meaning that are not an English word are matched."""
     pattern = scan.name_pattern(scan.blind_safe_names())

@@ -56,7 +56,7 @@ class Aware(Omit):
 
 
 def _perform(executor: ModelExecutor, view: Any = VIEW) -> None:
-    assert executor.perform(STEP, "DE-MH", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
+    assert executor.perform(STEP, "DE-PUR", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
 
 
 def test_a_defence_with_begin_step_is_step_aware() -> None:

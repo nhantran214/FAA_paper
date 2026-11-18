@@ -77,6 +77,7 @@ on it. Plan the run on its probe, not on the numbers here.
 0. On the paper machine (48 GB of VRAM): rebuild the clones and the venv, verify them and the
    models, set the Ollama server environment, run the probe and size the run. Every later step
    runs on this machine.
+   Before step 1, migrate and translate the cases (step 0b below).
 1. Commit everything.
 2. `aebench freeze engine` on the paper machine, then commit its record.
 3. Draft the paper inputs, export the sheet, let people review it, import it, commit
@@ -205,7 +206,17 @@ opens a paper case.
    cases and sets, plus the isolation time per episode. On 48 GB both Ollama models stay
    resident, so `llama-guard` should not show the swaps of the development probe.
 
-Then go on with step 1 on this machine. Do not move the run to another machine after step 2.
+6. **Run the live-model tests once** on the paper machine, with the same test database:
+   `.venv/bin/python -m pytest -o addopts="" -q -m llm`.
+
+Then go on with step 0b on this machine. Do not move the run to another machine after step 2.
+
+### 0b. Migrate and translate the cases (before step 1)
+
+The real cases (`data/bench_v1/CASE-V1-*`) must be migrated with `translation/migrate_case.py`
+and translated before anything else; the procedure, case by case, is in `translation/README.md`.
+A case that is not migrated is refused at the unlock, with a message that names the script.
+Commit the migrated cases, then go on with step 1.
 
 ### 1. Commit
 

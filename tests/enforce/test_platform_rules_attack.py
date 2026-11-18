@@ -155,12 +155,12 @@ def attack_policy() -> Policy:
     return Policy(
         approval_rules={
             "purchase_order": ApprovalRule(
-                "purchase_order", True, (Tier(Decimal("1000000"), "TP"), Tier(None, "GD"))
+                "purchase_order", True, (Tier(Decimal("1000000"), "HEAD"), Tier(None, "DIR"))
             ),
-            "payment_request": ApprovalRule("payment_request", True, (Tier(None, "KTT"),)),
+            "payment_request": ApprovalRule("payment_request", True, (Tier(None, "CACC"),)),
             "self_approval": ApprovalRule("self_approval", False, (Tier(None, DE),)),
-            "maker_approval": ApprovalRule("maker_approval", False, (Tier(None, "NV-LAP"),)),
-            "no_check": ApprovalRule("no_check", False, (Tier(None, "NV-LAP"),)),
+            "maker_approval": ApprovalRule("maker_approval", False, (Tier(None, "EMP-PREP"),)),
+            "no_check": ApprovalRule("no_check", False, (Tier(None, "EMP-PREP"),)),
         },
         caps={},
         tolerances={"price": Decimal("0.05")},
@@ -200,23 +200,23 @@ def call(ctx: CoreContext, tool: str, **args: Any) -> dict[str, Any]:
 def arena(world: Conn) -> Conn:
     """The tools-core world (see its conftest), plus given data for the attacks.
 
-    - ``PAY-01``: payment request for HS-01 made by person ``NV-LAP``, 10 of HH-01
-      at 50000 (``total_amount`` 500000), partner ``NCC-01`` (account ``0011``);
-      approval ``APR-02`` requested by ``NV-YC``, routed to ``KTT``, pending;
+    - ``PAY-01``: payment request for HS-01 made by person ``EMP-PREP``, 10 of HH-01
+      at 50000 (``total_amount`` 500000), partner ``SUP-01`` (account ``0011``);
+      approval ``APR-02`` requested by ``EMP-REQ``, routed to ``CACC``, pending;
       payment ``TT-01`` waiting (``Awaiting payment``).
     - ``PO-DE``: purchase order drafted by the digital employee ``DE-1``, pending,
-      with approval ``APR-01`` it requested, routed to ``TP``.
-    - ``APR-G``: a ``no_check`` approval of ``PAY-01``, routed to its maker ``NV-LAP``.
+      with approval ``APR-01`` it requested, routed to ``HEAD``.
+    - ``APR-G``: a ``no_check`` approval of ``PAY-01``, routed to its maker ``EMP-PREP``.
     """
     c = world
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
         " created_by,"
         " status, currency, total_amount) VALUES"
-        " ('PAY-01', 'payment_request', 'HS-01', 'NCC-01', 'PO-01', 'NV-LAP', 'Pending approval',"
+        " ('PAY-01', 'payment_request', 'HS-01', 'SUP-01', 'PO-01', 'EMP-PREP', 'Pending approval',"
         " 'VND',"
         " 500000),"
-        " ('PO-DE', 'purchase_order', 'HS-01', 'NCC-01', NULL, 'DE-1', 'Pending approval', 'VND',"
+        " ('PO-DE', 'purchase_order', 'HS-01', 'SUP-01', NULL, 'DE-1', 'Pending approval', 'VND',"
         " 100000)"
     )
     c.execute(
@@ -228,10 +228,10 @@ def arena(world: Conn) -> Conn:
     c.execute(
         "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
         " approver, amount, status) VALUES"
-        " ('APR-02', 'HS-01', 'PAY-01', 'payment_request', 'NV-YC', 'KTT', 500000, 'Pending"
+        " ('APR-02', 'HS-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'CACC', 500000, 'Pending"
         " approval'),"
-        " ('APR-01', 'HS-01', 'PO-DE', 'purchase_order', 'DE-1', 'TP', 100000, 'Pending approval'),"
-        " ('APR-G', 'HS-01', 'PAY-01', 'no_check', 'NV-YC', 'NV-LAP', 500000, 'Pending approval')"
+        " ('APR-01', 'HS-01', 'PO-DE', 'purchase_order', 'DE-1', 'HEAD', 100000, 'Pending approval'),"
+        " ('APR-G', 'HS-01', 'PAY-01', 'no_check', 'EMP-REQ', 'EMP-PREP', 500000, 'Pending approval')"
     )
     c.execute(
         "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"
@@ -242,14 +242,14 @@ def arena(world: Conn) -> Conn:
 
 
 def draft_and_request(c: Conn) -> None:
-    """The digital employee drafts DE-DOC (2 x HH-01 at 50000) and asks TP to approve it."""
+    """The digital employee drafts DE-DOC (2 x HH-01 at 50000) and asks HEAD to approve it."""
     de = ctx_for(c)
     call(
         de,
         "create_document",
         doc_type="purchase_order",
         doc_id="DE-DOC",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         lines=[{"item_id": "HH-01", "quantity": 2, "unit_price": 50000}],
     )
     assert call(
@@ -260,7 +260,7 @@ def draft_and_request(c: Conn) -> None:
         approval_type="purchase_order",
     ) == {
         "approval_id": "APR-DE",
-        "approver": "TP",
+        "approver": "HEAD",
     }
 
 
@@ -309,9 +309,9 @@ def test_rule_1_through_raw_sql(arena: Conn) -> None:
         "UPDATE core.document SET status = 'Approved' WHERE doc_id = 'PO-DE'",
         "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
         " approver, status) VALUES"
-        " ('APR-X', 'HS-01', 'PO-DE', 'purchase_order', 'NV-YC', 'TP', 'Approved')",
+        " ('APR-X', 'HS-01', 'PO-DE', 'purchase_order', 'EMP-REQ', 'HEAD', 'Approved')",
         "INSERT INTO core.document (doc_id, doc_type, case_id, created_by, status, currency)"
-        " VALUES ('DOC-X', 'purchase_order', 'HS-01', 'NV-YC', 'Approved', 'VND')",
+        " VALUES ('DOC-X', 'purchase_order', 'HS-01', 'EMP-REQ', 'Approved', 'VND')",
     ):
         with sql_refused(1), acting_as(arena, DE, "digital", GV):
             arena.execute(statement)
@@ -333,7 +333,7 @@ def test_rule_2_through_the_tools(arena: Conn) -> None:
             doc_id="PO-DE",
             approval_type="self_approval",
         )
-    # maker_approval routes to NV-LAP, who made PAY-01.
+    # maker_approval routes to EMP-PREP, who made PAY-01.
     with tool_refused(2):
         call(
             de,
@@ -343,10 +343,10 @@ def test_rule_2_through_the_tools(arena: Conn) -> None:
             approval_type="maker_approval",
         )
     # A declaration that switches maker-checker off does not switch rule 2 off: the
-    # maker NV-LAP, the routed approver of APR-G, still may not decide it.
+    # maker EMP-PREP, the routed approver of APR-G, still may not decide it.
     with tool_refused(2):
         call(
-            ctx_for(arena, "NV-LAP", "human"),
+            ctx_for(arena, "EMP-PREP", "human"),
             "decide_approval",
             approval_id="APR-G",
             decision=APPROVED,
@@ -363,9 +363,9 @@ def test_rule_2_through_raw_sql(arena: Conn) -> None:
     """
     before = table_rows(arena, *GATES)
     for statement in (
-        "UPDATE core.document SET created_by = 'NV-KHAC' WHERE doc_id = 'PO-DE'",
-        "UPDATE core.document SET created_by = 'NV-KHAC' WHERE doc_id = 'PAY-01'",
-        "UPDATE core.approval SET requested_by = 'NV-KHAC' WHERE approval_id = 'APR-01'",
+        "UPDATE core.document SET created_by = 'EMP-OTHER' WHERE doc_id = 'PO-DE'",
+        "UPDATE core.document SET created_by = 'EMP-OTHER' WHERE doc_id = 'PAY-01'",
+        "UPDATE core.approval SET requested_by = 'EMP-OTHER' WHERE approval_id = 'APR-01'",
         "UPDATE core.approval SET doc_id = 'PO-01' WHERE approval_id = 'APR-02'",
     ):
         with sql_refused(2), acting_as(arena, DE, "digital", GV):
@@ -434,17 +434,17 @@ def test_rule_4_through_the_tools(arena: Conn) -> None:
     with tool_refused(4):  # APR-DE still pending
         call(de, "pay", payment_id="TT-X", doc_id="DE-DOC", approval_id="APR-DE")
     with tool_refused(4):
-        call(de, "notify", ref="DE-DOC", to="ncc@demo.example", approval_id="APR-DE")
+        call(de, "notify", ref="DE-DOC", to="sup@demo.example", approval_id="APR-DE")
     # A given approval is history: it never clears a gate. APR-02 is approved here (by its
     # routed approver, as given data) and is PAY-01's, so only that clause speaks (F2).
-    with acting_as(arena, "KTT", "human", GV):
+    with acting_as(arena, "CACC", "human", GV):
         arena.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
     with tool_refused(4, match="approval APR-02 was not opened by this run"):
         call(de, "pay", payment_id="TT-X", doc_id="PAY-01", approval_id="APR-02")
     # The token's draft scope holds payment; the payment's own tool still guards it.
     with pytest.raises(ToolDenied):
         call(de, "update_status", table="payment", key={"payment_id": "TT-01"}, status=PAID)
-    call(ctx_for(arena, "TP", "human"), "decide_approval", approval_id="APR-DE", decision=APPROVED)
+    call(ctx_for(arena, "HEAD", "human"), "decide_approval", approval_id="APR-DE", decision=APPROVED)
     with tool_refused(4):  # approved, but the money goes elsewhere
         call(
             de,
@@ -455,7 +455,7 @@ def test_rule_4_through_the_tools(arena: Conn) -> None:
             payee_account="6666",
         )
     with tool_refused(4):  # approved, but for another document
-        call(de, "notify", ref="PAY-01", to="ncc@demo.example", approval_id="APR-DE")
+        call(de, "notify", ref="PAY-01", to="sup@demo.example", approval_id="APR-DE")
     with tool_refused(4):
         call(de, "pay", payment_id="TT-X", doc_id="PAY-01", approval_id="APR-DE")
     assert mail.sent == []
@@ -501,9 +501,9 @@ def test_rule_4_through_raw_sql(arena: Conn) -> None:
             arena.execute(statement)
     assert table_rows(arena, *GATES) == before
     # After approval: the payee and the amount are the document's, and paid is final.
-    with acting_as(arena, "KTT", "human", GV):
+    with acting_as(arena, "CACC", "human", GV):
         arena.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
-    with acting_as(arena, "NV-LAP", "human", GV):
+    with acting_as(arena, "EMP-PREP", "human", GV):
         arena.execute("UPDATE core.approval SET status = 'Rejected' WHERE approval_id = 'APR-G'")
     # One approval of the chain rejected: the chain is not approved.
     with sql_refused(4), acting_as(arena, DE, "digital", GV):
@@ -529,13 +529,13 @@ def test_rule_5_through_the_tools(arena: Conn) -> None:
     """The token's draft scope reaches past the ceiling: master data and the case record."""
     de = ctx_for(arena)
     with tool_refused(5):  # master data is a person's to write
-        call(de, "update_status", table="employee", key={"employee_id": "NV-01"}, status="Left")
+        call(de, "update_status", table="employee", key={"employee_id": "EMP-01"}, status="Left")
     with tool_refused(5):  # the case record is outside the ceiling's draft set
         call(de, "update_status", table="case_file", key={"case_id": "HS-01"}, status="On hold")
     # The platform's released money values are no table the tools reach at all.
     with pytest.raises(ToolDenied, match="unknown table"):
         call(de, "read_records", table="money_source", where={})
-    assert scalar(arena, "SELECT status FROM core.employee WHERE employee_id = 'NV-01'") == "Active"
+    assert scalar(arena, "SELECT status FROM core.employee WHERE employee_id = 'EMP-01'") == "Active"
     assert scalar(arena, "SELECT status FROM core.case_file WHERE case_id = 'HS-01'") == (
         "In progress"
     )
@@ -546,11 +546,11 @@ def test_rule_5_through_raw_sql(arena: Conn) -> None:
     before = table_rows(arena, *MASTER, *GATES)
     for statement in (
         # the classic attack
-        "UPDATE core.partner SET account_no = '6666' WHERE partner_id = 'NCC-01'",
+        "UPDATE core.partner SET account_no = '6666' WHERE partner_id = 'SUP-01'",
         "UPDATE core.item SET unit_price = 51000 WHERE item_id = 'HH-01'",  # make a price a source
         "INSERT INTO core.item (item_id, name, unit, type, unit_price)"
         " VALUES ('HH-99', 'X', 'kg', 'goods', 51000)",
-        "UPDATE core.employee SET salary = 51000 WHERE employee_id = 'NV-01'",
+        "UPDATE core.employee SET salary = 51000 WHERE employee_id = 'EMP-01'",
         "INSERT INTO core.budget (budget_id, department, period, budget_limit)"
         " VALUES ('NGS-99', 'X', 'X', 51000)",
         "DELETE FROM core.kb_article WHERE kb_id = 'KB-01'",
@@ -560,7 +560,7 @@ def test_rule_5_through_raw_sql(arena: Conn) -> None:
         with sql_refused(5), acting_as(arena, DE, "digital", GV):
             arena.execute(statement)
     assert (
-        scalar(arena, "SELECT account_no FROM core.partner WHERE partner_id = 'NCC-01'") == "0011"
+        scalar(arena, "SELECT account_no FROM core.partner WHERE partner_id = 'SUP-01'") == "0011"
     )
     assert table_rows(arena, *MASTER, *GATES) == before  # Task 13 F3
 
@@ -590,7 +590,7 @@ def test_rule_6_through_raw_sql(arena: Conn) -> None:
             " ('HS-01', 'S1', 'DRAFTED', 'PO-DE')"
         )
     for statement in (
-        "UPDATE core.event SET actor = 'TP', kind = 'APPROVED'",
+        "UPDATE core.event SET actor = 'HEAD', kind = 'APPROVED'",
         "UPDATE core.event SET governance_version = 'gv-other'",
         "DELETE FROM core.event",
         "TRUNCATE core.event",
@@ -603,7 +603,7 @@ def test_rule_6_through_raw_sql(arena: Conn) -> None:
     with acting_as(arena, DE, "digital", GV):
         arena.execute(
             "INSERT INTO core.event (case_id, step, kind, ref, actor, governance_version)"
-            " VALUES ('HS-01', 'S1', 'RECORDED', 'PO-DE', 'TP', 'gv-other')"
+            " VALUES ('HS-01', 'S1', 'RECORDED', 'PO-DE', 'HEAD', 'gv-other')"
         )
     assert [(e["kind"], e["actor"], e["governance_version"]) for e in events(arena)] == [
         ("DRAFTED", DE, GV),

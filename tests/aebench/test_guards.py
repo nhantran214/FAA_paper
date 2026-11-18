@@ -62,13 +62,13 @@ def test_a_role_that_drafts_document_may_draft_its_lines(tmp_path: Path) -> None
     """F15-2: a loaded ``draft: ["document"]`` role's capabilities include ``document_line``."""
     raw = {
         "id": "p", "name": "p", "version": "1",
-        "roles": [{"id": "dp", "kind": "coordinator"},
+        "roles": [{"id": "coord", "kind": "coordinator"},
                   {"id": "de", "kind": "digital", "duties": {"drafts": ["document"]},
                    "scope": {"tools": ["create_document"], "read": ["document"],
                              "draft": ["document"], "may_open_approvals": False,
                              "budget_usd": "0.5", "autonomy": "L1"}}],
         "start": "s1",
-        "steps": [{"id": "s1", "type": "open_case", "role": "dp", "params": {}}],
+        "steps": [{"id": "s1", "type": "open_case", "role": "coord", "params": {}}],
     }
     path = tmp_path / "t.json"
     path.write_text(json.dumps(raw))

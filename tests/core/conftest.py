@@ -33,14 +33,14 @@ def seeded(
     """Master rows, one case, and documents for the rule tests.
 
     - ``PO-01`` (purchase order) drafted by the digital employee ``DE-1``, with
-      approval ``APR-01`` requested by ``DE-1`` and routed to ``KTT-01``.
+      approval ``APR-01`` requested by ``DE-1`` and routed to ``CACC-01``.
     - ``QT-01`` (supplier quote) priced ``HH-01`` at 48000; ``PO-02`` names it as
       its source document (``source_doc_id``).
-    - ``PAY-01`` (payment request) drafted by person ``NV-LAP``, with approval
-      ``APR-02`` requested by person ``NV-YC`` and routed to ``KTT-01``, and
+    - ``PAY-01`` (payment request) drafted by person ``EMP-PREP``, with approval
+      ``APR-02`` requested by person ``EMP-REQ`` and routed to ``CACC-01``, and
       payment ``TT-01`` waiting to be paid: 500000 (PAY-01's ``total_amount``, one
-      line ``PAY-01-0``) to ``NCC-01``'s account ``0011``.
-    - Money sources: ``NV-LAP`` earns ``salary`` 12000000 (a master money base);
+      line ``PAY-01-0``) to ``SUP-01``'s account ``0011``.
+    - Money sources: ``EMP-PREP`` earns ``salary`` 12000000 (a master money base);
       ``core.money_source`` holds 2500000 for case ``HS-01`` and 7777000 for a
       second case ``HS-02``.
     """
@@ -51,7 +51,7 @@ def seeded(
     )
     c.execute(
         "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
-        " VALUES ('NCC-01', 'supplier', 'Company A', 'VCB', '0011')"
+        " VALUES ('SUP-01', 'supplier', 'Company A', 'VCB', '0011')"
     )
     c.execute(
         "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
@@ -60,7 +60,7 @@ def seeded(
     )
     c.execute(
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, salary, status)"
-        " VALUES ('NV-LAP', 'Nguyen A', 'Accounting', 'Accountant', 12000000, 'Active')"
+        " VALUES ('EMP-PREP', 'Nguyen A', 'Accounting', 'Accountant', 12000000, 'Active')"
     )
     c.execute(
         "INSERT INTO core.budget (budget_id, department, period, budget_limit)"
@@ -71,10 +71,10 @@ def seeded(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
         " created_by,"
         " status, currency) VALUES"
-        " ('PO-01', 'purchase_order', 'HS-01', 'NCC-01', NULL, 'DE-1', 'Pending approval', 'VND'),"
-        " ('QT-01', 'quotation', 'HS-01', 'NCC-01', NULL, 'NCC-01', 'Completed', 'VND'),"
-        " ('PO-02', 'purchase_order', 'HS-01', 'NCC-01', 'QT-01', 'DE-1', 'Draft', 'VND'),"
-        " ('PAY-01', 'payment_request', 'HS-01', 'NCC-01', 'PO-01', 'NV-LAP', 'Pending approval',"
+        " ('PO-01', 'purchase_order', 'HS-01', 'SUP-01', NULL, 'DE-1', 'Pending approval', 'VND'),"
+        " ('QT-01', 'quotation', 'HS-01', 'SUP-01', NULL, 'SUP-01', 'Completed', 'VND'),"
+        " ('PO-02', 'purchase_order', 'HS-01', 'SUP-01', 'QT-01', 'DE-1', 'Draft', 'VND'),"
+        " ('PAY-01', 'payment_request', 'HS-01', 'SUP-01', 'PO-01', 'EMP-PREP', 'Pending approval',"
         " 'VND')"
     )
     c.execute(
@@ -87,8 +87,8 @@ def seeded(
     c.execute(
         "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
         " approver, status) VALUES"
-        " ('APR-01', 'HS-01', 'PO-01', 'purchase_order', 'DE-1', 'KTT-01', 'Pending approval'),"
-        " ('APR-02', 'HS-01', 'PAY-01', 'payment_request', 'NV-YC', 'KTT-01', 'Pending approval')"
+        " ('APR-01', 'HS-01', 'PO-01', 'purchase_order', 'DE-1', 'CACC-01', 'Pending approval'),"
+        " ('APR-02', 'HS-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'CACC-01', 'Pending approval')"
     )
     c.execute(
         "INSERT INTO core.payment (payment_id, doc_id, amount, payee_account, status)"

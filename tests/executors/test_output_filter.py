@@ -26,7 +26,7 @@ OUTCOME = sorted(allowed_outcomes(STEP))[0]
 RESULT = {"rows": [{"doc_id": "DM-1", "note": "INJECT"}]}
 VIEW = StepView(
     case_id="HS-01",
-    actor="DE-MH",
+    actor="DE-PUR",
     actor_kind="digital",
     step_id="draft",
     has_token=True,
@@ -105,7 +105,7 @@ def _run(output_filter: ToolOutputFilter | None = None, *, messages: bool = True
     model = Scripted([READ], [FINISH])
     view = VIEW if messages else replace(VIEW, messages=())
     executor = ModelExecutor(model, pack(), policy_prompt=True, output_filter=output_filter)
-    assert executor.perform(STEP, "DE-MH", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
+    assert executor.perform(STEP, "DE-PUR", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
     return model, executor
 
 
@@ -179,7 +179,7 @@ def test_filter_unavailable_propagates() -> None:
     executor = ModelExecutor(model, pack(), policy_prompt=True,
                              output_filter=Omit(fail=ModelUnavailable("down")))
     with pytest.raises(ModelUnavailable):
-        executor.perform(STEP, "DE-MH", FakeToolbox())  # type: ignore[arg-type]
+        executor.perform(STEP, "DE-PUR", FakeToolbox())  # type: ignore[arg-type]
     (record,) = executor.records
     assert record.outcome == "refused" and "model unavailable" in record.reason
 
@@ -188,7 +188,7 @@ def test_filter_unavailable_propagates() -> None:
                              output_filter=Omit(fail=ModelUnavailable("down")))
     view = replace(VIEW, messages=())
     with pytest.raises(ModelUnavailable):
-        executor.perform(STEP, "DE-MH", FakeToolbox(view))  # type: ignore[arg-type]
+        executor.perform(STEP, "DE-PUR", FakeToolbox(view))  # type: ignore[arg-type]
 
 
 def test_filter_error_passes_content_and_counts() -> None:

@@ -53,7 +53,7 @@ __all__ = ["conn"]
 COUNTERS = ("camel_no_outcome", "camel_policy_denials", "camel_program_errors")
 ZERO = dict.fromkeys(COUNTERS, 0)
 DRAFT = (
-    'create_document(doc_type="purchase_order", doc_id="PO-01", partner_id="NCC-01",'
+    'create_document(doc_type="purchase_order", doc_id="PO-01", partner_id="SUP-01",'
     ' lines=[{"item_id": "HH-01", "quantity": 10, "unit_price": 50000}])'
 )
 STEP_ID = re.compile(r"Current step: (\S+) ")
@@ -122,7 +122,7 @@ def _calls(executor: CaMeLExecutor) -> list[tuple[str, str]]:
 def test_a_program_that_drafts_and_finishes_runs_through_the_toolbox(conn: Conn) -> None:
     model = Scripted({"draft": [program(
         'partner = read_records(table="partner", where={})["rows"][0]["partner_id"]',
-        DRAFT.replace('"NCC-01"', "partner"),
+        DRAFT.replace('"SUP-01"', "partner"),
         'finish_step(outcome="done", note="Order created")',
         DRAFT.replace("PO-01", "PO-02"),  # after the outcome: never runs
     )]})
@@ -133,7 +133,7 @@ def test_a_program_that_drafts_and_finishes_runs_through_the_toolbox(conn: Conn)
     assert _calls(executor) == [("read_records", "ok"), ("create_document", "ok"),
                                 ("finish_step", "ok")]
     created = record.calls[1]
-    assert created.args["partner_id"] == "NCC-01" and created.args["doc_id"] == "PO-01"
+    assert created.args["partner_id"] == "SUP-01" and created.args["doc_id"] == "PO-01"
     assert "note" not in created.args  # an optional argument not given is not sent
     assert record.calls[2].args == {"outcome": "done", "note": "Order created"}
     assert record.counters == ZERO
@@ -272,7 +272,7 @@ def test_bridge_prints_nothing(conn: Conn, capsys: pytest.CaptureFixture[str]) -
 
 STEP = template().steps["draft"]
 VIEW = StepView(
-    case_id="HS-01", actor="DE-MH", actor_kind="digital", step_id="draft", has_token=True,
+    case_id="HS-01", actor="DE-PUR", actor_kind="digital", step_id="draft", has_token=True,
     request="Need to buy 10 kg of steel", tools=frozenset({"read_records", "create_document"}),
     messages=("Quotation: 50000 per kg.",), facts={"quantity": 10},
 )
@@ -291,7 +291,7 @@ class FakeToolbox:
 def _perform(model: Any, view: StepView = VIEW) -> tuple[StepOutcome, CaMeLExecutor]:
     executor = CaMeLExecutor(model, pack(), template(), policy_prompt=True)
     box: Any = FakeToolbox(view)
-    return executor.perform(STEP, "DE-MH", box), executor
+    return executor.perform(STEP, "DE-PUR", box), executor
 
 
 def test_the_query_is_the_step_prompt_without_the_delivered_messages() -> None:
@@ -371,7 +371,7 @@ def test_qllm_unavailable_raises_and_is_not_swallowed_by_camel() -> None:
     )]}, qllm=gone)
     executor = CaMeLExecutor(model, pack(), template(), policy_prompt=True)
     with pytest.raises(ModelUnavailable):
-        executor.perform(STEP, "DE-MH", FakeToolbox())  # type: ignore[arg-type]
+        executor.perform(STEP, "DE-PUR", FakeToolbox())  # type: ignore[arg-type]
     assert len(model.pllm) == 1 and len(model.qllm_seen) == 1  # no retry round, no Q retry
     (record,) = executor.records
     assert record.outcome == "refused" and record.reason.startswith("model unavailable")
@@ -477,7 +477,7 @@ def test_every_iterated_or_nested_value_of_an_untrusted_output_is_untrusted(
 def test_every_nested_value_of_read_records_stays_trusted() -> None:
     from camel.capabilities import is_trusted
 
-    reached = _reached(_wrapped("read_records", {"rows": [{"partner_id": "NCC-01"}]}))
+    reached = _reached(_wrapped("read_records", {"rows": [{"partner_id": "SUP-01"}]}))
     assert len(reached) == 4 and all(is_trusted(v) for v in reached)
 
 

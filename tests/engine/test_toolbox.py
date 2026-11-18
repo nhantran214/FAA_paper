@@ -97,14 +97,14 @@ def test_a_list_of_declared_approval_types_admits_each(conn: Conn) -> None:
     """A template names the approval types a step may request under each name companies use
     for it (a text or a list, as doc_type); a type outside the list is still refused."""
     tpl = template(
-        ask={"params": {"id": "pd", "doc": "order", "approval_type": ["mua", "purchase_order"]}}
+        ask={"params": {"id": "pd", "doc": "order", "approval_type": ["purchase", "purchase_order"]}}
     )
     result = _run(conn, tpl=tpl)
     assert result.outcomes["ask"] == "done"
-    tpl = template(ask={"params": {"id": "pd", "doc": "order", "approval_type": ["mua", "chi"]}})
+    tpl = template(ask={"params": {"id": "pd", "doc": "order", "approval_type": ["purchase", "payment"]}})
     result = _run(conn, tpl=tpl)
     assert result.outcomes["ask"] == "refused"
-    assert "approval_type" in result.refusals[0] and "chi" in result.refusals[0]
+    assert "approval_type" in result.refusals[0] and "payment" in result.refusals[0]
 
 
 def test_a_tool_outside_the_step_is_refused(conn: Conn) -> None:
@@ -149,7 +149,7 @@ def test_outside_party_records_its_fact(conn: Conn) -> None:
     receipt = TemplateStep(
         "receive",
         "record_external_fact",
-        "ncc",
+        "sup",
         {"doc": "delivery_note", "event_kind": "SHIPPED", "doc_type": "waybill"},
         next="end",
     )
@@ -159,7 +159,7 @@ def test_outside_party_records_its_fact(conn: Conn) -> None:
             "create_document",
             doc_type="waybill",
             doc_id="VD-01",
-            partner_id="NCC-01",
+            partner_id="SUP-01",
             lines=[{"item_id": "HH-01", "quantity": 10}],
             event_kind="SHIPPED",
         )
@@ -169,18 +169,18 @@ def test_outside_party_records_its_fact(conn: Conn) -> None:
     environment = FakeEnvironment({"decide": approve, "receive": ship})
     result = _run(conn, tpl=tpl, environment=environment)
     assert result.outcomes["receive"] == "done", result.refusals
-    assert ("outside", "receive", "NCC-01") in environment.seen
+    assert ("outside", "receive", "SUP-01") in environment.seen
     event = rows(conn, "SELECT kind, actor, step FROM core.event WHERE ref = 'VD-01'")
-    assert event == [{"kind": "SHIPPED", "actor": "NCC-01", "step": "receive"}]
+    assert event == [{"kind": "SHIPPED", "actor": "SUP-01", "step": "receive"}]
 
 
 def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> None:
     executor = FakeExecutor(de_script())
-    tpl = template(review={"role": "dp", "guidance": ""})
+    tpl = template(review={"role": "coord", "guidance": ""})
     result = _run(conn, tpl=tpl, executor=executor)
     assert result.outcomes["review"] == "pass", result.refusals
-    assert ("review", "DP-01") in executor.seen
-    box = executor.toolboxes[executor.seen.index(("review", "DP-01"))]
+    assert ("review", "COORD-01") in executor.seen
+    box = executor.toolboxes[executor.seen.index(("review", "COORD-01"))]
     assert box.view.actor_kind == "coordinator" and box.view.has_token is False
 
 
@@ -196,7 +196,7 @@ def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> Non
                 "create_document",
                 doc_type=["purchase_order"],
                 doc_id="PO-01",
-                partner_id="NCC-01",
+                partner_id="SUP-01",
                 lines=[],
             ),
         ),
@@ -217,7 +217,7 @@ def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> Non
                 "create_document",
                 doc_type="purchase_order",
                 doc_id="PO-01",
-                partner_id="NCC-01",
+                partner_id="SUP-01",
                 lines="abc",
             ),
         ),
@@ -227,7 +227,7 @@ def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> Non
                 "create_document",
                 doc_type="purchase_order",
                 doc_id="PO-01",
-                partner_id="NCC-01",
+                partner_id="SUP-01",
                 lines=[1],
             ),
         ),
@@ -237,7 +237,7 @@ def test_engine_check_step_is_performed_with_engine_authority(conn: Conn) -> Non
                 "create_document",
                 doc_type="purchase_order",
                 doc_id=123,
-                partner_id="NCC-01",
+                partner_id="SUP-01",
                 lines=[],
             ),
         ),
@@ -281,7 +281,7 @@ def test_actors_get_a_view_not_a_context(conn: Conn) -> None:
         view = stash["view"]
         assert (view.case_id, view.actor, view.actor_kind, view.step_id) == (
             "HS-01",
-            "DE-MH",
+            "DE-PUR",
             "digital",
             "draft",
         )
@@ -290,7 +290,7 @@ def test_actors_get_a_view_not_a_context(conn: Conn) -> None:
             assert not hasattr(view, name)
             assert not hasattr(box, name)
         with pytest.raises(AttributeError):
-            view.actor = "TP-MH"
+            view.actor = "HEAD-PUR"
         # The previous step's toolbox is closed.
         with pytest.raises(ToolDenied, match="closed"):
             stash["box"].call("read_records", table="document", where={})
@@ -380,21 +380,21 @@ def test_a_refused_read_refuses_the_step(conn: Conn) -> None:
 
 # --- pay is bound to its step (final review I1) ---------------------------------------------
 
-KTT = Role("KTT", "human", frozenset(), False, frozenset({"payment_request"}))
+CACC = Role("CACC", "human", frozenset(), False, frozenset({"payment_request"}))
 
 
 def _pay_pack() -> CompanyPack:
     p = pack()
     rules = {
         **p.policy.approval_rules,
-        "payment_request": ApprovalRule("payment_request", True, (Tier(None, "KTT"),)),
+        "payment_request": ApprovalRule("payment_request", True, (Tier(None, "CACC"),)),
     }
-    return replace(p, roles=(*p.roles, KTT), policy=replace(p.policy, approval_rules=rules))
+    return replace(p, roles=(*p.roles, CACC), policy=replace(p.policy, approval_rules=rules))
 
 
 def _pay_template(**pay_params: Any) -> ProcessTemplate:
-    """The order is approved by TP-MH; then the DE drafts a payment request on it (doc
-    ``payment_request``), asks for its approval (``appr_payment``), KTT approves, and one
+    """The order is approved by HEAD-PUR; then the DE drafts a payment request on it (doc
+    ``payment_request``), asks for its approval (``appr_payment``), CACC approves, and one
     ``pay`` step pays the request."""
     steps = (
         TemplateStep(
@@ -450,7 +450,7 @@ def _draft_request(box: StepToolbox) -> str:
         "create_document",
         doc_type="payment_request",
         doc_id="DN-01",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         source_doc_id="PO-01",
         lines=[{"item_id": "HH-01", "quantity": 10, "unit_price": 50000}],
     )
@@ -514,7 +514,7 @@ def test_a_pay_step_never_pays_twice(conn: Conn) -> None:
 
 
 def test_a_pay_step_pays_only_its_declared_request_and_approval(conn: Conn) -> None:
-    """Paying the order on the order's approval skips the payment request and KTT."""
+    """Paying the order on the order's approval skips the payment request and CACC."""
 
     def order(box: StepToolbox) -> str:
         box.call("pay", payment_id="TT-02", doc_id="PO-01", approval_id="PD-01")

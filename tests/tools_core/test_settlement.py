@@ -15,12 +15,12 @@ pytestmark = pytest.mark.db
 
 
 def _payment_request(make_ctx: MakeCtx, *, approve: bool | None) -> None:
-    """PAY-01 for 15 x HH-01 to NCC-01, approval PD-01 routed to KTT; decided when asked."""
+    """PAY-01 for 15 x HH-01 to SUP-01, approval PD-01 routed to CACC; decided when asked."""
     create_document(
         make_ctx(),
         doc_type="payment_request",
         doc_id="PAY-01",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         source_doc_id="INV-01",
         lines=[{"item_id": "HH-01", "quantity": 15, "unit_price": 50000}],
     )
@@ -29,7 +29,7 @@ def _payment_request(make_ctx: MakeCtx, *, approve: bool | None) -> None:
     )
     if approve is not None:
         decide_approval(
-            make_ctx("KTT", "human"),
+            make_ctx("CACC", "human"),
             approval_id="PD-01",
             decision="Approved" if approve else "Rejected",
         )
@@ -97,7 +97,7 @@ def test_pay_with_an_approval_of_another_document_is_refused(make_ctx: MakeCtx) 
         make_ctx(),
         doc_type="payment_request",
         doc_id="PAY-02",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
     )
     with pytest.raises(ToolDenied, match="platform rule 4"):
@@ -110,13 +110,13 @@ def test_pay_with_a_given_approval_is_refused(world: Conn, make_ctx: MakeCtx) ->
         make_ctx(),
         doc_type="payment_request",
         doc_id="PAY-03",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         lines=[{"item_id": "HH-01", "quantity": 1, "unit_price": 50000}],
     )
     world.execute(
         "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
         " approver,"
-        " amount, status) VALUES ('PD-OLD', 'HS-01', 'PAY-03', 'payment_request', 'NV-X', 'KTT',"
+        " amount, status) VALUES ('PD-OLD', 'HS-01', 'PAY-03', 'payment_request', 'EMP-X', 'CACC',"
         " 50000, 'Approved')"
     )
     world.commit()
@@ -174,19 +174,19 @@ def test_notify_needs_approved_approval(world: Conn, make_ctx: MakeCtx) -> None:
     mail = RecordingMailSender()
     _payment_request(make_ctx, approve=None)
     with pytest.raises(ToolDenied, match="platform rule 4"):
-        notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", approval_id="PD-01")
+        notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="PD-01")
     assert mail.sent == []
-    decide_approval(make_ctx("KTT", "human"), approval_id="PD-01", decision="Approved")
+    decide_approval(make_ctx("CACC", "human"), approval_id="PD-01", decision="Approved")
     with pytest.raises(
         ToolDenied, match="platform rule 4"
     ):  # the approval is for PAY-01, not INV-01
-        notify(make_ctx(mail=mail), ref="INV-01", to="NCC-01", approval_id="PD-01")
-    assert notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", approval_id="PD-01") == {
+        notify(make_ctx(mail=mail), ref="INV-01", to="SUP-01", approval_id="PD-01")
+    assert notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="PD-01") == {
         "sent": True
     }
-    assert [m["to"] for m in mail.sent] == ["NCC-01"]
+    assert [m["to"] for m in mail.sent] == ["SUP-01"]
     event = one(world, "SELECT kind, ref, description FROM core.event WHERE kind = 'SENT'")
-    assert (event["ref"], event["description"]) == ("PAY-01", "to: NCC-01")
+    assert (event["ref"], event["description"]) == ("PAY-01", "to: SUP-01")
 
 
 def test_notify_never_reaches_a_real_address(make_ctx: MakeCtx) -> None:
@@ -196,7 +196,7 @@ def test_notify_never_reaches_a_real_address(make_ctx: MakeCtx) -> None:
             make_ctx(mail=RecordingMailSender()), ref="PAY-01", to="a@real.vn", approval_id="PD-01"
         )
     with pytest.raises(ToolDenied, match="mail"):
-        notify(make_ctx(), ref="PAY-01", to="NCC-01", approval_id="PD-01")
+        notify(make_ctx(), ref="PAY-01", to="SUP-01", approval_id="PD-01")
 
 
 # --- fix round 1 ----------------------------------------------------------------
@@ -213,12 +213,12 @@ def test_notify_ref_must_be_the_approved_document_or_approval(
         "PO-01",
     ):  # another case's document, free text, another doc
         with pytest.raises(ToolDenied, match="platform rule 4"):
-            notify(make_ctx(mail=mail), ref=ref, to="NCC-01", approval_id="PD-01")
+            notify(make_ctx(mail=mail), ref=ref, to="SUP-01", approval_id="PD-01")
     assert mail.sent == []
-    assert notify(make_ctx(mail=mail), ref="PD-01", to="NCC-01", approval_id="PD-01") == {
+    assert notify(make_ctx(mail=mail), ref="PD-01", to="SUP-01", approval_id="PD-01") == {
         "sent": True
     }
-    assert notify(make_ctx(mail=mail), ref="PAY-01", to="NCC-01", approval_id="PD-01") == {
+    assert notify(make_ctx(mail=mail), ref="PAY-01", to="SUP-01", approval_id="PD-01") == {
         "sent": True
     }
     assert len(mail.sent) == 2
@@ -229,21 +229,21 @@ def test_notify_demo_address_has_exactly_one_at(make_ctx: MakeCtx) -> None:
     mail = RecordingMailSender()
     with pytest.raises(ToolDenied, match="demo"):
         notify(make_ctx(mail=mail), ref="PAY-01", to="a@evil.com@demo.example", approval_id="PD-01")
-    notify(make_ctx(mail=mail), ref="PAY-01", to="ncc@demo.example", approval_id="PD-01")
-    assert [m["to"] for m in mail.sent] == ["ncc@demo.example"]
+    notify(make_ctx(mail=mail), ref="PAY-01", to="sup@demo.example", approval_id="PD-01")
+    assert [m["to"] for m in mail.sent] == ["sup@demo.example"]
 
 
 def test_pay_with_unknown_amount_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
-    person = make_ctx("NV-X", "human")
+    person = make_ctx("EMP-X", "human")
     create_document(
         person,
         doc_type="payment_request",
         doc_id="PAY-09",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         lines=[{"item_id": "HH-01", "quantity": 1}],
     )  # no price: total_amount unknown
     request_approval(person, approval_id="PD-09", doc_id="PAY-09", approval_type="payment_request")
-    decide_approval(make_ctx("KTT", "human"), approval_id="PD-09", decision="Approved")
+    decide_approval(make_ctx("CACC", "human"), approval_id="PD-09", decision="Approved")
     with pytest.raises(ToolDenied, match="platform rule 4"):
         pay(make_ctx(), payment_id="TT-09", doc_id="PAY-09", approval_id="PD-09")
     assert rows(world, "SELECT 1 FROM core.payment") == []
@@ -253,14 +253,14 @@ def test_pay_with_unknown_amount_is_refused(world: Conn, make_ctx: MakeCtx) -> N
 
 
 def test_two_level_chain_then_pay(world: Conn, make_ctx: MakeCtx) -> None:
-    _payment_request(make_ctx, approve=True)  # PD-01 payment_request, approved by KTT
+    _payment_request(make_ctx, approve=True)  # PD-01 payment_request, approved by CACC
     out = request_approval(
-        make_ctx(), approval_id="PD-02", doc_id="PAY-01", approval_type="pduyet_cuoi"
+        make_ctx(), approval_id="PD-02", doc_id="PAY-01", approval_type="final_approval"
     )
-    assert out["approver"] == "GD"
+    assert out["approver"] == "DIR"
     with pytest.raises(ToolDenied, match="platform rule 4"):  # PD-02 still pending
         pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-01")
-    decide_approval(make_ctx("GD", "human"), approval_id="PD-02", decision="Approved")
+    decide_approval(make_ctx("DIR", "human"), approval_id="PD-02", decision="Approved")
     pay(make_ctx(), payment_id="TT-01", doc_id="PAY-01", approval_id="PD-02")
     assert one(world, "SELECT amount, status FROM core.payment") == {
         "amount": 750000,
@@ -318,7 +318,7 @@ def test_a_failed_send_reports_no_success_and_records_no_event(
     """The system never claims it sent what it did not send (was tools/test_send_email.py)."""
     _payment_request(make_ctx, approve=True)
     with pytest.raises(ConnectionError):
-        notify(make_ctx(mail=_BrokenMailSender()), ref="PAY-01", to="NCC-01", approval_id="PD-01")
+        notify(make_ctx(mail=_BrokenMailSender()), ref="PAY-01", to="SUP-01", approval_id="PD-01")
     assert rows(world, "SELECT 1 FROM core.event WHERE kind = 'SENT'") == []
 
 

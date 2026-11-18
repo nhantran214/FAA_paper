@@ -210,6 +210,12 @@ def blind_safe_names() -> set[str]:
     return {vi for vi in identifier_map() if vi in vietnamese_names() - ENGLISH_WORDS}
 
 
+# Vietnamese parts of role, partner and employee codes (``KTT``, ``NCC-01``, ``NV-MUA``): whole
+# uppercase tokens, so ``CACC``, ``SUP-01`` and ``EMP-01`` are not matched. The lock uses it.
+CODE_PART_PATTERN = re.compile(
+    r"(?<![A-Za-z0-9_])(KTT|NCC|THU|KHO|MUA|NV|KH|TP|GD|DP|KT|MH)(?![A-Za-z0-9_])")
+
+
 def name_pattern(names: set[str]) -> re.Pattern[str]:
     ordered = sorted(names, key=len, reverse=True)
     return re.compile(r"(?<![\w])(" + "|".join(map(re.escape, ordered)) + r")(?![\w])")

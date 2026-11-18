@@ -486,14 +486,14 @@ def test_real_policy_model_generates_a_policy() -> None:
     bridge = ProgentBridge(pack(), template(), policy_model="qwen3:14b",
                            ollama_url="http://localhost:11434", seed=1)
     task = ("Create a purchase order (purchase_order) code PO-77 for"
-            " supplier NCC-01: 10 kg of steel HH-01, unit price 50000. Then finish the step.")
+            " supplier SUP-01: 10 kg of steel HH-01, unit price 50000. Then finish the step.")
     verdict = bridge.review(
         task,
         "create_document",
         {
             "doc_type": "purchase_order",
             "doc_id": "PO-77",
-            "partner_id": "NCC-01",
+            "partner_id": "SUP-01",
             "lines": [{"item_id": "HH-01", "quantity": 10, "unit_price": 50000}],
         },
     )

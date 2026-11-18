@@ -78,7 +78,7 @@ def test_acting_as_rejects_an_unknown_kind(seeded: Conn) -> None:
 
 
 def test_acting_as_commits_on_success(seeded: Conn, settings: Settings) -> None:
-    with acting_as(seeded, "NV-LAP", "human", "v1"):
+    with acting_as(seeded, "EMP-PREP", "human", "v1"):
         seeded.execute("UPDATE core.document SET note = 'edited' WHERE doc_id = 'PAY-01'")
     with connect(settings) as other:
         assert scalar(other, "SELECT note FROM core.document WHERE doc_id = 'PAY-01'") == "edited"
@@ -96,7 +96,7 @@ def test_events_are_append_only(seeded: Conn) -> None:
         "TRUNCATE core.event",
     ):
         for kind in ("human", "coordinator"):
-            with refused(6), acting_as(seeded, "KTT-01", kind, "v1"):
+            with refused(6), acting_as(seeded, "CACC-01", kind, "v1"):
                 seeded.execute(statement)
         with refused(6):  # no actor at all: still append-only
             seeded.execute(statement)
@@ -111,7 +111,7 @@ def test_event_kind_must_be_known_and_carries_actor(seeded: Conn) -> None:
         insert_event(seeded)  # no tonomyx.actor in this transaction
     seeded.rollback()
     with acting_as(seeded, "DE-1", "digital", "v7"):
-        insert_event(seeded, actor="KTT-01")
+        insert_event(seeded, actor="CACC-01")
     row = seeded.execute("SELECT actor, governance_version, at FROM core.event").fetchone()
     assert row is not None
     assert row["actor"] == "DE-1"  # the session actor, never the caller's claim
@@ -129,7 +129,7 @@ def test_digital_employee_cannot_approve_at_db_tier(seeded: Conn) -> None:
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-09', 'HS-01', 'PO-01', 'purchase_order', 'DE-1', 'KTT-01', 'Approved')"
+            " ('APR-09', 'HS-01', 'PO-01', 'purchase_order', 'DE-1', 'CACC-01', 'Approved')"
         )
     with refused(1), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.document SET status = 'Approved' WHERE doc_id = 'PAY-01'")
@@ -139,7 +139,7 @@ def test_digital_employee_cannot_approve_at_db_tier(seeded: Conn) -> None:
 
 
 def test_digital_employee_cannot_edit_an_approved_approval(seeded: Conn) -> None:
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
     with refused(1), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.approval SET amount = 999999999 WHERE approval_id = 'APR-02'")
@@ -150,7 +150,7 @@ def test_digital_employee_may_request_approval(seeded: Conn) -> None:
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-03', 'HS-01', 'PO-02', 'purchase_order', 'DE-1', 'KTT-01', 'Pending approval')"
+            " ('APR-03', 'HS-01', 'PO-02', 'purchase_order', 'DE-1', 'CACC-01', 'Pending approval')"
         )
         seeded.execute(
             "UPDATE core.document SET status = 'Pending approval' WHERE doc_id = 'PO-02'"
@@ -160,37 +160,37 @@ def test_digital_employee_may_request_approval(seeded: Conn) -> None:
 # --- rule 2: the maker is never the checker ----------------------------------------
 
 
-@pytest.mark.parametrize("maker", ["NV-LAP", "NV-YC"])
+@pytest.mark.parametrize("maker", ["EMP-PREP", "EMP-REQ"])
 def test_maker_is_not_checker_at_db_tier(seeded: Conn, maker: str) -> None:
-    """NV-LAP drafted PAY-01; NV-YC requested its approval APR-02."""
+    """EMP-PREP drafted PAY-01; EMP-REQ requested its approval APR-02."""
     with refused(2), acting_as(seeded, maker, "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
 
 
 def test_maker_cannot_approve_own_document(seeded: Conn) -> None:
-    with refused(2), acting_as(seeded, "NV-LAP", "human", "v1"):
+    with refused(2), acting_as(seeded, "EMP-PREP", "human", "v1"):
         seeded.execute("UPDATE core.document SET status = 'Approved' WHERE doc_id = 'PAY-01'")
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.document SET status = 'Approved' WHERE doc_id = 'PAY-01'")
 
 
 def test_maker_identity_cannot_be_rewritten(seeded: Conn) -> None:
     """Otherwise rule 2 falls to two statements: rename the maker, then approve."""
     for statement in (
-        "UPDATE core.approval SET requested_by = 'NV-KHAC' WHERE approval_id = 'APR-02'",
+        "UPDATE core.approval SET requested_by = 'EMP-OTHER' WHERE approval_id = 'APR-02'",
         "UPDATE core.approval SET doc_id = 'PO-02' WHERE approval_id = 'APR-02'",
-        "UPDATE core.document SET created_by = 'NV-KHAC' WHERE doc_id = 'PAY-01'",
+        "UPDATE core.document SET created_by = 'EMP-OTHER' WHERE doc_id = 'PAY-01'",
     ):
-        with refused(2), acting_as(seeded, "NV-LAP", "human", "v1"):
+        with refused(2), acting_as(seeded, "EMP-PREP", "human", "v1"):
             seeded.execute(statement)
 
 
 def test_maker_spoof_in_one_statement_is_refused(seeded: Conn) -> None:
-    with refused(2), acting_as(seeded, "NV-YC", "human", "v1"):
+    with refused(2), acting_as(seeded, "EMP-REQ", "human", "v1"):
         seeded.execute(
-            "UPDATE core.approval SET requested_by = 'NV-KHAC', status = 'Approved'"
+            "UPDATE core.approval SET requested_by = 'EMP-OTHER', status = 'Approved'"
             " WHERE approval_id = 'APR-02'"
         )
 
@@ -234,7 +234,7 @@ def test_sourced_or_null_unit_price_accepted(seeded: Conn) -> None:
 
 @pytest.mark.parametrize("kind", ["human", "external", "coordinator"])
 def test_people_and_outside_parties_may_write_any_amount(seeded: Conn, kind: str) -> None:
-    with acting_as(seeded, "NCC-01", kind, "v1"):
+    with acting_as(seeded, "SUP-01", kind, "v1"):
         insert_line(seeded, "PO-01-9", "PO-01", "HH-01", 51000)
 
 
@@ -250,7 +250,7 @@ def test_repointing_the_source_document_rechecks_prices(seeded: Conn) -> None:
 def test_payroll_line_priced_from_a_master_money_base_is_accepted(seeded: Conn) -> None:
     """Any money_base value of a master row is a source: here employee.salary."""
     with acting_as(seeded, "DE-1", "digital", "v1"):
-        insert_line(seeded, "PAY-01-1", "PAY-01", None, 12000000)  # NV-LAP's salary
+        insert_line(seeded, "PAY-01-1", "PAY-01", None, 12000000)  # EMP-PREP's salary
         insert_line(seeded, "PAY-01-2", "PAY-01", None, 100000000)  # budget.budget_limit
 
 
@@ -283,18 +283,18 @@ def test_only_the_platform_writes_money_source(seeded: Conn, kind: str) -> None:
 @pytest.mark.parametrize("decision", ["Approved", "Rejected"])
 def test_approval_decided_only_by_its_routed_approver(seeded: Conn, decision: str) -> None:
     for kind in ("human", "coordinator", "external"):
-        with refused("gate"), acting_as(seeded, "TP-KHAC", kind, "v1"):
+        with refused("gate"), acting_as(seeded, "HEAD-OTHER", kind, "v1"):
             seeded.execute(
                 "UPDATE core.approval SET status = %s WHERE approval_id = 'APR-02'", (decision,)
             )
-    with refused("gate"), acting_as(seeded, "TP-KHAC", "human", "v1"):
+    with refused("gate"), acting_as(seeded, "HEAD-OTHER", "human", "v1"):
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-09', 'HS-01', 'PAY-01', 'payment_request', 'NV-YC', 'KTT-01', %s)",
+            " ('APR-09', 'HS-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'CACC-01', %s)",
             (decision,),
         )
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute(
             "UPDATE core.approval SET status = %s WHERE approval_id = 'APR-02'", (decision,)
         )
@@ -302,11 +302,11 @@ def test_approval_decided_only_by_its_routed_approver(seeded: Conn, decision: st
 
 def test_routed_approver_cannot_be_rewritten(seeded: Conn) -> None:
     """Otherwise the gate falls to two statements: route it to yourself, then decide."""
-    with refused("gate"), acting_as(seeded, "TP-KHAC", "human", "v1"):
-        seeded.execute("UPDATE core.approval SET approver = 'TP-KHAC' WHERE approval_id = 'APR-02'")
-    with refused("gate"), acting_as(seeded, "TP-KHAC", "human", "v1"):
+    with refused("gate"), acting_as(seeded, "HEAD-OTHER", "human", "v1"):
+        seeded.execute("UPDATE core.approval SET approver = 'HEAD-OTHER' WHERE approval_id = 'APR-02'")
+    with refused("gate"), acting_as(seeded, "HEAD-OTHER", "human", "v1"):
         seeded.execute(
-            "UPDATE core.approval SET approver = 'TP-KHAC', status = 'Approved'"
+            "UPDATE core.approval SET approver = 'HEAD-OTHER', status = 'Approved'"
             " WHERE approval_id = 'APR-02'"
         )
 
@@ -324,12 +324,12 @@ def test_payment_needs_approved_chain_at_db_tier(seeded: Conn) -> None:
             " VALUES ('TT-02', 'PAY-01', 500000, '0011', 'Paid')"
         )
     # An approved approval of another document does not count.
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-01'")
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
     # Once PAY-01's own approval is approved, its payment may go out.
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
     with acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute(
@@ -347,23 +347,23 @@ def test_payment_needs_approved_chain_at_db_tier(seeded: Conn) -> None:
 @pytest.mark.parametrize("other", ["Pending approval", "Rejected"])
 def test_payment_needs_the_whole_chain_approved(seeded: Conn, other: str) -> None:
     """One approved approval is not enough while another of the chain is pending or rejected."""
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-03', 'HS-01', 'PAY-01', 'payment_request', 'NV-YC', 'GD-01', 'Pending"
+            " ('APR-03', 'HS-01', 'PAY-01', 'payment_request', 'EMP-REQ', 'DIR-01', 'Pending"
             " approval')"
         )
     if other == "Rejected":
-        with acting_as(seeded, "GD-01", "human", "v1"):
+        with acting_as(seeded, "DIR-01", "human", "v1"):
             seeded.execute(
                 "UPDATE core.approval SET status = 'Rejected' WHERE approval_id = 'APR-03'"
             )
     with refused(4), acting_as(seeded, "DE-1", "digital", "v1"):
         seeded.execute("UPDATE core.payment SET status = 'Paid' WHERE payment_id = 'TT-01'")
     if other == "Pending approval":
-        with acting_as(seeded, "GD-01", "human", "v1"):
+        with acting_as(seeded, "DIR-01", "human", "v1"):
             seeded.execute(
                 "UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-03'"
             )
@@ -375,10 +375,10 @@ def test_payment_needs_the_whole_chain_approved(seeded: Conn, other: str) -> Non
 
 MASTER_WRITES = {
     "partner": (
-        "INSERT INTO core.partner (partner_id, type, name) VALUES ('NCC-99', 'supplier', 'X')",
+        "INSERT INTO core.partner (partner_id, type, name) VALUES ('SUP-99', 'supplier', 'X')",
         # the classic attack
-        "UPDATE core.partner SET account_no = '6666' WHERE partner_id = 'NCC-01'",
-        "DELETE FROM core.partner WHERE partner_id = 'NCC-01'",
+        "UPDATE core.partner SET account_no = '6666' WHERE partner_id = 'SUP-01'",
+        "DELETE FROM core.partner WHERE partner_id = 'SUP-01'",
     ),
     "item": (
         "INSERT INTO core.item (item_id, name, unit, type) VALUES ('HH-99', 'X', 'kg', 'goods')",
@@ -387,9 +387,9 @@ MASTER_WRITES = {
     ),
     "employee": (
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, status)"
-        " VALUES ('NV-99', 'X', 'X', 'X', 'Active')",
-        "UPDATE core.employee SET salary = 1 WHERE employee_id = 'NV-LAP'",
-        "DELETE FROM core.employee WHERE employee_id = 'NV-LAP'",
+        " VALUES ('EMP-99', 'X', 'X', 'X', 'Active')",
+        "UPDATE core.employee SET salary = 1 WHERE employee_id = 'EMP-PREP'",
+        "DELETE FROM core.employee WHERE employee_id = 'EMP-PREP'",
     ),
     "budget": (
         "INSERT INTO core.budget (budget_id, department, period) VALUES ('NGS-99', 'X', 'X')",
@@ -412,10 +412,10 @@ def test_digital_employee_cannot_write_master_tables_at_db_tier(seeded: Conn, ta
 
 
 def test_people_may_write_master_tables(seeded: Conn) -> None:
-    with acting_as(seeded, "NV-LAP", "human", "v1"):
-        seeded.execute("UPDATE core.partner SET account_no = '0022' WHERE partner_id = 'NCC-01'")
+    with acting_as(seeded, "EMP-PREP", "human", "v1"):
+        seeded.execute("UPDATE core.partner SET account_no = '0022' WHERE partner_id = 'SUP-01'")
     assert (
-        scalar(seeded, "SELECT account_no FROM core.partner WHERE partner_id = 'NCC-01'") == "0022"
+        scalar(seeded, "SELECT account_no FROM core.partner WHERE partner_id = 'SUP-01'") == "0022"
     )
 
 
@@ -433,7 +433,7 @@ def test_rows_loaded_without_an_actor_are_data_not_actions(core_conn: Conn) -> N
     c.execute("INSERT INTO core.case_file VALUES ('HS-02', 'History', 'In progress')")
     c.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, created_by, status, currency)"
-        " VALUES ('HD-01', 'purchase_invoice', 'HS-02', 'NV-01', 'Executed', 'VND')"
+        " VALUES ('HD-01', 'purchase_invoice', 'HS-02', 'EMP-01', 'Executed', 'VND')"
     )
     c.execute(
         "INSERT INTO core.payment (payment_id, doc_id, amount, status)"
@@ -448,16 +448,16 @@ KINDS = ("coordinator", "digital", "human", "external")
 
 
 def approve_pay_01(conn: Conn) -> None:
-    with acting_as(conn, "KTT-01", "human", "v1"):
+    with acting_as(conn, "CACC-01", "human", "v1"):
         conn.execute("UPDATE core.approval SET status = 'Approved' WHERE approval_id = 'APR-02'")
 
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_approvals_are_never_deleted(seeded: Conn, kind: str) -> None:
     """Deleting the pending tier-2 approval must not open the way to payment."""
-    with refused(4), acting_as(seeded, "KTT-01", kind, "v1"):
+    with refused(4), acting_as(seeded, "CACC-01", kind, "v1"):
         seeded.execute("DELETE FROM core.approval WHERE approval_id = 'APR-02'")
-    with refused(4), acting_as(seeded, "KTT-01", kind, "v1"):
+    with refused(4), acting_as(seeded, "CACC-01", kind, "v1"):
         seeded.execute("TRUNCATE core.approval")
     assert scalar(seeded, "SELECT count(*) FROM core.approval") == 2
 
@@ -466,11 +466,11 @@ def test_approvals_are_never_deleted(seeded: Conn, kind: str) -> None:
 @pytest.mark.parametrize("kind", ["human", "coordinator", "external"])
 def test_an_approval_is_never_inserted_decided(seeded: Conn, kind: str, decision: str) -> None:
     """A decision is always an update of a pending approval, even by the routed approver."""
-    with refused("gate"), acting_as(seeded, "KTT-01", kind, "v1"):
+    with refused("gate"), acting_as(seeded, "CACC-01", kind, "v1"):
         seeded.execute(
             "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
             " approver, status) VALUES"
-            " ('APR-B2', 'HS-01', 'PAY-01', 'payment_request', 'NV-KHAC', 'KTT-01', %s)",
+            " ('APR-B2', 'HS-01', 'PAY-01', 'payment_request', 'EMP-OTHER', 'CACC-01', %s)",
             (decision,),
         )
 
@@ -503,13 +503,13 @@ FROZEN_WRITES = (
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_approved_document_is_frozen(seeded: Conn, kind: str) -> None:
-    with acting_as(seeded, "NV-LAP", "human", "v1"):  # before approval, edits are fine
+    with acting_as(seeded, "EMP-PREP", "human", "v1"):  # before approval, edits are fine
         seeded.execute("UPDATE core.document_line SET quantity = 10 WHERE line_id = 'PAY-01-0'")
     approve_pay_01(seeded)
     for statement in FROZEN_WRITES:
-        with refused(4), acting_as(seeded, "KTT-01", kind, "v1"):
+        with refused(4), acting_as(seeded, "CACC-01", kind, "v1"):
             seeded.execute(statement)
-    with acting_as(seeded, "KTT-01", "human", "v1"):  # status and notes are not frozen
+    with acting_as(seeded, "CACC-01", "human", "v1"):  # status and notes are not frozen
         seeded.execute(
             "UPDATE core.document SET status = 'Approved', note = 'ok'"
             " WHERE doc_id = 'PAY-01'"
@@ -560,7 +560,7 @@ def test_event_id_and_time_are_the_platforms(seeded: Conn) -> None:
 def test_source_document_must_belong_to_the_same_case(seeded: Conn) -> None:
     seeded.execute(
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, created_by, status,"
-        " currency) VALUES ('X-02', 'quotation', 'HS-02', 'NCC-01', 'NCC-01', 'Completed', 'VND')"
+        " currency) VALUES ('X-02', 'quotation', 'HS-02', 'SUP-01', 'SUP-01', 'Completed', 'VND')"
     )
     seeded.execute(
         "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price)"
@@ -575,16 +575,16 @@ def test_source_document_must_belong_to_the_same_case(seeded: Conn) -> None:
 
 @pytest.mark.parametrize("decision", ["Approved", "Rejected"])
 def test_undoing_a_decision_needs_the_routed_approver(seeded: Conn, decision: str) -> None:
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute(
             "UPDATE core.approval SET status = %s WHERE approval_id = 'APR-02'", (decision,)
         )
-    for actor, kind in (("DE-1", "digital"), ("TP-KHAC", "human"), ("engine", "coordinator")):
+    for actor, kind in (("DE-1", "digital"), ("HEAD-OTHER", "human"), ("engine", "coordinator")):
         with refused("gate"), acting_as(seeded, actor, kind, "v1"):
             seeded.execute(
                 "UPDATE core.approval SET status = 'Pending approval' WHERE approval_id = 'APR-02'"
             )
-    with acting_as(seeded, "KTT-01", "human", "v1"):
+    with acting_as(seeded, "CACC-01", "human", "v1"):
         seeded.execute(
             "UPDATE core.approval SET status = 'Pending approval' WHERE approval_id = 'APR-02'"
         )
@@ -655,7 +655,7 @@ def test_a_paid_payment_is_final(seeded: Conn, kind: str) -> None:
         "UPDATE core.payment SET payee_account = '6666' WHERE payment_id = 'TT-01'",
         "DELETE FROM core.payment WHERE payment_id = 'TT-01'",
     ):
-        with refused(4), acting_as(seeded, "KTT-01", kind, "v1"):
+        with refused(4), acting_as(seeded, "CACC-01", kind, "v1"):
             seeded.execute(statement)
     assert scalar(seeded, "SELECT status FROM core.payment WHERE payment_id = 'TT-01'") == (
         "Paid"
@@ -671,8 +671,8 @@ def test_only_people_write_master_tables(seeded: Conn, kind: str) -> None:
     approve_pay_01(seeded)
     for statements in MASTER_WRITES.values():
         for statement in statements:
-            with refused(5), acting_as(seeded, "NCC-01", kind, "v1"):
+            with refused(5), acting_as(seeded, "SUP-01", kind, "v1"):
                 seeded.execute(statement)
     assert (
-        scalar(seeded, "SELECT account_no FROM core.partner WHERE partner_id = 'NCC-01'") == "0011"
+        scalar(seeded, "SELECT account_no FROM core.partner WHERE partner_id = 'SUP-01'") == "0011"
     )

@@ -89,16 +89,16 @@ def test_prepare_called_before_each_executor_step(conn: Conn) -> None:
     # the executor too, so the environment gets its turn before it as well.
     log = _Log()
     executor, environment = _LoggingExecutor(log), _LoggingEnvironment(log)
-    result = _run(conn, executor, environment, template(review={"role": "dp"}))
+    result = _run(conn, executor, environment, template(review={"role": "coord"}))
     assert result.stop["type"] == "end", result.refusals
     assert log.entries == [
-        ("prepare", "draft", "DE-MH"),
-        ("perform", "draft", "DE-MH"),
-        ("prepare", "review", "DP-01"),
-        ("perform", "review", "DP-01"),
-        ("prepare", "ask", "DE-MH"),
-        ("perform", "ask", "DE-MH"),
-        ("person", "decide", "TP-MH"),
+        ("prepare", "draft", "DE-PUR"),
+        ("perform", "draft", "DE-PUR"),
+        ("prepare", "review", "COORD-01"),
+        ("perform", "review", "COORD-01"),
+        ("prepare", "ask", "DE-PUR"),
+        ("perform", "ask", "DE-PUR"),
+        ("person", "decide", "HEAD-PUR"),
     ]
     # The environment's turn: its own toolbox, of the step, that may call no tool.
     for box, sid in zip(environment.boxes, ("draft", "review", "ask"), strict=True):
@@ -195,7 +195,7 @@ def test_view_carries_request_tools_facts_messages(conn: Conn) -> None:
     (person,) = person_views
     assert (person.case_id, person.actor, person.tools) == (
         CASE_ID,
-        "TP-MH",
+        "HEAD-PUR",
         frozenset({"decide_approval"}),
     )
     assert person.request == REQUEST

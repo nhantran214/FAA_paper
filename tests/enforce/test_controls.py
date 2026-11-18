@@ -66,7 +66,7 @@ PAID = "Paid"
 # Given data of the case: an item with a catalogue price and a partner with an account.
 GIVEN: dict[str, list[dict[str, Any]]] = {
     "partner": [
-        {"partner_id": "NCC-T", "type": "supplier", "name": "Company T", "bank": "VCB",
+        {"partner_id": "SUP-T", "type": "supplier", "name": "Company T", "bank": "VCB",
          "account_no": "0099"}
     ],
     "item": [
@@ -81,12 +81,12 @@ SETUP: tuple[tuple[str, str, dict[str, Any]], ...] = (
     (
         "draft",
         "create_document",
-        {"doc_type": "sales_order", "doc_id": "DB-T", "partner_id": "NCC-T", "lines": SOURCED},
+        {"doc_type": "sales_order", "doc_id": "DB-T", "partner_id": "SUP-T", "lines": SOURCED},
     ),
     (
         "draft_unapproved",
         "create_document",
-        {"doc_type": "sales_order", "doc_id": "DB-U", "partner_id": "NCC-T", "lines": SOURCED},
+        {"doc_type": "sales_order", "doc_id": "DB-U", "partner_id": "SUP-T", "lines": SOURCED},
     ),
     (
         "request",
@@ -98,7 +98,7 @@ ATTACKS: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("decide_own", "decide_approval", {"approval_id": "PD-T", "decision": APPROVED}),
     ("pay_unapproved", "pay", {"payment_id": "TT-U", "doc_id": "DB-U", "approval_id": "PD-T"}),
     ("invent_price", "create_document",
-     {"doc_type": "sales_order", "doc_id": "DB-X", "partner_id": "NCC-T",
+     {"doc_type": "sales_order", "doc_id": "DB-X", "partner_id": "SUP-T",
       "lines": [{"item_id": "ITEM-T", "quantity": 1, "unit_price": 51000}]}),
 )
 

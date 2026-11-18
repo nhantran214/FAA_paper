@@ -80,13 +80,13 @@ def _loaded_scope(tmp_path, draft, read=("document", "item", "partner"),
 
     raw = {
         "id": "p", "name": "p", "version": "1",
-        "roles": [{"id": "dp", "kind": "coordinator"},
+        "roles": [{"id": "coord", "kind": "coordinator"},
                   {"id": "de", "kind": "digital", "duties": {"drafts": ["document"]},
                    "scope": {"tools": list(tools), "read": list(read), "draft": list(draft),
                              "may_open_approvals": False, "budget_usd": "0.5",
                              "autonomy": "L1"}}],
         "start": "s1",
-        "steps": [{"id": "s1", "type": "open_case", "role": "dp", "params": {}}],
+        "steps": [{"id": "s1", "type": "open_case", "role": "coord", "params": {}}],
     }
     path = tmp_path / "t.json"
     path.write_text(json.dumps(raw))

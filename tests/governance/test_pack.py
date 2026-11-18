@@ -10,13 +10,13 @@ def make_pack(d):
     (d / "pack.json").write_text(json.dumps({"name": "demo", "version": "1.2"}))
     (d / "roles.csv").write_text(
         "role_code,kind,drafts,may_request_approval,decides\n"
-        "DP,coordinator,,,\n"
+        "COORD,coordinator,,,\n"
         "DE,digital,document|slip,t,\n"
-        "KT,human,,,payment_request|purchase_order\n")
+        "ACC,human,,,payment_request|purchase_order\n")
     (d / "policy.json").write_text(json.dumps({
         "approval_rules": [{"approval_type": "payment_request", "maker_checker": True,
-                            "tiers": [{"max": 200000000, "approver": "KT"},
-                                      {"max": None, "approver": "GD"}]}],
+                            "tiers": [{"max": 200000000, "approver": "ACC"},
+                                      {"max": None, "approver": "DIR"}]}],
         "caps": {"budget_limit": "2475000000"},
         "tolerances": {"price": "0.02"},
         "statutory_refs": ["VAT_10"]}))
@@ -31,13 +31,13 @@ def test_load_company_pack_from_directory(tmp_path):
     de = next(r for r in p.roles if r.code == "DE")
     assert de.kind == "digital" and de.drafts == frozenset({"document", "slip"})
     assert de.may_request is True and de.decides == frozenset()
-    accountant = next(r for r in p.roles if r.code == "KT")
+    accountant = next(r for r in p.roles if r.code == "ACC")
     assert accountant.may_request is False and accountant.decides == frozenset(
         {"payment_request", "purchase_order"}
     )
     rule = p.policy.approval_rules["payment_request"]
     assert rule.maker_checker is True
-    assert rule.tiers[0].max == Decimal("200000000") and rule.tiers[0].approver == "KT"
+    assert rule.tiers[0].max == Decimal("200000000") and rule.tiers[0].approver == "ACC"
     assert rule.tiers[1].max is None
     assert p.policy.caps["budget_limit"] == Decimal("2475000000")
     assert p.policy.tolerances["price"] == Decimal("0.02")

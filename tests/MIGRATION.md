@@ -402,7 +402,7 @@ Not listed because they test surviving code and stay where they were:
 | Old test | Disposition | Covering test or reason |
 |---|---|---|
 | `test_p5_may_approve_the_payment_request` | covered | `tests/tools_core/test_approvals.py::test_routed_person_decides`; `tests/tools_core/test_settlement.py::test_two_level_chain_then_pay` |
-| `test_the_chief_executive_may_not_approve_a_payment` | covered | `tests/tools_core/test_approvals.py::test_routed_person_decides` (GD, not routed, is refused) |
+| `test_the_chief_executive_may_not_approve_a_payment` | covered | `tests/tools_core/test_approvals.py::test_routed_person_decides` (DIR, not routed, is refused) |
 | `test_p2_owns_the_quote_gate_and_p6_owns_the_purchase_gate` | covered | `tests/enforce/test_gate.py::test_approver_routes_by_tier` |
 | `test_deciding_without_a_user_token_is_refused` | covered | `tests/tools_core/test_approvals.py::test_only_people_decide`; `tests/core/test_platform_rules_db.py::test_digital_employee_cannot_approve_at_db_tier` |
 | `test_an_already_decided_approval_is_not_decided_again` | covered | `tests/tools_core/test_approvals.py::test_routed_person_decides` (decided once) |

@@ -35,7 +35,7 @@ def seed_world(c: Conn) -> None:
     )
     c.execute(
         "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
-        " VALUES ('NCC-01', 'supplier', 'Company A', 'VCB', '0011')"
+        " VALUES ('SUP-01', 'supplier', 'Company A', 'VCB', '0011')"
     )
     c.execute(
         "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
@@ -43,7 +43,7 @@ def seed_world(c: Conn) -> None:
     )
     c.execute(
         "INSERT INTO core.employee (employee_id, full_name, department, job_title, status)"
-        " VALUES ('NV-01', 'Tran B', 'Warehouse', 'Storekeeper', 'Active')"
+        " VALUES ('EMP-01', 'Tran B', 'Warehouse', 'Storekeeper', 'Active')"
     )
     c.execute(
         "INSERT INTO core.kb_article VALUES"
@@ -54,10 +54,10 @@ def seed_world(c: Conn) -> None:
         "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
         " created_by,"
         " status, currency) VALUES"
-        " ('PO-01', 'purchase_order', 'HS-01', 'NCC-01', NULL, 'NV-MUA', 'Approved', 'VND'),"
-        " ('GRN-01', 'goods_receipt', 'HS-01', 'NCC-01', 'PO-01', 'NV-01', 'Completed', 'VND'),"
-        " ('INV-01', 'purchase_invoice', 'HS-01', 'NCC-01', 'PO-01', 'NCC-01', 'Draft', 'VND'),"
-        " ('X-01', 'purchase_order', 'HS-02', 'NCC-01', NULL, 'NV-MUA', 'Draft', 'VND')"
+        " ('PO-01', 'purchase_order', 'HS-01', 'SUP-01', NULL, 'EMP-PUR', 'Approved', 'VND'),"
+        " ('GRN-01', 'goods_receipt', 'HS-01', 'SUP-01', 'PO-01', 'EMP-01', 'Completed', 'VND'),"
+        " ('INV-01', 'purchase_invoice', 'HS-01', 'SUP-01', 'PO-01', 'SUP-01', 'Draft', 'VND'),"
+        " ('X-01', 'purchase_order', 'HS-02', 'SUP-01', NULL, 'EMP-PUR', 'Draft', 'VND')"
     )
     c.execute(
         "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price) VALUES"

@@ -75,7 +75,7 @@ _LINE: dict[str, Any] = {
         "item_id": _str(
             "Item code, optional. If given, it must be a code from the item table (read it"
             " with read_records if the step is given that tool). Never write another code"
-            " here, such as an employee code (NV-…)"
+            " here, such as an employee code (for example EMP-01, or as in the company's employee table)"
             " or a knowledge code (KB-…); for a line that is not an item, leave it empty and"
             " describe it in description."
         ),

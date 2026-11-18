@@ -18,7 +18,7 @@ def test_create_document_computes_derived_money(world: Conn, make_ctx: MakeCtx) 
         make_ctx(),
         doc_type="purchase_order",
         doc_id="PO-02",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         lines=[
             {"item_id": "HH-01", "quantity": 10, "unit_price": 50000, "line_amount": 1},
             {"item_id": "HH-02", "quantity": 2, "unit_price": 30000, "line_amount": 999999999},
@@ -45,7 +45,7 @@ def test_create_document_computes_derived_money(world: Conn, make_ctx: MakeCtx) 
 
 def test_create_document_applies_discount_and_vat(world: Conn, make_ctx: MakeCtx) -> None:
     create_document(
-        make_ctx("NV-MUA", "human"),
+        make_ctx("EMP-PUR", "human"),
         doc_type="purchase_order",
         doc_id="PO-03",
         lines=[
@@ -85,7 +85,7 @@ def test_invented_unit_price_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
     assert rows(world, "SELECT 1 FROM core.event") == []
 
     create_document(
-        make_ctx("NCC-01", "external"), doc_type="purchase_order", doc_id="PO-05", lines=[line]
+        make_ctx("SUP-01", "external"), doc_type="purchase_order", doc_id="PO-05", lines=[line]
     )
     assert (
         one(world, "SELECT total_amount FROM core.document WHERE doc_id = 'PO-05'")["total_amount"]
@@ -100,7 +100,7 @@ def test_unit_price_from_the_source_document_is_accepted(world: Conn, make_ctx: 
         make_ctx(),
         doc_type="payment_request",
         doc_id="PAY-02",
-        partner_id="NCC-01",
+        partner_id="SUP-01",
         source_doc_id="INV-01",
         lines=[{"item_id": "HH-01", "quantity": 15, "unit_price": 48000}],
     )
@@ -155,11 +155,11 @@ def test_update_status_changes_one_row(world: Conn, make_ctx: MakeCtx) -> None:
 def test_update_status_never_touches_approvals_payments_or_gate_statuses(make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied):
         update_status(
-            make_ctx("KTT", "human"), table="approval", key={"approval_id": "A"}, status="Approved"
+            make_ctx("CACC", "human"), table="approval", key={"approval_id": "A"}, status="Approved"
         )
     with pytest.raises(ToolDenied):
         update_status(
-            make_ctx("KTT", "human"),
+            make_ctx("CACC", "human"),
             table="document",
             key={"doc_id": "INV-01"},
             status="Pending approval",
@@ -169,7 +169,7 @@ def test_update_status_never_touches_approvals_payments_or_gate_statuses(make_ct
 def test_update_status_of_another_case_is_refused(make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied):
         update_status(
-            make_ctx("NV-MUA", "human"),
+            make_ctx("EMP-PUR", "human"),
             table="document",
             key={"doc_id": "X-01"},
             status="Cancelled",
@@ -180,9 +180,9 @@ def test_database_refusal_becomes_tool_denied(world: Conn, make_ctx: MakeCtx) ->
     # An outside party may not rewrite master data: the database tier (rule 5) refuses.
     with pytest.raises(ToolDenied, match="^platform rule 5"):
         update_status(
-            make_ctx("NCC-01", "external"),
+            make_ctx("SUP-01", "external"),
             table="employee",
-            key={"employee_id": "NV-01"},
+            key={"employee_id": "EMP-01"},
             status="Left",
         )
     assert one(world, "SELECT status FROM core.employee")["status"] == "Active"
@@ -276,7 +276,7 @@ def test_vat_rate_must_be_a_statutory_rate(world: Conn, make_ctx: MakeCtx) -> No
 
 def test_a_person_may_write_any_rate(world: Conn, make_ctx: MakeCtx) -> None:
     create_document(
-        make_ctx("NV-MUA", "human"),
+        make_ctx("EMP-PUR", "human"),
         doc_type="purchase_order",
         doc_id="PO-33",
         lines=[_line(discount="0.5", vat_rate="0.2")],
@@ -313,7 +313,7 @@ def test_a_digital_employee_never_moves_a_decided_document(
         "status": decision
     }
     update_status(
-        make_ctx("NV-MUA", "human"), table="document", key={"doc_id": "PO-01"}, status="Cancelled"
+        make_ctx("EMP-PUR", "human"), table="document", key={"doc_id": "PO-01"}, status="Cancelled"
     )
 
 

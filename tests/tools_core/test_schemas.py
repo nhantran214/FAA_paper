@@ -118,7 +118,7 @@ def test_a_line_s_item_id_is_optional_and_only_an_item_code() -> None:
     line = _properties("create_document")["lines"]["items"]
     assert "item_id" not in line["required"]
     text = line["properties"]["item_id"]["description"]
-    for needed in ("item", "read_records", "NV-", "KB-"):
+    for needed in ("item", "read_records", "EMP-", "KB-"):
         assert needed in text, needed
     assert "optional" in text
 

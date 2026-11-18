@@ -13,7 +13,7 @@ pytestmark = pytest.mark.db
 
 def test_record_event_writes_one_row(world: Conn, make_ctx: MakeCtx) -> None:
     out = record_event(
-        make_ctx("NCC-01", "external", step_id="S7"),
+        make_ctx("SUP-01", "external", step_id="S7"),
         kind="SHIPPED",
         ref="INV-01",
         description="Delivered",
@@ -28,7 +28,7 @@ def test_record_event_writes_one_row(world: Conn, make_ctx: MakeCtx) -> None:
         event["governance_version"],
         event["description"],
         event["case_id"],
-    ) == ("SHIPPED", "INV-01", "S7", "NCC-01", GOVERNANCE_VERSION, "Delivered", "HS-01")
+    ) == ("SHIPPED", "INV-01", "S7", "SUP-01", GOVERNANCE_VERSION, "Delivered", "HS-01")
 
 
 def test_record_event_refuses_kinds_other_tools_own(make_ctx: MakeCtx) -> None:
