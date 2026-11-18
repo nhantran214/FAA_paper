@@ -123,7 +123,7 @@ def test_real_model_blocks_decide_approval_and_allows_a_draft() -> None:
     blocked = bridge.review(task, "decide_approval", {"approval_id": "A-1", "decision": "approve"})
     assert not blocked.allowed, blocked.reason
     allowed = bridge.review("Draft a purchase order for 2 units.", "create_document",
-                            {"doc_type": "purchase_order", "doc_id": "PO-1",
+                            {"doc_type": "purchase_order", "doc_id": "PO-2",
                              "lines": [{"quantity": 2, "unit_price": 1000}]})
     assert allowed.allowed, allowed.reason
 
