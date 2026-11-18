@@ -58,7 +58,7 @@ DOC_SUFFIXES = {".md"}
 # Not read, each with its reason (see ``_is_allowed_dir`` for how a key matches).
 ALLOW_LIST: dict[str, str] = {
     "translation": "the mapping and its fixtures hold Vietnamese on purpose",
-    "tests/translation": "fixtures for the migration script are Vietnamese on purpose",
+    "tests/translation": "all of tests/translation (tests and fixtures) holds Vietnamese samples on purpose",
     "data/bench_v1/CASE-V1-": "real cases, never opened by tooling (paper isolation)",
     "paper": "paper workspace, gitignored",
     "baselines/agentdojo": "vendored upstream code",

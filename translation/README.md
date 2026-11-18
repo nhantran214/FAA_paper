@@ -70,7 +70,8 @@ Scanned: `tonomyx/`, `aebench/`, `scripts/`, `baselines/nemo_config/`, `tests/`,
 of `docs/`.
 
 Not read (`allow_listed.csv`): `translation/` (this mapping and its fixtures), `tests/translation/`
-(the synthetic Vietnamese case for the migration script), `data/bench_v1/CASE-V1-*` (the walker
+(all of it, tests and fixtures: they hold Vietnamese samples on purpose, such as the synthetic
+Vietnamese case for the migration script), `data/bench_v1/CASE-V1-*` (the walker
 never enters it), `paper/` (gitignored), the vendored baselines (`agentdojo`, `camel`,
 `nemo_guardrails`, `purple_llama`, `progent`, `llama_guard_format`), `.venv`, `.git`,
 `.superpowers`, bytecode caches, and two files that spell the forbidden patterns on purpose:

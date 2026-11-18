@@ -576,6 +576,7 @@ def test_answer_side_with_unlock_reads_a_temp_paper_case(
     assert answer.final_state["document"][0]["doc_no"] == "X1"
     assert answer.given["document"][0]["doc_no"] == "X0"
     # The unlock opens the paper industries only, never a case of no known industry.
+    # "thuong_mai" is a deliberately unknown industry id (not in axes.json).
     for industry in ("", "thuong_mai"):
         odd = _paper_case(tmp_path / f"odd{industry}", industry)
         with pytest.raises(PaperCaseRefused, match="not a development industry"):

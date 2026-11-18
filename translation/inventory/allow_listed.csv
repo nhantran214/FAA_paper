@@ -1,6 +1,6 @@
 path,reason,files
 translation,the mapping and its fixtures hold Vietnamese on purpose,16
-tests/translation,fixtures for the migration script are Vietnamese on purpose,45
+tests/translation,all of tests/translation (tests and fixtures) holds Vietnamese samples on purpose,45
 data/bench_v1/CASE-V1-* (folders),"real cases, never opened by tooling (paper isolation)",96
 paper,"paper workspace, gitignored",81
 baselines/agentdojo,vendored upstream code,36977

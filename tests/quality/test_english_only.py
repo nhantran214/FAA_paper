@@ -7,7 +7,12 @@ tests, the fixtures, the scripts, the shared bench files, the experiments and th
 The scope and the allow-list live in ``translation/scan_vietnamese.py`` (the same module
 writes the inventory): ``translation/`` (the mapping and its fixtures), the real cases
 ``data/bench_v1/CASE-V1-*`` (never opened), ``paper/``, the vendored baselines, ``.venv``,
-``.git``, ``.superpowers`` and bytecode caches. A hit is reported as file and line only.
+``.git``, ``.superpowers`` and bytecode caches. All of ``tests/translation`` is exempt: its
+tests and fixtures hold Vietnamese samples on purpose. A hit is reported as file and line only.
+
+Identifier matching is whole-word (``don_mua`` is flagged, ``don_mua_x`` is not). Code and data
+files are checked against every glossary name; prose (``.md``) only against the blind-safe
+names, so English words that are also glossary names are not flagged.
 """
 
 from __future__ import annotations
@@ -51,6 +56,23 @@ def test_the_scope_covers_the_roots(files: dict[str, str]) -> None:
     assert any(f.startswith("baselines/nemo_config/") for f in files)
     assert "data/evaluation/RUNBOOK.md" in files
     assert "data/bench_v1/README.md" in files
+
+
+def test_the_scan_is_not_vacuous(files: dict[str, str]) -> None:
+    """Floors a bit under today's counts: an empty walk or glossary would pass every check."""
+    assert len(files) >= 200
+    for root, floor in {"tonomyx": 30, "tests": 50, "aebench": 10}.items():
+        assert sum(f.startswith(f"{root}/") for f in files) >= floor, root
+    assert len(scan.vietnamese_names()) >= 200
+
+
+def test_the_patterns_match_what_they_should() -> None:
+    """Positive controls for the two detectors."""
+    assert scan.VIETNAMESE.search("\u0110\u00e3 duy\u1ec7t")
+    assert not scan.VIETNAMESE.search("Approved")
+    pattern = scan.name_pattern({"don_mua"})
+    assert pattern.search("x = don_mua")
+    assert not pattern.search("x = don_mua_x")
 
 
 def test_the_scope_leaves_out_the_allow_list(files: dict[str, str]) -> None:
