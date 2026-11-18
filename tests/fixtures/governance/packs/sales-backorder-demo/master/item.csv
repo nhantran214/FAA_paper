@@ -1,0 +1,3 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-0005,A4 printing paper,unit,goods,,,0.05
+ITEM-0012,Bestseller book combo,unit,goods,,,0.05

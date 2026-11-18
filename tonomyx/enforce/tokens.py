@@ -44,22 +44,22 @@ WIDEST_SCOPE = RoleScope(
     read=_CORE_TABLES,
     draft=_CORE_TABLES,
     may_open_approvals=True,
-    budget_usd=PLATFORM_CEILING["so"].budget_usd,
-    autonomy=PLATFORM_CEILING["so"].autonomy,
+    budget_usd=PLATFORM_CEILING["digital"].budget_usd,
+    autonomy=PLATFORM_CEILING["digital"].autonomy,
 )
 
 
-# The document tables a company role's ``soan_bang`` governs. A document is drafted with its
-# lines (bench_v1 README: ``chung_tu`` "to create documents"; a ``so`` actor needs only
-# ``chung_tu`` to make a document with lines), so ``chung_tu`` also grants ``dong_ct``.
-# Payments (``thanh_toan``) are not a drafting duty there: a ``pay`` step is held by the
+# The document tables a company role's ``drafts`` governs. A document is drafted with its
+# lines (bench_v1 README: ``document`` "to create documents"; a ``digital`` actor needs only
+# ``document`` to make a document with lines), so ``document`` also grants ``document_line``.
+# Payments (``payment``) are not a drafting duty there: a ``pay`` step is held by the
 # approval gate, so the company cap leaves them to the template's scope and the ceiling.
-DOCUMENT_TABLES = frozenset({"chung_tu", "dong_ct"})
+DOCUMENT_TABLES = frozenset({"document", "document_line"})
 
 
 def company_document_tables(role: Role) -> frozenset[str]:
     """The document tables a company role may draft (see ``DOCUMENT_TABLES``)."""
-    if "chung_tu" in role.drafts:
+    if "document" in role.drafts:
         return DOCUMENT_TABLES
     return role.drafts & DOCUMENT_TABLES
 
@@ -70,7 +70,7 @@ def capped_scope(scope: RoleScope, roles: Iterable[Role]) -> RoleScope:
 
     ``draft`` keeps only the document tables every one of ``roles`` may draft
     (``company_document_tables``), and approvals may be opened (``request_approval``) only
-    when every one of them may request approvals (``yeu_cau_duyet``). A digital employee is
+    when every one of them may request approvals (``may_request_approval``). A digital employee is
     mapped to one company role; with several, the cap is their intersection. Used only
     with the token tier on: with it off, the engine issues ``WIDEST_SCOPE``."""
     roles = tuple(roles)
@@ -85,7 +85,7 @@ def capped_scope(scope: RoleScope, roles: Iterable[Role]) -> RoleScope:
                    tools=scope.tools - {"request_approval"}, may_open_approvals=False)
 
 
-def _check_ceiling(scope: RoleScope, kind: str = "so") -> None:
+def _check_ceiling(scope: RoleScope, kind: str = "digital") -> None:
     ceiling = PLATFORM_CEILING[kind]
     over = []
     for f in ("tools", "read", "draft"):

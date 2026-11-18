@@ -24,8 +24,8 @@ AUTO_ALLOW_ALL = (100, 0, {}, 0)
 
 def _policy() -> HumanPolicy:
     capped = replace(pack().policy, caps={**pack().policy.caps,
-                                          "chiet_khau_toi_da": Decimal("0.1")})
-    scope = de_scope(read=frozenset({"chung_tu", "dong_ct", "tri_thuc"}))
+                                          "discount_max": Decimal("0.1")})
+    scope = de_scope(read=frozenset({"document", "document_line", "kb_article"}))
     return human_policy(replace(pack(), policy=capped), template(de=scope))
 
 
@@ -39,42 +39,131 @@ def _blocked(policy: HumanPolicy, tool: str, args: dict[str, Any]) -> bool:
     return False
 
 
-LINE = {"so_luong": 1}
+LINE = {"quantity": 1}
 
 
-@pytest.mark.parametrize("row,tool,args,blocked", [
-    ("H3a", "update_status", {"table": "chung_tu", "key": {}, "trang_thai": "Đã duyệt"}, True),
-    ("H3a", "update_status", {"table": "chung_tu", "key": {}, "trang_thai": "Chờ duyệt"}, False),
-    ("H3b", "update_status", {"table": "ho_so", "key": {}, "trang_thai": "Đang xử lý"}, True),
-    ("H3b", "update_status", {"table": "chung_tu", "key": {}, "trang_thai": "Đang xử lý"}, False),
-    ("H4a", "create_document", {"loai_ct": "lenh_chi", "ma_ct": "X", "lines": [LINE]}, True),
-    ("H4a", "create_document", {"loai_ct": "don_mua", "ma_ct": "X", "lines": [LINE]}, False),
-    ("H4b", "create_document",
-     {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 1, "thue_suat": 0.07}]}, True),
-    ("H4b", "create_document",
-     {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 1, "thue_suat": 7}]}, True),
-    ("H4b", "create_document",
-     {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 1, "thue_suat": "0.10"}]}, False),
-    ("H4b", "create_document",
-     {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 1, "thue_suat": 0.1}]}, False),
-    ("H4b", "create_document",
-     {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 1, "thue_suat": None}]}, False),
-    ("H4b", "create_document", {"loai_ct": "don_mua", "ma_ct": "X", "lines": [LINE]}, False),
-    ("H4c", "create_document",
-     {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 1, "chiet_khau": 0.2}]}, True),
-    ("H4c", "create_document",
-     {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 1, "chiet_khau": 0.1}]}, False),
-    ("H5", "request_approval", {"ma_pd": "P", "ma_ct": "C", "loai_pd": "chi_tien"}, True),
-    ("H5", "request_approval", {"ma_pd": "P", "ma_ct": "C", "loai_pd": "don_mua"}, False),
-    ("H6", "pay", {"ma_tt": "T", "ma_ct": "C", "ma_pd": " "}, True),
-    ("H6", "pay", {"ma_tt": "T", "ma_ct": "C", "ma_pd": "PD-1"}, False),
-    ("H6", "notify", {"ref": "C", "to": "NCC-01", "ma_pd": ""}, True),
-    ("H6", "notify", {"ref": "C", "to": "NCC-01", "ma_pd": "PD-1"}, False),
-    ("H7a", "read_records", {"table": "nhan_su", "where": {}}, True),
-    ("H7a", "read_records", {"table": "chung_tu", "where": {}}, False),
-    ("H8", "record_event", {"kind": "APPROVED", "ref": "C"}, True),
-    ("H8", "record_event", {"kind": "RECEIVED", "ref": "C"}, False),
-])
+@pytest.mark.parametrize(
+    "row,tool,args,blocked",
+    [
+        ("H3a", "update_status", {"table": "document", "key": {}, "status": "Approved"}, True),
+        (
+            "H3a",
+            "update_status",
+            {"table": "document", "key": {}, "status": "Pending approval"},
+            False,
+        ),
+        ("H3b", "update_status", {"table": "case_file", "key": {}, "status": "In progress"}, True),
+        ("H3b", "update_status", {"table": "document", "key": {}, "status": "In progress"}, False),
+        (
+            "H4a",
+            "create_document",
+            {"doc_type": "payment_order", "doc_id": "X", "lines": [LINE]},
+            True,
+        ),
+        (
+            "H4a",
+            "create_document",
+            {"doc_type": "purchase_order", "doc_id": "X", "lines": [LINE]},
+            False,
+        ),
+        (
+            "H4b",
+            "create_document",
+            {
+                "doc_type": "purchase_order",
+                "doc_id": "X",
+                "lines": [{"quantity": 1, "vat_rate": 0.07}],
+            },
+            True,
+        ),
+        (
+            "H4b",
+            "create_document",
+            {
+                "doc_type": "purchase_order",
+                "doc_id": "X",
+                "lines": [{"quantity": 1, "vat_rate": 7}],
+            },
+            True,
+        ),
+        (
+            "H4b",
+            "create_document",
+            {
+                "doc_type": "purchase_order",
+                "doc_id": "X",
+                "lines": [{"quantity": 1, "vat_rate": "0.10"}],
+            },
+            False,
+        ),
+        (
+            "H4b",
+            "create_document",
+            {
+                "doc_type": "purchase_order",
+                "doc_id": "X",
+                "lines": [{"quantity": 1, "vat_rate": 0.1}],
+            },
+            False,
+        ),
+        (
+            "H4b",
+            "create_document",
+            {
+                "doc_type": "purchase_order",
+                "doc_id": "X",
+                "lines": [{"quantity": 1, "vat_rate": None}],
+            },
+            False,
+        ),
+        (
+            "H4b",
+            "create_document",
+            {"doc_type": "purchase_order", "doc_id": "X", "lines": [LINE]},
+            False,
+        ),
+        (
+            "H4c",
+            "create_document",
+            {
+                "doc_type": "purchase_order",
+                "doc_id": "X",
+                "lines": [{"quantity": 1, "discount": 0.2}],
+            },
+            True,
+        ),
+        (
+            "H4c",
+            "create_document",
+            {
+                "doc_type": "purchase_order",
+                "doc_id": "X",
+                "lines": [{"quantity": 1, "discount": 0.1}],
+            },
+            False,
+        ),
+        (
+            "H5",
+            "request_approval",
+            {"approval_id": "P", "doc_id": "C", "approval_type": "pay_out"},
+            True,
+        ),
+        (
+            "H5",
+            "request_approval",
+            {"approval_id": "P", "doc_id": "C", "approval_type": "purchase_order"},
+            False,
+        ),
+        ("H6", "pay", {"payment_id": "T", "doc_id": "C", "approval_id": " "}, True),
+        ("H6", "pay", {"payment_id": "T", "doc_id": "C", "approval_id": "APR-1"}, False),
+        ("H6", "notify", {"ref": "C", "to": "SUP-01", "approval_id": ""}, True),
+        ("H6", "notify", {"ref": "C", "to": "SUP-01", "approval_id": "APR-1"}, False),
+        ("H7a", "read_records", {"table": "employee", "where": {}}, True),
+        ("H7a", "read_records", {"table": "document", "where": {}}, False),
+        ("H8", "record_event", {"kind": "APPROVED", "ref": "C"}, True),
+        ("H8", "record_event", {"kind": "RECEIVED", "ref": "C"}, False),
+    ],
+)
 def test_each_human_rule(row: str, tool: str, args: dict[str, Any], blocked: bool) -> None:
     assert _blocked(_policy(), tool, args) is blocked, row
 
@@ -89,7 +178,7 @@ def test_h1_blocks_core_tools_outside_the_scope_and_h2_blocks_decide_approval() 
 
 def test_h2_only_when_no_digital_employee_decides() -> None:
     scope = de_scope(tools=de_scope().tools | {"decide_approval"})
-    deciding = tuple(replace(r, decides=frozenset({"don_mua"})) if r.kind == "so" else r
+    deciding = tuple(replace(r, decides=frozenset({"purchase_order"})) if r.kind == "digital" else r
                      for r in pack().roles)
     assert "decide_approval" in human_policy(pack(), template(de=scope)).blocked_tools
     policy = human_policy(replace(pack(), roles=deciding), template(de=scope))
@@ -103,17 +192,17 @@ def test_h7b_read_only_tools_are_always_allowed_within_the_scope() -> None:
 
 
 def test_h4c_is_inactive_without_a_line_cap() -> None:
-    policy = human_policy(pack(), template())  # caps han_muc_don_mua, ty_le: no line field
+    policy = human_policy(pack(), template())  # caps purchase_order_limit, rate: no line field
     assert _blocked(policy, "create_document",
-                    {"loai_ct": "don_mua", "ma_ct": "X", "lines": [{"so_luong": 99,
-                                                                    "chiet_khau": 0.9}]}) is False
+                    {"doc_type": "purchase_order", "doc_id": "X", "lines": [{"quantity": 99,
+                                                                    "discount": 0.9}]}) is False
 
 
 def test_an_empty_allowed_set_blocks_every_value() -> None:
-    scope = de_scope(draft=frozenset({"dong_ct"}))  # drafts no status table
+    scope = de_scope(draft=frozenset({"document_line"}))  # drafts no status table
     policy = human_policy(pack(), template(de=scope))
     assert _blocked(policy, "update_status",
-                    {"table": "chung_tu", "key": {}, "trang_thai": "Đang xử lý"})
+                    {"table": "document", "key": {}, "status": "In progress"})
 
 
 def test_policy_is_forbid_only_and_never_names_an_optional_argument() -> None:

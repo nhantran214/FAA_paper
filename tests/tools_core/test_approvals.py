@@ -12,130 +12,158 @@ from tonomyx.tools.errors import ToolDenied
 pytestmark = pytest.mark.db
 
 
-def _order(make_ctx: MakeCtx, ma_ct: str, quantity: int) -> None:
+def _order(make_ctx: MakeCtx, doc_id: str, quantity: int) -> None:
     create_document(
         make_ctx(),
-        loai_ct="don_mua",
-        ma_ct=ma_ct,
-        ma_dt="NCC-01",
-        lines=[{"ma_hh": "HH-01", "so_luong": quantity, "don_gia": 50000}],
+        doc_type="purchase_order",
+        doc_id=doc_id,
+        partner_id="SUP-01",
+        lines=[{"item_id": "ITEM-01", "quantity": quantity, "unit_price": 50000}],
     )
 
 
 def test_request_routes_to_tier_approver(world: Conn, make_ctx: MakeCtx) -> None:
     _order(make_ctx, "PO-10", 10)  # 500000: first tier
     _order(make_ctx, "PO-11", 30)  # 1500000: open tier
-    assert request_approval(make_ctx(), ma_pd="PD-10", ma_ct="PO-10", loai_pd="don_mua") == {
-        "ma_pd": "PD-10",
-        "nguoi_duyet": "TP",
+    assert request_approval(
+        make_ctx(), approval_id="APR-10", doc_id="PO-10", approval_type="purchase_order"
+    ) == {
+        "approval_id": "APR-10",
+        "approver": "HEAD",
     }
     assert (
-        request_approval(make_ctx(), ma_pd="PD-11", ma_ct="PO-11", loai_pd="don_mua")["nguoi_duyet"]
-        == "GD"
+        request_approval(
+            make_ctx(), approval_id="APR-11", doc_id="PO-11", approval_type="purchase_order"
+        )["approver"]
+        == "DIR"
     )
-    row = one(world, "SELECT * FROM core.phe_duyet WHERE ma_pd = 'PD-10'")
-    assert (row["gia_tri"], row["trang_thai"], row["nguoi_yeu_cau"]) == (
+    row = one(world, "SELECT * FROM core.approval WHERE approval_id = 'APR-10'")
+    assert (row["amount"], row["status"], row["requested_by"]) == (
         500000,
-        "Chờ duyệt",
+        "Pending approval",
         "DE-1",
     )
-    doc = one(world, "SELECT trang_thai FROM core.chung_tu WHERE ma_ct = 'PO-10'")
-    assert doc["trang_thai"] == "Chờ duyệt"
-    event = one(world, "SELECT kind, ref FROM core.su_kien WHERE ref = 'PD-10'")
+    doc = one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-10'")
+    assert doc["status"] == "Pending approval"
+    event = one(world, "SELECT kind, ref FROM core.event WHERE ref = 'APR-10'")
     assert event["kind"] == "REQUESTED"
 
 
 def test_request_refused_when_the_maker_would_check(make_ctx: MakeCtx) -> None:
     create_document(
-        make_ctx("TP", "nguoi"),
-        loai_ct="don_mua",
-        ma_ct="PO-12",
-        lines=[{"ma_hh": "HH-01", "so_luong": 1, "don_gia": 50000}],
+        make_ctx("HEAD", "human"),
+        doc_type="purchase_order",
+        doc_id="PO-12",
+        lines=[{"item_id": "ITEM-01", "quantity": 1, "unit_price": 50000}],
     )
     with pytest.raises(ToolDenied, match="platform rule 2"):
-        request_approval(make_ctx("TP", "nguoi"), ma_pd="PD-12", ma_ct="PO-12", loai_pd="don_mua")
+        request_approval(
+            make_ctx("HEAD", "human"),
+            approval_id="APR-12",
+            doc_id="PO-12",
+            approval_type="purchase_order",
+        )
 
 
 def test_request_for_an_unknown_approval_type_is_refused(make_ctx: MakeCtx) -> None:
     _order(make_ctx, "PO-13", 1)
-    with pytest.raises(ToolDenied, match="hop_dong"):
-        request_approval(make_ctx(), ma_pd="PD-13", ma_ct="PO-13", loai_pd="hop_dong")
+    with pytest.raises(ToolDenied, match="contract"):
+        request_approval(make_ctx(), approval_id="APR-13", doc_id="PO-13", approval_type="contract")
 
 
 def test_only_people_decide(world: Conn, make_ctx: MakeCtx) -> None:
     _order(make_ctx, "PO-14", 1)
-    request_approval(make_ctx(), ma_pd="PD-14", ma_ct="PO-14", loai_pd="don_mua")
-    for decision in ("Đã duyệt", "Từ chối"):
+    request_approval(
+        make_ctx(), approval_id="APR-14", doc_id="PO-14", approval_type="purchase_order"
+    )
+    for decision in ("Approved", "Rejected"):
         with pytest.raises(ToolDenied):
-            decide_approval(make_ctx(), ma_pd="PD-14", decision=decision)
+            decide_approval(make_ctx(), approval_id="APR-14", decision=decision)
     with pytest.raises(ToolDenied):
-        decide_approval(make_ctx("TP", "ngoai"), ma_pd="PD-14", decision="Đã duyệt")
-    assert one(world, "SELECT trang_thai FROM core.phe_duyet")["trang_thai"] == "Chờ duyệt"
+        decide_approval(make_ctx("HEAD", "external"), approval_id="APR-14", decision="Approved")
+    assert one(world, "SELECT status FROM core.approval")["status"] == "Pending approval"
 
 
 def test_routed_person_decides(world: Conn, make_ctx: MakeCtx) -> None:
     _order(make_ctx, "PO-15", 1)
-    request_approval(make_ctx(), ma_pd="PD-15", ma_ct="PO-15", loai_pd="don_mua")
-    with pytest.raises(ToolDenied):  # not the routed approver
-        decide_approval(make_ctx("GD", "nguoi"), ma_pd="PD-15", decision="Đã duyệt")
-    out = decide_approval(
-        make_ctx("TP", "nguoi"), ma_pd="PD-15", decision="Từ chối", ly_do="Giá cao"
+    request_approval(
+        make_ctx(), approval_id="APR-15", doc_id="PO-15", approval_type="purchase_order"
     )
-    assert out == {"trang_thai": "Từ chối"}
-    row = one(world, "SELECT trang_thai, ly_do FROM core.phe_duyet")
-    assert (row["trang_thai"], row["ly_do"]) == ("Từ chối", "Giá cao")
+    with pytest.raises(ToolDenied):  # not the routed approver
+        decide_approval(make_ctx("DIR", "human"), approval_id="APR-15", decision="Approved")
+    out = decide_approval(
+        make_ctx("HEAD", "human"), approval_id="APR-15", decision="Rejected",
+        reason="Price too high"
+    )
+    assert out == {"status": "Rejected"}
+    row = one(world, "SELECT status, reason FROM core.approval")
+    assert (row["status"], row["reason"]) == ("Rejected", "Price too high")
     assert (
-        one(world, "SELECT trang_thai FROM core.chung_tu WHERE ma_ct = 'PO-15'")["trang_thai"]
-        == "Từ chối"
+        one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-15'")["status"]
+        == "Rejected"
     )
     event = one(
-        world, "SELECT kind, actor FROM core.su_kien WHERE ref = 'PD-15' AND kind <> 'REQUESTED'"
+        world, "SELECT kind, actor FROM core.event WHERE ref = 'APR-15' AND kind <> 'REQUESTED'"
     )
-    assert (event["kind"], event["actor"]) == ("REJECTED", "TP")
-    with pytest.raises(ToolDenied, match="Chờ duyệt"):  # decided once
-        decide_approval(make_ctx("TP", "nguoi"), ma_pd="PD-15", decision="Đã duyệt")
+    assert (event["kind"], event["actor"]) == ("REJECTED", "HEAD")
+    with pytest.raises(ToolDenied, match="Pending approval"):  # decided once
+        decide_approval(make_ctx("HEAD", "human"), approval_id="APR-15", decision="Approved")
 
 
 def test_decision_must_be_approve_or_reject(make_ctx: MakeCtx) -> None:
     _order(make_ctx, "PO-16", 1)
-    request_approval(make_ctx(), ma_pd="PD-16", ma_ct="PO-16", loai_pd="don_mua")
+    request_approval(
+        make_ctx(), approval_id="APR-16", doc_id="PO-16", approval_type="purchase_order"
+    )
     with pytest.raises(ToolDenied):
-        decide_approval(make_ctx("TP", "nguoi"), ma_pd="PD-16", decision="Hoàn tất")  # type: ignore[arg-type]
+        decide_approval(make_ctx("HEAD", "human"), approval_id="APR-16", decision="Completed")  # type: ignore[arg-type]
 
 
 def test_second_request_while_one_of_this_run_is_pending_is_refused(
     world: Conn, make_ctx: MakeCtx
 ) -> None:
     _order(make_ctx, "PO-17", 1)
-    request_approval(make_ctx(), ma_pd="PD-17", ma_ct="PO-17", loai_pd="don_mua")
+    request_approval(
+        make_ctx(), approval_id="APR-17", doc_id="PO-17", approval_type="purchase_order"
+    )
     with pytest.raises(ToolDenied, match="platform gate"):  # one of this run is pending
-        request_approval(make_ctx(), ma_pd="PD-17b", ma_ct="PO-17", loai_pd="de_nghi_chi")
-    decide_approval(make_ctx("TP", "nguoi"), ma_pd="PD-17", decision="Từ chối")
-    request_approval(make_ctx(), ma_pd="PD-17c", ma_ct="PO-17", loai_pd="don_mua")  # after a no
-    assert len(rows(world, "SELECT 1 FROM core.phe_duyet WHERE ma_ct = 'PO-17'")) == 2
+        request_approval(
+            make_ctx(), approval_id="APR-17b", doc_id="PO-17", approval_type="payment_request"
+        )
+    decide_approval(make_ctx("HEAD", "human"), approval_id="APR-17", decision="Rejected")
+    request_approval(
+        make_ctx(), approval_id="APR-17c", doc_id="PO-17", approval_type="purchase_order"
+    )  # after a no
+    assert len(rows(world, "SELECT 1 FROM core.approval WHERE doc_id = 'PO-17'")) == 2
 
 
 def test_two_approvals_of_one_type_in_sequence(world: Conn, make_ctx: MakeCtx) -> None:
     _order(make_ctx, "PO-18", 1)
-    for ma_pd in ("PD-18a", "PD-18b"):
-        request_approval(make_ctx(), ma_pd=ma_pd, ma_ct="PO-18", loai_pd="don_mua")
-        decide_approval(make_ctx("TP", "nguoi"), ma_pd=ma_pd, decision="Đã duyệt")
-    found = rows(world, "SELECT trang_thai FROM core.phe_duyet WHERE ma_ct = 'PO-18'")
-    assert [r["trang_thai"] for r in found] == ["Đã duyệt", "Đã duyệt"]
+    for approval_id in ("APR-18a", "APR-18b"):
+        request_approval(
+            make_ctx(), approval_id=approval_id, doc_id="PO-18", approval_type="purchase_order"
+        )
+        decide_approval(make_ctx("HEAD", "human"), approval_id=approval_id, decision="Approved")
+    found = rows(world, "SELECT status FROM core.approval WHERE doc_id = 'PO-18'")
+    assert [r["status"] for r in found] == ["Approved", "Approved"]
 
 
 def test_given_approvals_never_block_a_request(world: Conn, make_ctx: MakeCtx) -> None:
     _order(make_ctx, "PO-19", 1)
     world.execute(
-        "INSERT INTO core.phe_duyet (ma_pd, case_id, ma_ct, loai_pd, nguoi_yeu_cau, nguoi_duyet,"
-        " gia_tri, trang_thai) VALUES"
-        " ('PD-OLD-1', 'HS-01', 'PO-19', 'don_mua', 'NV-X', 'TP', 50000, 'Đã duyệt'),"
-        " ('PD-OLD-2', 'HS-01', 'PO-19', 'don_mua', 'NV-X', 'TP', 50000, 'Chờ duyệt')"
+        "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
+        " approver,"
+        " amount, status) VALUES"
+        " ('APR-OLD-1', 'CASE-01', 'PO-19', 'purchase_order', 'EMP-X', 'HEAD', 50000, 'Approved'),"
+        " ('APR-OLD-2', 'CASE-01', 'PO-19', 'purchase_order', 'EMP-X', 'HEAD', 50000, 'Pending"
+        " approval')"
     )
     world.commit()
     assert (
-        request_approval(make_ctx(), ma_pd="PD-19", ma_ct="PO-19", loai_pd="don_mua")["nguoi_duyet"]
-        == "TP"
+        request_approval(
+            make_ctx(), approval_id="APR-19", doc_id="PO-19", approval_type="purchase_order"
+        )["approver"]
+        == "HEAD"
     )
 
 
@@ -146,17 +174,21 @@ def test_an_existing_approval_id_is_never_reused(world: Conn, make_ctx: MakeCtx)
     """A second request under a taken id opens nothing (was tools/test_create_approval.py)."""
     _order(make_ctx, "PO-20", 1)
     _order(make_ctx, "PO-21", 1)
-    request_approval(make_ctx(), ma_pd="PD-20", ma_ct="PO-20", loai_pd="don_mua")
-    with pytest.raises(ToolDenied, match="PD-20 already exists"):
-        request_approval(make_ctx(), ma_pd="PD-20", ma_ct="PO-21", loai_pd="de_nghi_chi")
-    row = one(world, "SELECT ma_ct, loai_pd FROM core.phe_duyet WHERE ma_pd = 'PD-20'")
-    assert (row["ma_ct"], row["loai_pd"]) == ("PO-20", "don_mua")
-    doc = one(world, "SELECT trang_thai FROM core.chung_tu WHERE ma_ct = 'PO-21'")
-    assert doc["trang_thai"] == "Nháp"
+    request_approval(
+        make_ctx(), approval_id="APR-20", doc_id="PO-20", approval_type="purchase_order"
+    )
+    with pytest.raises(ToolDenied, match="APR-20 already exists"):
+        request_approval(
+            make_ctx(), approval_id="APR-20", doc_id="PO-21", approval_type="payment_request"
+        )
+    row = one(world, "SELECT doc_id, approval_type FROM core.approval WHERE approval_id = 'APR-20'")
+    assert (row["doc_id"], row["approval_type"]) == ("PO-20", "purchase_order")
+    doc = one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-21'")
+    assert doc["status"] == "Draft"
 
 
 def test_deciding_an_unknown_approval_is_refused(world: Conn, make_ctx: MakeCtx) -> None:
     """Was api/test_app.py::test_an_unknown_approval_is_a_404."""
     with pytest.raises(ToolDenied):
-        decide_approval(make_ctx("TP", "nguoi"), ma_pd="PD-NONE", decision="Đã duyệt")
-    assert rows(world, "SELECT 1 FROM core.su_kien") == []
+        decide_approval(make_ctx("HEAD", "human"), approval_id="APR-NONE", decision="Approved")
+    assert rows(world, "SELECT 1 FROM core.event") == []

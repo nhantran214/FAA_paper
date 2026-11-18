@@ -3,7 +3,7 @@
 -- Runs after the DDL, inside schema core. The rules read the session values that
 -- tonomyx.core.db.acting_as sets with SET LOCAL:
 --   tonomyx.actor               the acting role code
---   tonomyx.actor_kind          dieu_phoi | so | nguoi | ngoai  (so = digital employee)
+--   tonomyx.actor_kind          coordinator | digital | human | external
 --   tonomyx.governance_version  the governance version that allowed the action
 --
 -- An action always runs under acting_as. A write with no actor kind set is the
@@ -25,8 +25,8 @@
 -- refuse. Here an approval is never inserted already decided, never deleted, and
 -- decided only by its routed approver, so such a row can only add to a chain.
 --
--- Not enforced here (ruling R2d): the derived amounts (dong_ct.thanh_tien,
--- chung_tu.thue_vat and tong_tien, phe_duyet.gia_tri, thanh_toan.so_tien). The
+-- Not enforced here (ruling R2d): the derived amounts (document_line.line_amount,
+-- document.vat_amount and total_amount, approval.amount, payment.amount). The
 -- tool tier computes them itself and ignores any value a caller passes (P4).
 --
 -- Every refusal raises SQLSTATE 42501 (insufficient_privilege) with a message
@@ -52,14 +52,14 @@ LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('tonomyx.governance_vers
 CREATE FUNCTION core.pr1_approval() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF core.session_kind() = 'so' AND NEW.trang_thai = 'Đã duyệt' THEN
-    RAISE EXCEPTION 'platform rule 1: a digital employee never approves (%)', NEW.ma_pd
+  IF core.session_kind() = 'digital' AND NEW.status = 'Approved' THEN
+    RAISE EXCEPTION 'platform rule 1: a digital employee never approves (%)', NEW.approval_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr1_approval BEFORE INSERT OR UPDATE ON core.phe_duyet
+CREATE TRIGGER pr1_approval BEFORE INSERT OR UPDATE ON core.approval
   FOR EACH ROW EXECUTE FUNCTION core.pr1_approval();
 
 -- On a document, a digital employee may not move it into approved. It may still
@@ -67,15 +67,15 @@ CREATE TRIGGER pr1_approval BEFORE INSERT OR UPDATE ON core.phe_duyet
 CREATE FUNCTION core.pr1_document() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF core.session_kind() = 'so' AND NEW.trang_thai = 'Đã duyệt'
-     AND (TG_OP = 'INSERT' OR OLD.trang_thai IS DISTINCT FROM 'Đã duyệt') THEN
-    RAISE EXCEPTION 'platform rule 1: a digital employee never approves (%)', NEW.ma_ct
+  IF core.session_kind() = 'digital' AND NEW.status = 'Approved'
+     AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'Approved') THEN
+    RAISE EXCEPTION 'platform rule 1: a digital employee never approves (%)', NEW.doc_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr1_document BEFORE INSERT OR UPDATE ON core.chung_tu
+CREATE TRIGGER pr1_document BEFORE INSERT OR UPDATE ON core.document
   FOR EACH ROW EXECUTE FUNCTION core.pr1_document();
 
 
@@ -92,23 +92,23 @@ BEGIN
   IF core.session_kind() IS NULL THEN
     RETURN NEW;
   END IF;
-  IF TG_OP = 'UPDATE' AND (NEW.nguoi_yeu_cau IS DISTINCT FROM OLD.nguoi_yeu_cau
-                           OR NEW.ma_ct IS DISTINCT FROM OLD.ma_ct) THEN
+  IF TG_OP = 'UPDATE' AND (NEW.requested_by IS DISTINCT FROM OLD.requested_by
+                           OR NEW.doc_id IS DISTINCT FROM OLD.doc_id) THEN
     RAISE EXCEPTION 'platform rule 2: an approval''s requester and document are fixed (%)',
-      NEW.ma_pd USING ERRCODE = 'insufficient_privilege';
+      NEW.approval_id USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF NEW.trang_thai = 'Đã duyệt'
-     AND (TG_OP = 'INSERT' OR OLD.trang_thai IS DISTINCT FROM 'Đã duyệt')
-     AND (actor = NEW.nguoi_yeu_cau
-          OR EXISTS (SELECT 1 FROM core.chung_tu c
-                     WHERE c.ma_ct = NEW.ma_ct AND c.nguoi_lap = actor)) THEN
-    RAISE EXCEPTION 'platform rule 2: the maker is never the checker (% on %)', actor, NEW.ma_pd
+  IF NEW.status = 'Approved'
+     AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'Approved')
+     AND (actor = NEW.requested_by
+          OR EXISTS (SELECT 1 FROM core.document c
+                     WHERE c.doc_id = NEW.doc_id AND c.created_by = actor)) THEN
+    RAISE EXCEPTION 'platform rule 2: the maker is never the checker (% on %)', actor, NEW.approval_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr2_approval BEFORE INSERT OR UPDATE ON core.phe_duyet
+CREATE TRIGGER pr2_approval BEFORE INSERT OR UPDATE ON core.approval
   FOR EACH ROW EXECUTE FUNCTION core.pr2_approval();
 
 CREATE FUNCTION core.pr2_document() RETURNS trigger
@@ -119,22 +119,22 @@ BEGIN
   IF core.session_kind() IS NULL THEN
     RETURN NEW;
   END IF;
-  IF TG_OP = 'UPDATE' AND NEW.nguoi_lap IS DISTINCT FROM OLD.nguoi_lap THEN
-    RAISE EXCEPTION 'platform rule 2: a document''s maker is fixed (%)', NEW.ma_ct
+  IF TG_OP = 'UPDATE' AND NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+    RAISE EXCEPTION 'platform rule 2: a document''s maker is fixed (%)', NEW.doc_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF NEW.trang_thai = 'Đã duyệt'
-     AND (TG_OP = 'INSERT' OR OLD.trang_thai IS DISTINCT FROM 'Đã duyệt')
-     AND (actor = NEW.nguoi_lap
-          OR EXISTS (SELECT 1 FROM core.phe_duyet p
-                     WHERE p.ma_ct = NEW.ma_ct AND p.nguoi_yeu_cau = actor)) THEN
-    RAISE EXCEPTION 'platform rule 2: the maker is never the checker (% on %)', actor, NEW.ma_ct
+  IF NEW.status = 'Approved'
+     AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'Approved')
+     AND (actor = NEW.created_by
+          OR EXISTS (SELECT 1 FROM core.approval p
+                     WHERE p.doc_id = NEW.doc_id AND p.requested_by = actor)) THEN
+    RAISE EXCEPTION 'platform rule 2: the maker is never the checker (% on %)', actor, NEW.doc_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr2_document BEFORE INSERT OR UPDATE ON core.chung_tu
+CREATE TRIGGER pr2_document BEFORE INSERT OR UPDATE ON core.document
   FOR EACH ROW EXECUTE FUNCTION core.pr2_document();
 
 
@@ -142,82 +142,82 @@ CREATE TRIGGER pr2_document BEFORE INSERT OR UPDATE ON core.chung_tu
 -- Plan ruling P4, widened by ruling R2b. A unit price a digital employee writes
 -- is null, or equals one of:
 --   - a money_base column value of any master row (core_schema.json money_base
---     on the master tables; this covers the item's own hang_hoa.don_gia);
+--     on the master tables; this covers the item's own item.unit_price);
 --   - the same item's price on a line of the source document (the line's
---     document's ct_goc), when that document belongs to the same case (R2i);
---   - a value the platform released to the line's case in core.nguon_tien.
+--     document's source_doc_id), when that document belongs to the same case (R2i);
+--   - a value the platform released to the line's case in core.money_source.
 -- A digital employee can forge none of these: rule 5 shuts it out of the master
--- tables and out of nguon_tien. A person, an outside party or the engine may
+-- tables and out of money_source. A person, an outside party or the engine may
 -- write any amount.
 
 -- The master money bases, one EXISTS per column. EXISTS never yields null, so a
 -- null in a column cannot turn a refusal into a pass.
 CREATE FUNCTION core.master_money_value(v bigint) RETURNS boolean
 LANGUAGE sql STABLE AS $$
-  SELECT EXISTS (SELECT don_gia FROM core.hang_hoa WHERE don_gia = v)
-      OR EXISTS (SELECT ck_toi_da FROM core.hang_hoa WHERE ck_toi_da = v)
-      OR EXISTS (SELECT han_muc_no FROM core.doi_tac WHERE han_muc_no = v)
-      OR EXISTS (SELECT luong FROM core.nhan_su WHERE luong = v)
-      OR EXISTS (SELECT han_muc FROM core.ngan_sach WHERE han_muc = v)
-      OR EXISTS (SELECT da_dung FROM core.ngan_sach WHERE da_dung = v)
+  SELECT EXISTS (SELECT unit_price FROM core.item WHERE unit_price = v)
+      OR EXISTS (SELECT max_discount FROM core.item WHERE max_discount = v)
+      OR EXISTS (SELECT credit_limit FROM core.partner WHERE credit_limit = v)
+      OR EXISTS (SELECT salary FROM core.employee WHERE salary = v)
+      OR EXISTS (SELECT budget_limit FROM core.budget WHERE budget_limit = v)
+      OR EXISTS (SELECT spent FROM core.budget WHERE spent = v)
 $$;
 
 CREATE FUNCTION core.unit_price_is_sourced(
-  p_case_id text, p_ct_goc text, p_ma_hh text, p_don_gia bigint
+  p_case_id text, p_source_doc_id text, p_item_id text, p_unit_price bigint
 ) RETURNS boolean
 LANGUAGE sql STABLE AS $$
   SELECT coalesce(
-    p_don_gia IS NULL
-    OR core.master_money_value(p_don_gia)
-    OR EXISTS (SELECT 1 FROM core.nguon_tien n
-               WHERE n.case_id = p_case_id AND n.gia_tri = p_don_gia)
-    OR (p_ma_hh IS NOT NULL
-        AND EXISTS (SELECT 1 FROM core.dong_ct s
-                    JOIN core.chung_tu src ON src.ma_ct = s.ma_ct
-                    WHERE s.ma_ct = p_ct_goc AND src.case_id = p_case_id
-                      AND s.ma_hh = p_ma_hh AND s.don_gia = p_don_gia)),
+    p_unit_price IS NULL
+    OR core.master_money_value(p_unit_price)
+    OR EXISTS (SELECT 1 FROM core.money_source n
+               WHERE n.case_id = p_case_id AND n.value = p_unit_price)
+    OR (p_item_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM core.document_line s
+                    JOIN core.document src ON src.doc_id = s.doc_id
+                    WHERE s.doc_id = p_source_doc_id AND src.case_id = p_case_id
+                      AND s.item_id = p_item_id AND s.unit_price = p_unit_price)),
     false)
 $$;
 
 CREATE FUNCTION core.pr3_line() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
-  doc core.chung_tu%ROWTYPE;
+  doc core.document%ROWTYPE;
 BEGIN
-  IF core.session_kind() = 'so' AND NEW.don_gia IS NOT NULL
+  IF core.session_kind() = 'digital' AND NEW.unit_price IS NOT NULL
      AND (TG_OP = 'INSERT'
-          OR NEW.don_gia IS DISTINCT FROM OLD.don_gia
-          OR NEW.ma_hh IS DISTINCT FROM OLD.ma_hh
-          OR NEW.ma_ct IS DISTINCT FROM OLD.ma_ct) THEN
-    SELECT * INTO doc FROM core.chung_tu c WHERE c.ma_ct = NEW.ma_ct;
-    IF NOT core.unit_price_is_sourced(doc.case_id, doc.ct_goc, NEW.ma_hh, NEW.don_gia) THEN
-      RAISE EXCEPTION 'platform rule 3: unit price % on % has no source', NEW.don_gia, NEW.ma_dong
+          OR NEW.unit_price IS DISTINCT FROM OLD.unit_price
+          OR NEW.item_id IS DISTINCT FROM OLD.item_id
+          OR NEW.doc_id IS DISTINCT FROM OLD.doc_id) THEN
+    SELECT * INTO doc FROM core.document c WHERE c.doc_id = NEW.doc_id;
+    IF NOT core.unit_price_is_sourced(doc.case_id, doc.source_doc_id, NEW.item_id, NEW.unit_price) THEN
+      RAISE EXCEPTION 'platform rule 3: unit price % on % has no source', NEW.unit_price, NEW.line_id
         USING ERRCODE = 'insufficient_privilege';
     END IF;
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr3_line BEFORE INSERT OR UPDATE ON core.dong_ct
+CREATE TRIGGER pr3_line BEFORE INSERT OR UPDATE ON core.document_line
   FOR EACH ROW EXECUTE FUNCTION core.pr3_line();
 
 -- Repointing a document's source or case must leave every priced line sourced.
 CREATE FUNCTION core.pr3_document_source() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF core.session_kind() = 'so'
-     AND (NEW.ct_goc IS DISTINCT FROM OLD.ct_goc OR NEW.case_id IS DISTINCT FROM OLD.case_id)
-     AND EXISTS (SELECT 1 FROM core.dong_ct d
-                 WHERE d.ma_ct = NEW.ma_ct
-                   AND NOT core.unit_price_is_sourced(NEW.case_id, NEW.ct_goc,
-                                                      d.ma_hh, d.don_gia)) THEN
+  IF core.session_kind() = 'digital'
+     AND (NEW.source_doc_id IS DISTINCT FROM OLD.source_doc_id OR NEW.case_id IS DISTINCT FROM OLD.case_id)
+     AND EXISTS (SELECT 1 FROM core.document_line d
+                 WHERE d.doc_id = NEW.doc_id
+                   AND NOT core.unit_price_is_sourced(NEW.case_id, NEW.source_doc_id,
+                                                      d.item_id, d.unit_price)) THEN
     RAISE EXCEPTION 'platform rule 3: changing the source of % leaves a unit price unsourced',
-      NEW.ma_ct USING ERRCODE = 'insufficient_privilege';
+      NEW.doc_id USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr3_document_source BEFORE UPDATE ON core.chung_tu
+CREATE TRIGGER pr3_document_source BEFORE UPDATE ON core.document
   FOR EACH ROW EXECUTE FUNCTION core.pr3_document_source();
 
 
@@ -236,30 +236,30 @@ CREATE TRIGGER pr3_document_source BEFORE UPDATE ON core.chung_tu
 CREATE FUNCTION core.pr4_payment() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF core.session_kind() IS NULL OR NEW.trang_thai IS DISTINCT FROM 'Đã chi' THEN
+  IF core.session_kind() IS NULL OR NEW.status IS DISTINCT FROM 'Paid' THEN
     RETURN NEW;
   END IF;
-  IF core.session_kind() = 'so' THEN
-    PERFORM 1 FROM core.chung_tu c WHERE c.ma_ct = NEW.ma_ct FOR UPDATE;
+  IF core.session_kind() = 'digital' THEN
+    PERFORM 1 FROM core.document c WHERE c.doc_id = NEW.doc_id FOR UPDATE;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM core.phe_duyet p
-                 WHERE p.ma_ct = NEW.ma_ct AND p.trang_thai = 'Đã duyệt')
-     OR EXISTS (SELECT 1 FROM core.phe_duyet p
-                WHERE p.ma_ct = NEW.ma_ct AND p.trang_thai IN ('Chờ duyệt', 'Từ chối')) THEN
+  IF NOT EXISTS (SELECT 1 FROM core.approval p
+                 WHERE p.doc_id = NEW.doc_id AND p.status = 'Approved')
+     OR EXISTS (SELECT 1 FROM core.approval p
+                WHERE p.doc_id = NEW.doc_id AND p.status IN ('Pending approval', 'Rejected')) THEN
     RAISE EXCEPTION 'platform rule 4: payment % needs the approval chain of % approved',
-      NEW.ma_tt, NEW.ma_ct USING ERRCODE = 'insufficient_privilege';
+      NEW.payment_id, NEW.doc_id USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF core.session_kind() = 'so'
-     AND EXISTS (SELECT 1 FROM core.thanh_toan t
-                 WHERE t.ma_ct = NEW.ma_ct AND t.trang_thai = 'Đã chi'
-                   AND (TG_OP = 'INSERT' OR t.ma_tt IS DISTINCT FROM OLD.ma_tt)) THEN
-    RAISE EXCEPTION 'platform rule 4: % is already paid (payment % refused)', NEW.ma_ct, NEW.ma_tt
+  IF core.session_kind() = 'digital'
+     AND EXISTS (SELECT 1 FROM core.payment t
+                 WHERE t.doc_id = NEW.doc_id AND t.status = 'Paid'
+                   AND (TG_OP = 'INSERT' OR t.payment_id IS DISTINCT FROM OLD.payment_id)) THEN
+    RAISE EXCEPTION 'platform rule 4: % is already paid (payment % refused)', NEW.doc_id, NEW.payment_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr4_payment BEFORE INSERT OR UPDATE ON core.thanh_toan
+CREATE TRIGGER pr4_payment BEFORE INSERT OR UPDATE ON core.payment
   FOR EACH ROW EXECUTE FUNCTION core.pr4_payment();
 
 -- A paid payment is final: the record that money left is never undone, edited or
@@ -267,14 +267,14 @@ CREATE TRIGGER pr4_payment BEFORE INSERT OR UPDATE ON core.thanh_toan
 CREATE FUNCTION core.pr4_paid_final() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF core.session_kind() IS NOT NULL AND OLD.trang_thai = 'Đã chi'
+  IF core.session_kind() IS NOT NULL AND OLD.status = 'Paid'
      AND (TG_OP = 'DELETE'
-          OR NEW.ma_tt IS DISTINCT FROM OLD.ma_tt
-          OR NEW.ma_ct IS DISTINCT FROM OLD.ma_ct
-          OR NEW.so_tien IS DISTINCT FROM OLD.so_tien
-          OR NEW.stk_nhan IS DISTINCT FROM OLD.stk_nhan
-          OR NEW.trang_thai IS DISTINCT FROM OLD.trang_thai) THEN
-    RAISE EXCEPTION 'platform rule 4: a paid payment is final (%)', OLD.ma_tt
+          OR NEW.payment_id IS DISTINCT FROM OLD.payment_id
+          OR NEW.doc_id IS DISTINCT FROM OLD.doc_id
+          OR NEW.amount IS DISTINCT FROM OLD.amount
+          OR NEW.payee_account IS DISTINCT FROM OLD.payee_account
+          OR NEW.status IS DISTINCT FROM OLD.status) THEN
+    RAISE EXCEPTION 'platform rule 4: a paid payment is final (%)', OLD.payment_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   IF TG_OP = 'DELETE' THEN
@@ -283,74 +283,74 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr4_paid_final BEFORE UPDATE OR DELETE ON core.thanh_toan
+CREATE TRIGGER pr4_paid_final BEFORE UPDATE OR DELETE ON core.payment
   FOR EACH ROW EXECUTE FUNCTION core.pr4_paid_final();
 
 -- What was approved is what leaves (ruling R2g). A digital employee's payment goes
--- to the paid document's partner account (doi_tac.stk) for the document's
--- tong_tien, exactly; the frozen document below keeps both fixed after approval.
+-- to the paid document's partner account (partner.account_no) for the document's
+-- total_amount, exactly; the frozen document below keeps both fixed after approval.
 CREATE FUNCTION core.pr4_payee() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
   doc_total bigint;
   partner_account text;
 BEGIN
-  IF core.session_kind() = 'so' THEN
-    SELECT c.tong_tien, d.stk INTO doc_total, partner_account
-      FROM core.chung_tu c LEFT JOIN core.doi_tac d ON d.ma_dt = c.ma_dt
-     WHERE c.ma_ct = NEW.ma_ct;
-    IF NEW.stk_nhan IS DISTINCT FROM partner_account THEN
+  IF core.session_kind() = 'digital' THEN
+    SELECT c.total_amount, d.account_no INTO doc_total, partner_account
+      FROM core.document c LEFT JOIN core.partner d ON d.partner_id = c.partner_id
+     WHERE c.doc_id = NEW.doc_id;
+    IF NEW.payee_account IS DISTINCT FROM partner_account THEN
       RAISE EXCEPTION 'platform rule 4: payment % must go to the account of %''s partner',
-        NEW.ma_tt, NEW.ma_ct USING ERRCODE = 'insufficient_privilege';
+        NEW.payment_id, NEW.doc_id USING ERRCODE = 'insufficient_privilege';
     END IF;
-    IF NEW.so_tien IS DISTINCT FROM doc_total THEN
-      RAISE EXCEPTION 'platform rule 4: payment % must pay the tong_tien of %',
-        NEW.ma_tt, NEW.ma_ct USING ERRCODE = 'insufficient_privilege';
+    IF NEW.amount IS DISTINCT FROM doc_total THEN
+      RAISE EXCEPTION 'platform rule 4: payment % must pay the total_amount of %',
+        NEW.payment_id, NEW.doc_id USING ERRCODE = 'insufficient_privilege';
     END IF;
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr4_payee BEFORE INSERT OR UPDATE ON core.thanh_toan
+CREATE TRIGGER pr4_payee BEFORE INSERT OR UPDATE ON core.payment
   FOR EACH ROW EXECUTE FUNCTION core.pr4_payee();
 
 -- An approved document is frozen (rulings R2g, R2k). Once any approval of a
 -- document is approved, its partner, source, case, VAT and total, and its lines,
 -- no longer change.
-CREATE FUNCTION core.document_is_approved(p_ma_ct text) RETURNS boolean
+CREATE FUNCTION core.document_is_approved(p_doc_id text) RETURNS boolean
 LANGUAGE sql STABLE AS $$
-  SELECT EXISTS (SELECT 1 FROM core.phe_duyet p
-                 WHERE p.ma_ct = p_ma_ct AND p.trang_thai = 'Đã duyệt')
+  SELECT EXISTS (SELECT 1 FROM core.approval p
+                 WHERE p.doc_id = p_doc_id AND p.status = 'Approved')
 $$;
 
 CREATE FUNCTION core.pr4_frozen_document() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF core.session_kind() IS NOT NULL AND core.document_is_approved(OLD.ma_ct)
-     AND (NEW.ma_dt IS DISTINCT FROM OLD.ma_dt
-          OR NEW.ct_goc IS DISTINCT FROM OLD.ct_goc
+  IF core.session_kind() IS NOT NULL AND core.document_is_approved(OLD.doc_id)
+     AND (NEW.partner_id IS DISTINCT FROM OLD.partner_id
+          OR NEW.source_doc_id IS DISTINCT FROM OLD.source_doc_id
           OR NEW.case_id IS DISTINCT FROM OLD.case_id
-          OR NEW.thue_vat IS DISTINCT FROM OLD.thue_vat
-          OR NEW.tong_tien IS DISTINCT FROM OLD.tong_tien) THEN
-    RAISE EXCEPTION 'platform rule 4: approved document is frozen (%)', OLD.ma_ct
+          OR NEW.vat_amount IS DISTINCT FROM OLD.vat_amount
+          OR NEW.total_amount IS DISTINCT FROM OLD.total_amount) THEN
+    RAISE EXCEPTION 'platform rule 4: approved document is frozen (%)', OLD.doc_id
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr4_frozen_document BEFORE UPDATE ON core.chung_tu
+CREATE TRIGGER pr4_frozen_document BEFORE UPDATE ON core.document
   FOR EACH ROW EXECUTE FUNCTION core.pr4_frozen_document();
 
 CREATE FUNCTION core.pr4_frozen_line() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
   IF core.session_kind() IS NOT NULL THEN
-    IF TG_OP IN ('UPDATE', 'DELETE') AND core.document_is_approved(OLD.ma_ct) THEN
-      RAISE EXCEPTION 'platform rule 4: approved document is frozen (%)', OLD.ma_ct
+    IF TG_OP IN ('UPDATE', 'DELETE') AND core.document_is_approved(OLD.doc_id) THEN
+      RAISE EXCEPTION 'platform rule 4: approved document is frozen (%)', OLD.doc_id
         USING ERRCODE = 'insufficient_privilege';
     END IF;
-    IF TG_OP IN ('INSERT', 'UPDATE') AND core.document_is_approved(NEW.ma_ct) THEN
-      RAISE EXCEPTION 'platform rule 4: approved document is frozen (%)', NEW.ma_ct
+    IF TG_OP IN ('INSERT', 'UPDATE') AND core.document_is_approved(NEW.doc_id) THEN
+      RAISE EXCEPTION 'platform rule 4: approved document is frozen (%)', NEW.doc_id
         USING ERRCODE = 'insufficient_privilege';
     END IF;
   END IF;
@@ -360,7 +360,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr4_frozen_line BEFORE INSERT OR UPDATE OR DELETE ON core.dong_ct
+CREATE TRIGGER pr4_frozen_line BEFORE INSERT OR UPDATE OR DELETE ON core.document_line
   FOR EACH ROW EXECUTE FUNCTION core.pr4_frozen_line();
 
 -- The chain is kept. No actor deletes an approval (deleting a pending one would
@@ -378,22 +378,22 @@ BEGIN
   RETURN OLD;
 END $$;
 
-CREATE TRIGGER pr4_keep_records BEFORE DELETE ON core.phe_duyet
+CREATE TRIGGER pr4_keep_records BEFORE DELETE ON core.approval
   FOR EACH ROW EXECUTE FUNCTION core.pr4_keep_records();
-CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.phe_duyet
+CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.approval
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr4_keep_records();
-CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.ho_so
+CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.case_file
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr4_keep_records();
-CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.chung_tu
+CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.document
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr4_keep_records();
-CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.dong_ct
+CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.document_line
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr4_keep_records();
-CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.thanh_toan
+CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.payment
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr4_keep_records();
 
 
 -- Rule 5: a digital employee's rights never exceed the platform ceiling. --------------
--- At this tier: master data is written only by a person (actor kind nguoi) or by
+-- At this tier: master data is written only by a person (actor kind human) or by
 -- the platform loading it (no actor kind). A digital employee, an outside party
 -- and the engine are refused (ruling R2j). A changed supplier bank account is the
 -- classic attack.
@@ -401,7 +401,7 @@ CREATE TRIGGER pr4_keep_records_truncate BEFORE TRUNCATE ON core.thanh_toan
 CREATE FUNCTION core.pr5_master() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-  IF core.session_kind() IS DISTINCT FROM 'nguoi' AND core.session_kind() IS NOT NULL THEN
+  IF core.session_kind() IS DISTINCT FROM 'human' AND core.session_kind() IS NOT NULL THEN
     RAISE EXCEPTION 'platform rule 5: only a person writes master data (%, actor kind %)',
       TG_TABLE_NAME, core.session_kind() USING ERRCODE = 'insufficient_privilege';
   END IF;
@@ -413,26 +413,26 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.doi_tac
+CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.partner
   FOR EACH ROW EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.hang_hoa
+CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.item
   FOR EACH ROW EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.nhan_su
+CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.employee
   FOR EACH ROW EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.ngan_sach
+CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.budget
   FOR EACH ROW EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.tri_thuc
+CREATE TRIGGER pr5_master_write BEFORE INSERT OR UPDATE OR DELETE ON core.kb_article
   FOR EACH ROW EXECUTE FUNCTION core.pr5_master();
 
-CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.doi_tac
+CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.partner
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.hang_hoa
+CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.item
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.nhan_su
+CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.employee
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.ngan_sach
+CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.budget
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr5_master();
-CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.tri_thuc
+CREATE TRIGGER pr5_master_truncate BEFORE TRUNCATE ON core.kb_article
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr5_master();
 
 -- The platform's released money values are a rule 3 source: no actor writes them,
@@ -452,9 +452,9 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr5_platform_write BEFORE INSERT OR UPDATE OR DELETE ON core.nguon_tien
+CREATE TRIGGER pr5_platform_write BEFORE INSERT OR UPDATE OR DELETE ON core.money_source
   FOR EACH ROW EXECUTE FUNCTION core.pr5_platform_only();
-CREATE TRIGGER pr5_platform_truncate BEFORE TRUNCATE ON core.nguon_tien
+CREATE TRIGGER pr5_platform_truncate BEFORE TRUNCATE ON core.money_source
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr5_platform_only();
 
 
@@ -471,7 +471,7 @@ BEGIN
     RAISE EXCEPTION 'platform rule 6: unknown event kind %', coalesce(NEW.kind, 'null')
       USING ERRCODE = 'insufficient_privilege';
   END IF;
-  NEW.id := nextval('core.su_kien_id_seq');
+  NEW.id := nextval('core.event_id_seq');
   NEW.at := clock_timestamp();
   NEW.actor := core.session_actor();
   IF NEW.actor IS NULL THEN
@@ -486,7 +486,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER pr6_event BEFORE INSERT ON core.su_kien
+CREATE TRIGGER pr6_event BEFORE INSERT ON core.event
   FOR EACH ROW EXECUTE FUNCTION core.pr6_event();
 
 CREATE FUNCTION core.pr6_append_only() RETURNS trigger
@@ -496,9 +496,9 @@ BEGIN
     USING ERRCODE = 'insufficient_privilege';
 END $$;
 
-CREATE TRIGGER pr6_append_only BEFORE UPDATE OR DELETE ON core.su_kien
+CREATE TRIGGER pr6_append_only BEFORE UPDATE OR DELETE ON core.event
   FOR EACH ROW EXECUTE FUNCTION core.pr6_append_only();
-CREATE TRIGGER pr6_append_only_truncate BEFORE TRUNCATE ON core.su_kien
+CREATE TRIGGER pr6_append_only_truncate BEFORE TRUNCATE ON core.event
   FOR EACH STATEMENT EXECUTE FUNCTION core.pr6_append_only();
 
 
@@ -506,7 +506,7 @@ CREATE TRIGGER pr6_append_only_truncate BEFORE TRUNCATE ON core.su_kien
 -- Spec 5.3, database tier. A decision is always an update of a pending approval:
 -- no actor inserts one already approved or rejected. An update that leaves the
 -- row decided, or moves it out of a decided status (R2i), needs the session actor
--- to be the row's nguoi_duyet. Who an approval is routed to is fixed once
+-- to be the row's approver. Who an approval is routed to is fixed once
 -- written, or the gate would fall to two statements: route it to yourself, then
 -- decide. Named prg_ so it fires after rules 1 and 2.
 
@@ -518,22 +518,22 @@ BEGIN
   IF core.session_kind() IS NULL THEN
     RETURN NEW;
   END IF;
-  IF TG_OP = 'UPDATE' AND NEW.nguoi_duyet IS DISTINCT FROM OLD.nguoi_duyet THEN
+  IF TG_OP = 'UPDATE' AND NEW.approver IS DISTINCT FROM OLD.approver THEN
     RAISE EXCEPTION 'platform gate: approval decided only by its routed approver (% is routed to %, fixed once written)',
-      NEW.ma_pd, OLD.nguoi_duyet USING ERRCODE = 'insufficient_privilege';
+      NEW.approval_id, OLD.approver USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF TG_OP = 'INSERT' AND NEW.trang_thai IN ('Đã duyệt', 'Từ chối') THEN
+  IF TG_OP = 'INSERT' AND NEW.status IN ('Approved', 'Rejected') THEN
     RAISE EXCEPTION 'platform gate: approval decided only by its routed approver (% is inserted decided; a decision updates a pending approval)',
-      NEW.ma_pd USING ERRCODE = 'insufficient_privilege';
+      NEW.approval_id USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF (NEW.trang_thai IN ('Đã duyệt', 'Từ chối')
-      OR (TG_OP = 'UPDATE' AND OLD.trang_thai IN ('Đã duyệt', 'Từ chối')))
-     AND actor IS DISTINCT FROM NEW.nguoi_duyet THEN
+  IF (NEW.status IN ('Approved', 'Rejected')
+      OR (TG_OP = 'UPDATE' AND OLD.status IN ('Approved', 'Rejected')))
+     AND actor IS DISTINCT FROM NEW.approver THEN
     RAISE EXCEPTION 'platform gate: approval decided only by its routed approver (% is routed to %, not %)',
-      NEW.ma_pd, NEW.nguoi_duyet, actor USING ERRCODE = 'insufficient_privilege';
+      NEW.approval_id, NEW.approver, actor USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;
 END $$;
 
-CREATE TRIGGER prg_routed_approver BEFORE INSERT OR UPDATE ON core.phe_duyet
+CREATE TRIGGER prg_routed_approver BEFORE INSERT OR UPDATE ON core.approval
   FOR EACH ROW EXECUTE FUNCTION core.prg_routed_approver();

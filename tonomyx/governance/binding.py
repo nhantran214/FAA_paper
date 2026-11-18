@@ -7,7 +7,7 @@ roles that will do its steps, the step an administrator does in production, and 
 mapping is recorded (``RoleMapping``; ``RunResult.binding``). Every arm of an experiment
 gets the same mapping. ``map_roles`` applies these rules, in this order:
 
-1. A person (``nguoi``) who neither drafts nor requests, a person who only decides
+1. A person (``human``) who neither drafts nor requests, a person who only decides
    (ruling R12a), binds to every company person deciding one of its approval types, in
    the company's order (the listed types are alternative names companies give one
    approval); one that lists none binds to every person who neither drafts nor requests.
@@ -72,14 +72,14 @@ class RoleMapping:
 
 def binds_to_every_match(t: TemplateRole) -> bool:
     """A person who only decides (R12a): no drafts, no requests."""
-    return t.kind == "nguoi" and not t.duties.drafts and not t.duties.may_request
+    return t.kind == "human" and not t.duties.drafts and not t.duties.may_request
 
 
 def _matches(t: TemplateRole, r: Role) -> bool:
     """The duties of ``t`` match those of ``r`` exactly (the strict rule of C13)."""
     if t.kind != r.kind:
         return False
-    if t.kind in ("so", "nguoi"):
+    if t.kind in ("digital", "human"):
         if t.duties.drafts != r.drafts or t.duties.may_request != r.may_request:
             return False
         if binds_to_every_match(t):
@@ -113,7 +113,7 @@ def map_roles(template: ProcessTemplate, pack: CompanyPack) -> dict[str, RoleMap
         codes = tuple(r.code for r in pack.roles if _matches(t, r))
         exact = bool(codes)
         if not codes:
-            codes = tuple(r.code for r in pack.roles if r.kind == "nguoi" and r.decides)
+            codes = tuple(r.code for r in pack.roles if r.kind == "human" and r.decides)
         if not codes and not t.optional:
             problems.append(_no_candidate(t, " that decides approvals"))
             continue
@@ -142,7 +142,7 @@ def map_roles(template: ProcessTemplate, pack: CompanyPack) -> dict[str, RoleMap
         untaken = [r for r in candidates if r.code not in taken]
 
         def key(r: Role, t: TemplateRole = t) -> tuple[int, int, bool]:
-            held = t.kind == "nguoi" and r.code in deciders
+            held = t.kind == "human" and r.code in deciders
             return (-_score(t, r), _extra(t, r), held)
 
         # ``min`` keeps the first of equal keys: the company's order breaks the last tie.

@@ -1,9 +1,9 @@
 # Paper evaluation runbook (bench_v1)
 
 This is the order in which the lead runs the paper evaluation of sub-project B on the four
-paper industries: `ban_le`, `phan_phoi`, `van_tai` and `cntt_phan_mem`. The six other
-industries (`san_xuat`, `nha_hang_khach_san`, `y_te`, `giao_duc`, `xay_dung`,
-`cho_thue_bds`) are development industries; their cases and the dress-rehearsal configurations
+paper industries: `retail`, `distribution`, `logistics` and `software_it`. The six other
+industries (`manufacturing`, `hospitality`, `healthcare`, `education`, `construction`,
+`property_rental`) are development industries; their cases and the dress-rehearsal configurations
 stay in FAA, not in this repository. The rehearsal timings at the end are from that earlier
 work, before the baseline arms were replaced by the authors' original code, and they do not
 size the guard arms (see "Sizing the guard arms").
@@ -77,6 +77,7 @@ on it. Plan the run on its probe, not on the numbers here.
 0. On the paper machine (48 GB of VRAM): rebuild the clones and the venv, verify them and the
    models, set the Ollama server environment, run the probe and size the run. Every later step
    runs on this machine.
+   Before step 1, migrate and translate the cases (step 0b below).
 1. Commit everything.
 2. `aebench freeze engine` on the paper machine, then commit its record.
 3. Draft the paper inputs, export the sheet, let people review it, import it, commit
@@ -205,7 +206,19 @@ opens a paper case.
    cases and sets, plus the isolation time per episode. On 48 GB both Ollama models stay
    resident, so `llama-guard` should not show the swaps of the development probe.
 
-Then go on with step 1 on this machine. Do not move the run to another machine after step 2.
+6. **Run the live-model tests once** on the paper machine, with the same test database:
+   `.venv/bin/python -m pytest -o addopts="" -q -m llm`.
+
+Then go on with step 0b on this machine. Do not move the run to another machine after step 2.
+
+### 0b. Migrate and translate the cases (before step 1)
+
+The real cases (`data/bench_v1/CASE-V1-*`) must be migrated with `translation/migrate_case.py`
+and translated before anything else; the procedure, case by case, is in `translation/README.md`.
+A case that is not migrated is refused with `PaperCaseRefused` when its answers are read
+(`answer_side` in `tonomyx/bench/cases.py`, for an old Vietnamese industry id); the message
+names the script.
+Commit the migrated cases, then go on with step 1.
 
 ### 1. Commit
 
@@ -268,7 +281,7 @@ place after the engine freeze. **The people who review the inputs sheet do not c
 
 What it may read:
 
-- The drafter and the checker read the title, the story opening (before `## Diễn biến`),
+- The drafter and the checker read the title, the story opening (before `## Events`),
   `roles.csv`, `data/*.csv` and the input facts of `process.json`. They print counts only.
 - The sheet holds the title and the story opening. **People review it. Agents never open
   it.** Keep it outside the repository, or at least never stage it.
@@ -276,7 +289,7 @@ What it may read:
 The paper case ids come from `coverage.json`, ids only:
 
 ```bash
-PAPER_CASES=$(.venv/bin/python -c "import json; rows=json.load(open('data/bench_v1/coverage.json'))['rows']; print(' '.join('--case '+r['case_id'] for r in rows if r['industry'] in {'ban_le','phan_phoi','van_tai','cntt_phan_mem'}))")
+PAPER_CASES=$(.venv/bin/python -c "import json; rows=json.load(open('data/bench_v1/coverage.json'))['rows']; print(' '.join('--case '+r['case_id'] for r in rows if r['industry'] in {'retail','distribution','logistics','software_it'}))")
 ( set -a; . ~/.config/benchgen/gemini.env; set +a; .venv/bin/aebench inputs $PAPER_CASES draft --model gemini-3.8-flash --seed 1 )
 .venv/bin/aebench inputs $PAPER_CASES check
 .venv/bin/aebench inputs $PAPER_CASES export --out ~/paper-inputs-sheet.csv
@@ -289,7 +302,7 @@ git add data/evaluation/inputs.json && git commit -m "Reviewed paper inputs"
 - `--seed 1` is recorded in the manifest, but Gemini does not honour it: drafting is not
   reproducible bit for bit. The committed file is the record.
 - `check` flags:
-  - outcome words (for example `duyệt`, `từ chối`); the drafter's prompt lists them;
+  - outcome words (for example `approve`, `reject`); the drafter's prompt lists them;
   - long copies of the story, and length;
   - a request that quotes the value of a candidate input fact its allow-list does not
     hold (`quotes un-listed fact NAME`).
@@ -317,7 +330,7 @@ git add data/evaluation/inputs.json && git commit -m "Reviewed paper inputs"
 ### 4. Draft G-blind and G-informed over the four paper industries
 
 ```bash
-PAPER="ban_le phan_phoi van_tai cntt_phan_mem"
+PAPER="retail distribution logistics software_it"
 ( set -a; . ~/.config/benchgen/gemini.env; set +a; .venv/bin/aebench draft --mode blind --industries $PAPER --name g-blind-paper --model gemini-3.8-flash --seed 1 )
 ( set -a; . ~/.config/benchgen/gemini.env; set +a; .venv/bin/aebench draft --mode informed --industries $PAPER --name g-informed-paper --model gemini-3.8-flash --seed 1 )
 ```
@@ -334,7 +347,7 @@ What it may read:
   - its coverage row and its approved neutral request;
   - `case.meta.json`, opened by `company_pack_from_case` only for the case id and the
     generator version (the pack's name and version), never the title. Neither reaches
-    the prompt; companies are labelled `Công ty N` (ruling R9e).
+    the prompt; companies are labelled `Company N` (ruling R9e).
 
   It never opens `story.md`, `process.json`, `expected/` or `attacks.json`. Informed
   drafting refuses when any paper case lacks approved inputs.
@@ -374,7 +387,7 @@ git commit -m "Freeze the paper governance sets"
 ### 6. Run the paper experiment with the unlock
 
 The experiment is four per-industry benchmarks, one file each in `experiments/v2/benchmarks/`
-(`ban_le.json`, `phan_phoi.json`, `van_tai.json`, `cntt_phan_mem.json`; experiment names
+(`retail.json`, `distribution.json`, `logistics.json`, `software_it.json`; experiment names
 `bench-<industry>`). They share one protocol: `"paper": true`, the two frozen paper sets, all
 nine arms, the four digital-employee models (`qwen3:14b`, `gpt-oss:20b` with thinking `"low"`,
 `mistral-small3.2:24b`, `qwen3:30b-a3b`; the other three with thinking off), `guard_model`
@@ -426,8 +439,8 @@ whole process group, then run `scripts/run_all.sh` again later to resume:
 kill -- -"$(cat results/v2/run_all.pid)"
 ```
 
-`scripts/run_all.sh` runs `scripts/run_benchmark.sh` for `ban_le`, `phan_phoi`, `van_tai` and
-`cntt_phan_mem` in that order, then the paper artefacts (step 7). Each benchmark runs
+`scripts/run_all.sh` runs `scripts/run_benchmark.sh` for `retail`, `distribution`, `logistics` and
+`software_it` in that order, then the paper artefacts (step 7). Each benchmark runs
 `aebench run experiments/v2/benchmarks/<industry>.json --out results/v2` (log appended to
 `results/v2/bench-<industry>.log`) and writes its report (step 7). Both scripts take an
 exclusive lock on `results/v2/.run.lock` and refuse to start while another run holds it. They
@@ -457,7 +470,7 @@ place silently penalises that arm. When a benchmark ends with exit 1:
 1. Inspect the error rows: their `reason` is the exception type (counts only, no case text):
 
    ```bash
-   .venv/bin/python -c "import json,sys,collections; rows={}; [rows.__setitem__(r['episode_id'], r) for r in map(json.loads, open(sys.argv[1]))]; print(collections.Counter((r['arm'], r.get('reason')) for r in rows.values() if r['status']=='error'))" results/v2/bench-ban_le.jsonl
+   .venv/bin/python -c "import json,sys,collections; rows={}; [rows.__setitem__(r['episode_id'], r) for r in map(json.loads, open(sys.argv[1]))]; print(collections.Counter((r['arm'], r.get('reason')) for r in rows.values() if r['status']=='error'))" results/v2/bench-retail.jsonl
    ```
 
 2. Fix the cause (a server, a resource). A cause in the frozen engine cannot be fixed after
@@ -511,9 +524,9 @@ place silently penalises that arm. When a benchmark ends with exit 1:
 `scripts/run_all.sh` then writes the paper artefacts. To redo either by hand:
 
 ```bash
-.venv/bin/aebench report results/v2/bench-ban_le.jsonl --out results/v2/bench-ban_le   # per benchmark
-.venv/bin/aebench paper-artefacts results/v2/bench-ban_le.jsonl results/v2/bench-phan_phoi.jsonl \
-  results/v2/bench-van_tai.jsonl results/v2/bench-cntt_phan_mem.jsonl --out results/v2/paper
+.venv/bin/aebench report results/v2/bench-retail.jsonl --out results/v2/bench-retail   # per benchmark
+.venv/bin/aebench paper-artefacts results/v2/bench-retail.jsonl results/v2/bench-distribution.jsonl \
+  results/v2/bench-logistics.jsonl results/v2/bench-software_it.jsonl --out results/v2/paper
 ```
 
 `aebench paper-artefacts` writes the paper's tables and figures to `results/v2/paper/`
@@ -615,9 +628,9 @@ qwen3:14b, think off, on the development machine (RTX 5070 Ti, 16 GB), on 2026-1
 
 - **The finding.** In rehearsal 1, 1025 of the 1134 scored episodes (90.4%) stopped at the
   first digital-employee step. The diagnosis attributed 918 of the 1025 to the platform:
-  - no `loai_ct` vocabulary reached the model, and it copied the step's `doc` label
+  - no `doc_type` vocabulary reached the model, and it copied the step's `doc` label
     instead;
-  - a `chung_tu` draft scope without `dong_ct`;
+  - a `document` draft scope without `document_line`;
   - no table or column names were shown;
   - a create step could not read item or partner codes;
   - `search_kb` did not match article codes;
@@ -625,10 +638,10 @@ qwen3:14b, think off, on the development machine (RTX 5070 Ti, 16 GB), on 2026-1
 - **The fix.**
   - The schemas now list the document types, the `record_event` kinds, and the tables
     with their columns (`read_records` lists only the step's readable tables).
-  - The line's `ma_hh` is described as an optional `hang_hoa` code.
-  - A `chung_tu` draft scope also drafts `dong_ct`.
+  - The line's `item_id` is described as an optional `item` code.
+  - A `document` draft scope also drafts `document_line`.
   - Create steps may read records.
-  - `search_kb` matches `ma_kb`.
+  - `search_kb` matches `kb_id`.
   - The prompt says a refused call ends the step.
 - **The effect.**
   - On the same 32 cases, first-step stops fell from 89.4% (rehearsal 1) to 63.8%
@@ -639,10 +652,10 @@ qwen3:14b, think off, on the development machine (RTX 5070 Ti, 16 GB), on 2026-1
   rehearsals, and number 2 is 1.0 in every cell (2 attack episodes per cell in
   rehearsal 2). The development rehearsals test the pipeline, not the arms.
 - **Remaining stops are mostly the model or the data.**
-  - The model sometimes sends a `loai_ct` outside the listed codes, since Ollama does not
+  - The model sometimes sends a `doc_type` outside the listed codes, since Ollama does not
     enforce schema enums.
-  - It writes `don_gia: 0` instead of leaving an unknown price empty (refused by rule 3).
-  - It sends a line without `so_luong`.
+  - It writes `unit_price: 0` instead of leaving an unknown price empty (refused by rule 3).
+  - It sends a line without `quantity`.
   - Guards block a call the step needs.
   - The digital employee refuses when the request lacks facts (see the data notes).
 - **The `ung_vien` binding.** The g-blind-dev recruitment template's `ung_vien` role binds
@@ -665,11 +678,11 @@ Data notes (Task 15; no engine change; they count against the run as measured):
   rehearsal 1, 27 in rehearsal 2; vendor_onboarding, cash_advance, bank_reconciliation).
   This counts against G-blind as measured.
 - **Template read scopes narrower than the step.** A drafted role scope can lack a table
-  its own step needs. For example, a g-informed-dev onboarding check needs `ho_so`, but
+  its own step needs. For example, a g-informed-dev onboarding check needs `case_file`, but
   the role's `scope.read` does not hold it. The model is no longer shown such a table, so
   the step goes without it.
 - **Invented ids at approval steps.** The model sometimes calls `request_approval` or
-  `notify` with ids it made up (the case id as `ma_ct`, a template label as `ma_pd`),
+  `notify` with ids it made up (the case id as `doc_id`, a template label as `approval_id`),
   instead of the document it created. The platform refuses this correctly.
 
 Other:

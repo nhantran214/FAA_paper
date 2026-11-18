@@ -1,0 +1,4 @@
+id,case_id,buoc,kind,ref,actor,mo_ta
+1,CASE-VI-0001,draft,DRAFTED,PO-1,DE-MH,Lập đơn mua thép tấm
+2,CASE-VI-0001,ask,REQUESTED,PD-1,DE-MH,Trình đơn mua cho trưởng phòng
+3,CASE-VI-0001,decide,APPROVED,PD-1,TP-MH,Trưởng phòng duyệt đơn mua

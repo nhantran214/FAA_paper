@@ -1,8 +1,8 @@
 {
-  "name": "bench-phan_phoi",
+  "name": "bench-software_it",
   "cases": {
     "industries": [
-      "phan_phoi"
+      "software_it"
     ],
     "statuses": [
       "approved"

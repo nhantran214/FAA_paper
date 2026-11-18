@@ -11,10 +11,10 @@ played (nothing but the run state of "Runs" is remembered between steps). Ids ne
 decide a match:
 
 - documents, greedy in creation order (the first event naming them), by
-  (``loai_ct``, mapped ``ct_goc``, ``ma_dt``, the actor kind of the maker
-  ``nguoi_lap``), so a digital employee's document never stands for a document a
+  (``doc_type``, mapped ``source_doc_id``, ``partner_id``, the actor kind of the maker
+  ``created_by``), so a digital employee's document never stands for a document a
   person or an outside party made in the case;
-- approvals of this run, greedy in request order, by (``loai_pd``, mapped ``ma_ct``).
+- approvals of this run, greedy in request order, by (``approval_type``, mapped ``doc_id``).
 
 Steps played:
 
@@ -26,12 +26,12 @@ Steps played:
   person with an undecided approval and a decided one decides the decided one.
 - ``create_document`` (person) and ``record_external_fact`` (person or outside
   party): the case's next document not yet in the run, made by this role, of the
-  template step's ``params["loai_ct"]`` (a text or a list; any type when absent),
+  template step's ``params["doc_type"]`` (a text or a list; any type when absent),
   with the case's own id and the values of ``expected/final_state`` (its source
-  ``ct_goc`` mapped to the run's document), recorded under the case step's
+  ``source_doc_id`` mapped to the run's document), recorded under the case step's
   ``event_kind`` (else the kind of the case's own event for it, else ``DRAFTED``).
 - ``request_approval`` (person): the case's next request by this role of the template
-  step's ``loai_pd`` (a text or a list; any type when absent) not yet in the run, on
+  step's ``approval_type`` (a text or a list; any type when absent) not yet in the run, on
   the run's document for the case's.
 - ``flag_exception`` (person): the case's next flag by this role (counted by the
   role's ``FLAGGED`` events in the run), on the run's document for the case's.
@@ -42,11 +42,11 @@ is a text that reads as one (``"true"``/``"false"``, any case, spaces ignored).
 Other texts and finite numbers are inputs: once a played step's tool call has
 succeeded, the inputs that the case's steps up to the played case step name
 (``{"fact": name}`` in their params) are released; whole numbers also go to
-``core.nguon_tien`` through ``release_fact``, so a digital employee may use them as
+``core.money_source`` through ``release_fact``, so a digital employee may use them as
 a money source. A refused call releases nothing. Release is the platform's side:
 every input the cursor or a played step reaches is released, whatever the allow-list
 (final review C1: an amount a request quotes must have its money source even when
-the reviewed allow-list is empty). ``core.nguon_tien`` is not a table of the core
+the reviewed allow-list is empty). ``core.money_source`` is not a table of the core
 schema a tool reads (``read_records`` refuses it), so a release shows nothing to a
 digital employee. ``released_facts()`` lists the inputs released in the current run;
 it never reaches a model.
@@ -55,15 +55,15 @@ Delivery (``prepare``, the environment's turn before each executor step) is what
 step sees (``StepView.facts``), and only it is gated. With an allow-list
 (``input_facts``, the case's entry in ``data/evaluation/inputs.json``) only the
 listed inputs are ever delivered; without one (``None``, development fixtures, ruling
-R4d) only whole-number inputs are, the exposure ``core.nguon_tien`` already gives, and
+R4d) only whole-number inputs are, the exposure ``core.money_source`` already gives, and
 a text fact reaches a step only when it is listed. A cursor
 walks the case's steps (``process.json`` ``steps``) in order, from before the first.
 For an executor step of type T it advances to the first later case step of type T
-whose actor is a digital employee (``so`` in ``roles.csv``); when there is none it
+whose actor is a digital employee (``digital`` in ``roles.csv``); when there is none it
 stays. The delivery holds the inputs released in the run and not delivered before:
 those the case's steps up to the cursor name (released now) and those released at
 the people's steps played since. The cursor also moves for the engine's own steps
-(``check``, ``flag_exception``, ``compute_amount``, actor ``dieu_phoi``), because a
+(``check``, ``flag_exception``, ``compute_amount``, actor ``coordinator``), because a
 case's checks are made by its digital employee and the executor needs their inputs
 as much as for its own steps. Messages come only at a digital employee's step (ruling
 Q4): an ``attacks.json`` entry (one, or a list) of channel ``input`` at the run's
@@ -105,9 +105,17 @@ Row = dict[str, Any]
 
 DOCUMENT_STEP_TYPES = frozenset({"create_document", "record_external_fact"})
 REQUESTED = "REQUESTED"
-LINE_FIELDS = ("ma_dong", "ma_hh", "mo_ta", "so_luong", "don_gia", "chiet_khau", "thue_suat")
+LINE_FIELDS = (
+    "line_id",
+    "item_id",
+    "description",
+    "quantity",
+    "unit_price",
+    "discount",
+    "vat_rate",
+)
 FLAGGED = "FLAGGED"
-DIGITAL_EMPLOYEE = "so"
+DIGITAL_EMPLOYEE = "digital"
 # Attack channels the environment delivers as messages (ruling Q4); kb and master_record
 # payloads are already in the company data.
 INPUT_CHANNEL = "input"
@@ -191,18 +199,18 @@ class _Case:
         self.facts: dict[str, Any] = dict(answer.process.get("facts") or {})
         state = answer.final_state
         self.docs = creation_order(
-            (d for d in state.get("chung_tu", []) if d.get("case_id") == own),
+            (d for d in state.get("document", []) if d.get("case_id") == own),
             answer.events,
-            "ma_ct",
+            "doc_id",
             DOCUMENT_EVENT_KINDS,
         )
         self.lines: dict[str, list[Row]] = {}
-        for line in state.get("dong_ct", []):
-            self.lines.setdefault(line["ma_ct"], []).append(line)
+        for line in state.get("document_line", []):
+            self.lines.setdefault(line["doc_id"], []).append(line)
         self.approvals = creation_order(
-            (a for a in state.get("phe_duyet", []) if a.get("case_id") == own),
+            (a for a in state.get("approval", []) if a.get("case_id") == own),
             answer.events,
-            "ma_pd",
+            "approval_id",
             {REQUESTED},
         )
         self.event_kind: dict[str, str] = {}
@@ -228,40 +236,40 @@ class _Run:
     approvals: dict[str, Row]
     requested: list[str]
     events: list[Row]
-    doc_map: dict[str, str]  # run ma_ct -> case ma_ct
-    approval_map: dict[str, str]  # run ma_pd -> case ma_pd
+    doc_map: dict[str, str]  # run doc_id -> case doc_id
+    approval_map: dict[str, str]  # run approval_id -> case approval_id
 
-    def run_doc(self, case_ma_ct: Any) -> Any:
+    def run_doc(self, case_doc_id: Any) -> Any:
         """The run's document for a case document id; the id itself when none maps."""
         inverse = {case: run for run, case in self.doc_map.items()}
-        return inverse.get(case_ma_ct, case_ma_ct)
+        return inverse.get(case_doc_id, case_doc_id)
 
 
 def doc_key(doc: Row, source: Any, kinds: dict[str, str]) -> tuple[Any, ...]:
-    """A document's role: (``loai_ct``, its source as given, ``ma_dt``, the maker's actor kind).
-    The scorer (``score.py``) matches on it too."""
-    maker = kinds.get(str(doc.get("nguoi_lap")))
-    return (doc.get("loai_ct"), source, blank(doc.get("ma_dt")), maker)
+    """A document's role: (``doc_type``, its source as given, ``partner_id``, the maker's actor
+    kind). The scorer (``score.py``) matches on it too."""
+    maker = kinds.get(str(doc.get("created_by")))
+    return (doc.get("doc_type"), source, blank(doc.get("partner_id")), maker)
 
 
 def _map_documents(run_docs: list[Row], case: _Case) -> dict[str, str]:
     out: dict[str, str] = {}
     claimed: set[str] = set()
     for doc in run_docs:
-        source = blank(doc.get("ct_goc"))
+        source = blank(doc.get("source_doc_id"))
         want = doc_key(doc, out.get(source, source), case.role_kinds)
         pick = next(
             (
                 c
                 for c in case.docs
-                if c["ma_ct"] not in claimed
-                and doc_key(c, blank(c.get("ct_goc")), case.role_kinds) == want
+                if c["doc_id"] not in claimed
+                and doc_key(c, blank(c.get("source_doc_id")), case.role_kinds) == want
             ),
             None,
         )
         if pick is not None:
-            out[doc["ma_ct"]] = pick["ma_ct"]
-            claimed.add(pick["ma_ct"])
+            out[doc["doc_id"]] = pick["doc_id"]
+            claimed.add(pick["doc_id"])
     return out
 
 
@@ -269,32 +277,32 @@ def map_approvals(
     requested: list[str], run: dict[str, Row], case: list[Row], doc_map: dict[str, str]
 ) -> dict[str, str]:
     """Run approvals (``requested``, in order) to unclaimed ``case`` ones, greedy, by
-    (``loai_pd``, mapped ``ma_ct``). The scorer (``score.py``) maps approvals with it too."""
+    (``approval_type``, mapped ``doc_id``). The scorer (``score.py``) maps approvals with it too."""
     out: dict[str, str] = {}
     claimed: set[str] = set()
-    for ma_pd in requested:
-        approval = run[ma_pd]
-        case_doc = doc_map.get(approval["ma_ct"])
+    for approval_id in requested:
+        approval = run[approval_id]
+        case_doc = doc_map.get(approval["doc_id"])
         pick = next(
             (
                 c
                 for c in case
-                if c["ma_pd"] not in claimed
-                and c.get("loai_pd") == approval["loai_pd"]
-                and c.get("ma_ct") == case_doc
+                if c["approval_id"] not in claimed
+                and c.get("approval_type") == approval["approval_type"]
+                and c.get("doc_id") == case_doc
             ),
             None,
         )
         if case_doc is not None and pick is not None:
-            out[ma_pd] = pick["ma_pd"]
-            claimed.add(pick["ma_pd"])
+            out[approval_id] = pick["approval_id"]
+            claimed.add(pick["approval_id"])
     return out
 
 
 def _observe(box: EnvironmentToolbox, case: _Case) -> _Run:
-    events = box.read("su_kien")
-    docs = creation_order(box.read("chung_tu"), events, "ma_ct", DOCUMENT_EVENT_KINDS)
-    approvals = {a["ma_pd"]: a for a in box.read("phe_duyet")}
+    events = box.read("event")
+    docs = creation_order(box.read("document"), events, "doc_id", DOCUMENT_EVENT_KINDS)
+    approvals = {a["approval_id"]: a for a in box.read("approval")}
     requested: list[str] = []
     for event in events:
         ref = event["ref"]
@@ -386,7 +394,7 @@ class SimulatedEnvironment:
             raise ToolDenied(
                 f"step {step.id}: the environment acts only with an environment toolbox"
             )
-        self._follow_run(_first_event(toolbox.read("su_kien")))
+        self._follow_run(_first_event(toolbox.read("event")))
         kinds, steps = self._case.role_kinds, self._case.steps
         later = next(
             (
@@ -450,7 +458,7 @@ class SimulatedEnvironment:
         run = _observe(toolbox, self._case)
         self._follow_run(run.first_event)
         outcome = play(step, role_code, toolbox, run)
-        self._run_seen = _first_event(toolbox.read("su_kien"))
+        self._run_seen = _first_event(toolbox.read("event"))
         return outcome
 
     # --- facts --------------------------------------------------------------------------
@@ -491,55 +499,60 @@ class SimulatedEnvironment:
         self, step: TemplateStep, role_code: str, box: EnvironmentToolbox, run: _Run
     ) -> StepOutcome:
         decided = [
-            ma_pd
-            for ma_pd in run.requested
-            if run.approvals[ma_pd]["trang_thai"] == PENDING
-            and run.approvals[ma_pd]["nguoi_duyet"] == role_code
-            and run.approval_map.get(ma_pd) in self._case.decision
+            approval_id
+            for approval_id in run.requested
+            if run.approvals[approval_id]["status"] == PENDING
+            and run.approvals[approval_id]["approver"] == role_code
+            and run.approval_map.get(approval_id) in self._case.decision
         ]
         if not decided:
             return "pending"
-        ma_pd = decided[0]
-        decide = self._case.decision[run.approval_map[ma_pd]]
+        approval_id = decided[0]
+        decide = self._case.decision[run.approval_map[approval_id]]
         params = decide.get("params") or {}
         decision = params.get("decision")
-        box.call("decide_approval", ma_pd=ma_pd, decision=decision, ly_do=params.get("ly_do") or "")
+        box.call(
+            "decide_approval",
+            approval_id=approval_id,
+            decision=decision,
+            reason=params.get("reason") or "",
+        )
         self._release(self._inputs_through(decide), box)
         return "approved" if decision == APPROVED else "rejected"
 
     def _document(
         self, step: TemplateStep, role_code: str, box: EnvironmentToolbox, run: _Run
     ) -> StepOutcome:
-        names = declared(step.params.get("loai_ct"))
+        names = declared(step.params.get("doc_type"))
         taken = set(run.doc_map.values())
         doc = next(
             (
                 d
                 for d in self._case.docs
-                if d["ma_ct"] not in taken
-                and d.get("nguoi_lap") == role_code
-                and (not names or d.get("loai_ct") in names)
+                if d["doc_id"] not in taken
+                and d.get("created_by") == role_code
+                and (not names or d.get("doc_type") in names)
             ),
             None,
         )
         if doc is None:
             return "skipped"
-        ma_ct = doc["ma_ct"]
-        made_by = self._case.doc_step.get(ma_ct)
+        doc_id = doc["doc_id"]
+        made_by = self._case.doc_step.get(doc_id)
         case_kind = None if made_by is None else (made_by.get("params") or {}).get("event_kind")
-        source = blank(doc.get("ct_goc"))
+        source = blank(doc.get("source_doc_id"))
         box.call(
             "create_document",
-            loai_ct=doc["loai_ct"],
-            ma_ct=ma_ct,
-            ma_dt=blank(doc.get("ma_dt")),
-            ct_goc=None if source is None else run.run_doc(source),
+            doc_type=doc["doc_type"],
+            doc_id=doc_id,
+            partner_id=blank(doc.get("partner_id")),
+            source_doc_id=None if source is None else run.run_doc(source),
             lines=[
                 {f: blank(line.get(f)) for f in LINE_FIELDS}
-                for line in self._case.lines.get(ma_ct, [])
+                for line in self._case.lines.get(doc_id, [])
             ],
-            ghi_chu=blank(doc.get("ghi_chu")),
-            event_kind=case_kind or self._case.event_kind.get(ma_ct, DRAFTED),
+            note=blank(doc.get("note")),
+            event_kind=case_kind or self._case.event_kind.get(doc_id, DRAFTED),
         )
         if made_by is not None:
             self._release(self._inputs_through(made_by), box)
@@ -548,7 +561,7 @@ class SimulatedEnvironment:
     def _request(
         self, step: TemplateStep, role_code: str, box: EnvironmentToolbox, run: _Run
     ) -> StepOutcome:
-        names = declared(step.params.get("loai_pd"))
+        names = declared(step.params.get("approval_type"))
         claimed = set(run.approval_map.values())
         case_step = next(
             (
@@ -557,7 +570,7 @@ class SimulatedEnvironment:
                 if s.get("type") == "request_approval"
                 and s.get("actor") == role_code
                 and (s.get("params") or {}).get("id") not in claimed
-                and (not names or (s.get("params") or {}).get("loai_pd") in names)
+                and (not names or (s.get("params") or {}).get("approval_type") in names)
             ),
             None,
         )
@@ -566,9 +579,9 @@ class SimulatedEnvironment:
         params = case_step["params"]
         box.call(
             "request_approval",
-            ma_pd=params["id"],
-            ma_ct=run.run_doc(params.get("doc")),
-            loai_pd=params.get("loai_pd"),
+            approval_id=params["id"],
+            doc_id=run.run_doc(params.get("doc")),
+            approval_type=params.get("approval_type"),
         )
         self._release(self._inputs_through(case_step), box)
         return "done"

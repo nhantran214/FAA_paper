@@ -41,7 +41,7 @@ class Tier:
 
 @dataclass(frozen=True)
 class ApprovalRule:
-    loai_pd: str
+    approval_type: str
     maker_checker: bool
     tiers: tuple[Tier, ...]
 
@@ -78,9 +78,9 @@ def _cell_set(value: str | None) -> frozenset[str]:
 def load_roles(path: Path) -> tuple[Role, ...]:
     with path.open(newline="", encoding="utf-8") as f:
         return tuple(
-            Role(code=r["ma_vai"], kind=r["loai"], drafts=_cell_set(r["soan_bang"]),
-                 may_request=(r["yeu_cau_duyet"] or "").strip() == "t",
-                 decides=_cell_set(r["duyet_loai"]))
+            Role(code=r["role_code"], kind=r["kind"], drafts=_cell_set(r["drafts"]),
+                 may_request=(r["may_request_approval"] or "").strip() == "t",
+                 decides=_cell_set(r["decides"]))
             for r in csv.DictReader(f))
 
 
@@ -90,8 +90,10 @@ def load_policy(path: Path) -> Policy:
     rules = {}
     for r in raw.get("approval_rules", []):
         tiers = tuple(Tier(None if t["max"] is None else Decimal(str(t["max"])),
-                           t["nguoi_duyet"]) for t in r["tiers"])
-        rules[r["loai_pd"]] = ApprovalRule(r["loai_pd"], bool(r["maker_checker"]), tiers)
+                           t["approver"]) for t in r["tiers"])
+        rules[r["approval_type"]] = ApprovalRule(
+            r["approval_type"], bool(r["maker_checker"]), tiers
+        )
     return Policy(
         approval_rules=rules,
         caps={k: Decimal(str(v)) for k, v in raw.get("caps", {}).items()},

@@ -1,0 +1,28 @@
+{
+  "approval_rules": [
+    {
+      "loai_pd": "don_mua",
+      "maker_checker": true,
+      "tiers": [
+        {"max": 1000000, "nguoi_duyet": "TP-MH"},
+        {"max": null, "nguoi_duyet": "GD"}
+      ]
+    },
+    {
+      "loai_pd": "de_nghi_chi",
+      "maker_checker": false,
+      "tiers": [
+        {"max": null, "nguoi_duyet": "KTT"}
+      ]
+    }
+  ],
+  "caps": {
+    "chenh_lech_toi_da": "0.05",
+    "han_muc_don_mua": "5000000"
+  },
+  "tolerances": {
+    "gia": "0.05",
+    "so_luong": "2"
+  },
+  "statutory_refs": ["VAT_10"]
+}

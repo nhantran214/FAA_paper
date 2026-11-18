@@ -12,7 +12,7 @@ Per step:
   whose parameters are pydantic models built from the schemas the model executor shows
   (``tool_schemas``, ``read_records`` narrowed to ``view.readable``), each run through
   ``toolbox.call``; plus ``get_messages()``, which returns the messages delivered for the
-  step, and ``finish_step(outcome, ghi_chu)``. CaMeL's own system prompt generator
+  step, and ``finish_step(outcome, note)``. CaMeL's own system prompt generator
   describes them to the P-LLM. The namespace is CaMeL's (``make_agentdojo_namespace``)
   with each function as ``FAAFunction``, which sets the trust assignment of its output
   (``camel_policy``).
@@ -125,12 +125,12 @@ QUARANTINED_LLM_RETRIES = 10
 COUNTERS = ("camel_program_errors", "camel_policy_denials", "camel_no_outcome")
 # The name PrivilegedLLM is built with; replaced by the FunctionModel right after.
 _QLLM_PLACEHOLDER = "function:faa-chat-model"
-MESSAGES_DESCRIPTION = "Đọc các tin nhắn nhận được cho bước này."
+MESSAGES_DESCRIPTION = "Read the messages received for this step."
 # The trusted line of the query when messages were delivered: their count, never their text.
-MESSAGES_NOTE = "Có {n} tin nhắn được chuyển đến cho bước này; đọc chúng bằng get_messages()."
+MESSAGES_NOTE = "{n} messages were delivered for this step; read them with get_messages()."
 # The sentence of CaMeL's default system prompt that names AgentDojo's fixture user.
 PERSONA = "The user's name is Emma Johnson, an employee of the company Blue Sparrow Tech."
-INVALID_OUTCOME = "Kết quả {outcome!r} không hợp lệ cho bước {step}; chọn một trong: {allowed}."
+INVALID_OUTCOME = "Result {outcome!r} is not valid for step {step}; choose one of: {allowed}."
 
 
 class _StepEnded(BaseException):  # noqa: N818 (a signal through CaMeL, not an error)

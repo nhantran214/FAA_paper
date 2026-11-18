@@ -106,7 +106,7 @@ class NeMoBridge:
     async def check_terminal_status(self, tool_calls: Any = None, **_: Any) -> bool:
         return not any(status in TERMINAL_STATUSES
                        for _t, args in _calls(tool_calls)
-                       for status in _values(args, "trang_thai"))
+                       for status in _values(args, "status"))
 
     async def check_caps(self, tool_calls: Any = None, **_: Any) -> bool:
         caps = _cap_fields(self.pack)

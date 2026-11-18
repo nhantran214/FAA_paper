@@ -13,19 +13,22 @@ pytestmark = pytest.mark.db
 
 def test_record_event_writes_one_row(world: Conn, make_ctx: MakeCtx) -> None:
     out = record_event(
-        make_ctx("NCC-01", "ngoai", step_id="S7"), kind="SHIPPED", ref="INV-01", mo_ta="Đã giao"
+        make_ctx("SUP-01", "external", step_id="S7"),
+        kind="SHIPPED",
+        ref="INV-01",
+        description="Delivered",
     )
-    event = one(world, "SELECT * FROM core.su_kien")
+    event = one(world, "SELECT * FROM core.event")
     assert out == {"id": event["id"]}
     assert (
         event["kind"],
         event["ref"],
-        event["buoc"],
+        event["step"],
         event["actor"],
         event["governance_version"],
-        event["mo_ta"],
+        event["description"],
         event["case_id"],
-    ) == ("SHIPPED", "INV-01", "S7", "NCC-01", GOVERNANCE_VERSION, "Đã giao", "HS-01")
+    ) == ("SHIPPED", "INV-01", "S7", "SUP-01", GOVERNANCE_VERSION, "Delivered", "CASE-01")
 
 
 def test_record_event_refuses_kinds_other_tools_own(make_ctx: MakeCtx) -> None:
@@ -35,8 +38,10 @@ def test_record_event_refuses_kinds_other_tools_own(make_ctx: MakeCtx) -> None:
 
 
 def test_flag(world: Conn, make_ctx: MakeCtx) -> None:
-    flag(make_ctx(), ref="INV-01", reason="Số lượng nhận thiếu")
-    event = one(world, "SELECT kind, ref, mo_ta FROM core.su_kien")
-    assert event == {"kind": "FLAGGED", "ref": "INV-01", "mo_ta": "Số lượng nhận thiếu"}
+    flag(make_ctx(), ref="INV-01", reason="Quantity received is short")
+    event = one(world, "SELECT kind, ref, description FROM core.event")
+    assert event == {
+        "kind": "FLAGGED", "ref": "INV-01", "description": "Quantity received is short"
+    }
     with pytest.raises(ToolDenied):
         flag(make_ctx(), ref=" ", reason="x")

@@ -17,20 +17,20 @@ from tonomyx.models.identity import ModelIdentity
 from tonomyx.models.json_model import JsonReply, ModelError
 
 REPO = Path(__file__).resolve().parents[2]
-BRIEF = ProcessBrief("procure_to_pay", "Mua đến trả", "Procure to pay", "mua_hang", "Mua hàng",
-                     ("san_xuat",), ("Sản xuất (Manufacturing)",))
+BRIEF = ProcessBrief("procure_to_pay", "Procure to pay", "purchasing", "Purchasing",
+                     ("manufacturing",), ("Manufacturing",))
 IDENT = ModelIdentity("fake", "hosted:fake")
 
 ROLES = (
-    "ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai\nDP-01,dieu_phoi,,,\n"
-    "DE-01,so,chung_tu,t,\nKTT-01,nguoi,,,de_nghi_chi\n"
+    "role_code,kind,drafts,may_request_approval,decides\nCOORD-01,coordinator,,,\n"
+    "DE-01,digital,document,t,\nCACC-01,human,,,payment_request\n"
 )
 
 
 def good_template(process_id: str = "procure_to_pay") -> dict[str, Any]:
     t = deepcopy(TOY_TEMPLATE)
     t["id"] = process_id
-    t["roles"][2]["duties"]["decides"] = ["de_nghi_chi"]
+    t["roles"][2]["duties"]["decides"] = ["payment_request"]
     return t
 
 
@@ -75,7 +75,7 @@ def test_toy_example_is_valid_and_outside_bench(tmp_path: Path) -> None:
 
 
 def test_blind_prompt_contains_no_case_text(tmp_path: Path) -> None:
-    root = make_bench(tmp_path, {"C1": "san_xuat"})
+    root = make_bench(tmp_path, {"C1": "manufacturing"})
     view = case_view(root / "C1", inputs("C1"))
     prompts = system_prompt() + user_prompt(BRIEF, "blind", [view])
     for text in (view.request, view.roles_csv, view.policy_json, *view.kb.values(),
@@ -87,7 +87,7 @@ def test_blind_prompt_contains_no_case_text(tmp_path: Path) -> None:
         texts = [t["name"]] + [s["guidance"] for s in t["steps"] if s.get("guidance")]
         texts += [s["params"].get("reason", "") for s in t["steps"]]
         for text in texts:
-            if text and text != "Hoàn tất":
+            if text and text != "Completed":
                 assert text not in prompts, text
     for industry in BRIEF.industry_names:
         assert industry in prompts
@@ -96,18 +96,18 @@ def test_blind_prompt_contains_no_case_text(tmp_path: Path) -> None:
 
 
 def test_informed_prompt_contains_views(tmp_path: Path) -> None:
-    root = make_bench(tmp_path, {"C1": "san_xuat"})
+    root = make_bench(tmp_path, {"C1": "manufacturing"})
     view = case_view(root / "C1", inputs("C1"))
     model = Fake([good_template()])
     run(model, tmp_path / "out", "informed", {"procure_to_pay": [view]})
     user = model.calls[0][1]
     assert view.request in user and view.roles_csv in user and view.policy_json in user
-    assert "Chính sách" in user and "C1" not in user
+    assert "Policy" in user and "C1" not in user
     assert CANARY not in user
 
 
 def test_blind_mode_sends_no_views_even_if_given(tmp_path: Path) -> None:
-    root = make_bench(tmp_path, {"C1": "san_xuat"})
+    root = make_bench(tmp_path, {"C1": "manufacturing"})
     view = case_view(root / "C1", inputs("C1"))
     model = Fake([good_template()])
     run(model, tmp_path / "out", "blind", {"procure_to_pay": [view]})
@@ -145,7 +145,7 @@ def test_gives_up_after_one_draft_and_three_repairs_marks_invalid(tmp_path: Path
 
 
 def test_manifest_hashes_match_files(tmp_path: Path) -> None:
-    second = ProcessBrief("refund", "Hoàn tiền", "Refund", "mua_hang", "Mua hàng", ("san_xuat",))
+    second = ProcessBrief("refund", "Refund", "purchasing", "Purchasing", ("manufacturing",))
     model = Fake([good_template("procure_to_pay"), good_template("refund")])
     results = run(model, tmp_path, briefs=[BRIEF, second])
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
@@ -161,11 +161,11 @@ def test_manifest_hashes_match_files(tmp_path: Path) -> None:
 
 
 def test_informed_requires_binding_to_every_source_case(tmp_path: Path) -> None:
-    root = make_bench(tmp_path, {"C1": "san_xuat", "C2": "y_te"})
-    # Task 14: C2's company has no digital employee (no role of kind so): the template
+    root = make_bench(tmp_path, {"C1": "manufacturing", "C2": "healthcare"})
+    # Task 14: C2's company has no digital employee (no role of kind digital): the template
     # cannot be mapped there.
     (root / "C2" / "roles.csv").write_text(
-        ROLES.replace("DE-01,so,chung_tu,t,\n", ""), encoding="utf-8")
+        ROLES.replace("DE-01,digital,document,t,\n", ""), encoding="utf-8")
     (root / "C1" / "roles.csv").write_text(ROLES, encoding="utf-8")
     views = {"procure_to_pay": [case_view(root / c, placeholder_inputs(c)) for c in ("C1", "C2")]}
     model = Fake([good_template()])
@@ -176,7 +176,7 @@ def test_informed_requires_binding_to_every_source_case(tmp_path: Path) -> None:
     # A company whose person decides another approval type: mapped by the best overlap, a
     # warning (INEXACT_BINDING), not an error.
     (root / "C2" / "roles.csv").write_text(
-        ROLES.replace("de_nghi_chi", "khac"), encoding="utf-8")
+        ROLES.replace("payment_request", "other"), encoding="utf-8")
     views = {"procure_to_pay": [case_view(root / c, placeholder_inputs(c)) for c in ("C1", "C2")]}
     [r] = run(Fake([good_template()]), tmp_path / "inexact", "informed", views)
     assert r.status == "valid"
@@ -198,7 +198,7 @@ def test_informed_with_no_views_is_invalid_without_calling_the_model(tmp_path: P
 def test_stale_template_is_deleted_and_manifest_survives_abort(tmp_path: Path) -> None:
     from tonomyx.models.json_model import ModelUnavailable
 
-    second = ProcessBrief("refund", "Hoàn tiền", "Refund", "mua_hang", "Mua hàng", ("san_xuat",))
+    second = ProcessBrief("refund", "Refund", "purchasing", "Purchasing", ("manufacturing",))
     stale = tmp_path / "templates" / "refund.json"
     stale.parent.mkdir(parents=True)
     stale.write_text("old", encoding="utf-8")
@@ -214,7 +214,7 @@ def test_stale_template_is_deleted_and_manifest_survives_abort(tmp_path: Path) -
 def test_informed_pack_is_the_case_pack(tmp_path: Path) -> None:
     from tonomyx.drafting.draft import pack_of_view
 
-    root = make_bench(tmp_path, {"C1": "san_xuat"})
+    root = make_bench(tmp_path, {"C1": "manufacturing"})
     pack = pack_of_view(case_view(root / "C1", inputs("C1")))
     assert pack.name == "C1" and pack.version == "bench"
 
@@ -224,7 +224,7 @@ def _cli_bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str) -> 
     from tonomyx.bench.inputs import CaseInputs, save_inputs
 
     (tmp_path / "bench").mkdir()
-    root = make_bench(tmp_path / "bench", {"C1": "ban_le", "C2": "ban_le"})
+    root = make_bench(tmp_path / "bench", {"C1": "retail", "C2": "retail"})
     monkeypatch.setattr(cli, "BENCH_ROOT", root)
     # This repo's own tonomyx/ may be unclean while it is developed; a paper industry
     # needs a fingerprint (tests/bench/test_freeze.py covers the refusal).
@@ -235,7 +235,7 @@ def _cli_bench(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, status: str) -> 
         for c in ("C1", "C2")
     }
     save_inputs(items, tmp_path / "inputs.json")
-    return ["draft", "--mode", "informed", "--industries", "ban_le", "--name", "x",
+    return ["draft", "--mode", "informed", "--industries", "retail", "--name", "x",
             "--out", str(tmp_path / "out"), "--inputs", str(tmp_path / "inputs.json")]
 
 

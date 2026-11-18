@@ -1,0 +1,3 @@
+partner_id,type,name,tax_code,rank,credit_limit,bank,account_no
+CUST-0007,customer,Hoa Binh High School,,VIP,,,
+VEND-0003,supplier,New Knowledge Publishing,,,,,

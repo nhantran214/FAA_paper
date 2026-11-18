@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run one paper benchmark (resuming, with retries), then write its report.
-# Usage: scripts/run_benchmark.sh <ban_le|phan_phoi|van_tai|cntt_phan_mem>
+# Usage: scripts/run_benchmark.sh <retail|distribution|logistics|software_it>
 # Env:   AEBENCH       the aebench command (default .venv/bin/aebench)
 #        MAX_RETRIES   retries after the first attempt while the run stops on exit 3, the
 #                      model server gone (default 5; attempts = MAX_RETRIES + 1). The count
@@ -24,7 +24,7 @@ MAX_RETRIES="${MAX_RETRIES:-5}"
 RETRY_SLEEP="${RETRY_SLEEP:-60}"
 RETRY_ERRORS="${RETRY_ERRORS:-0}"
 RESULTS_DIR="${RESULTS_DIR:-results/v2}"
-INDUSTRIES="ban_le phan_phoi van_tai cntt_phan_mem"
+INDUSTRIES="retail distribution logistics software_it"
 
 url="${TONOMYX_DATABASE_URL:-}"
 if [ -z "$url" ]; then

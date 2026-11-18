@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Chiếu Canon Pack (schema.json + data/*.csv) → SQL (DDL + seed) cho PostgreSQL.
+"""Project the Canon Pack (schema.json + data/*.csv) to SQL (DDL + seed) for PostgreSQL.
 
-Minh chứng tính DI ĐỘNG: canon là DATA trung lập; bộ chiếu này tạo ra SQL cho một
-tech stack cụ thể. Muốn stack khác (MySQL, SQLite, kho document, ...) chỉ cần viết
-một bộ chiếu tương tự — DỮ LIỆU CANON KHÔNG ĐỔI. Chỉ dùng thư viện chuẩn.
+Evidence of PORTABILITY: the canon is neutral DATA; this projection produces SQL for one
+specific tech stack. For another stack (MySQL, SQLite, a document store, ...) you only write
+a similar projection; THE CANON DATA DOES NOT CHANGE. Uses only the standard library.
 
-Chạy:  python generate_sql.py   → ghi targets/postgres/ddl.sql & seed.sql
+Run:  python generate_sql.py   -> writes targets/postgres/ddl.sql and the seed files
 """
 import csv, json, sys, pathlib, glob
 
@@ -15,7 +15,7 @@ TYPE = {"text":"TEXT","int":"INT","bigint":"BIGINT","numeric":"NUMERIC","bool":"
         "date":"DATE","timestamp":"TIMESTAMPTZ","serial":"BIGSERIAL"}
 
 def ddl(schema):
-    out = ["-- DDL sinh từ Canon Pack (schema.json) — target: PostgreSQL"]
+    out = ["-- DDL generated from the Canon Pack (schema.json); target: PostgreSQL"]
     for t, cols in schema["tables"].items():
         lines, pks = [], [c["name"] for c in cols if c.get("pk")]
         for c in cols:
@@ -44,7 +44,7 @@ def sqlval(v, typ):
 def seed(schema, only=None):
     cats = schema.get("classification", {})
     label = {"master":"MASTER+CONTROL", "operational":"OPERATIONAL+AUDIT"}.get(only or "all","")
-    out = [f"-- SEED {label} sinh từ Canon Pack (data/*.csv) — target: PostgreSQL", "BEGIN;"]
+    out = [f"-- SEED {label} generated from the Canon Pack (data/*.csv); target: PostgreSQL", "BEGIN;"]
     coltype = {tb: {c["name"]: c["type"] for c in cols} for tb, cols in schema["tables"].items()}
     def pick(tb):
         cat = cats.get(tb, "operational")
@@ -71,7 +71,7 @@ def seed(schema, only=None):
     return "\n".join(out) + "\n"
 
 def _seed_all(schema):
-    out = ["-- SEED sinh từ Canon Pack (data/*.csv) — target: PostgreSQL", "BEGIN;"]
+    out = ["-- SEED generated from the Canon Pack (data/*.csv); target: PostgreSQL", "BEGIN;"]
     coltype = {t: {c["name"]: c["type"] for c in cols} for t, cols in schema["tables"].items()}
     order = list(schema["tables"].keys())
     import re as _re
@@ -98,7 +98,7 @@ def main():
     (d/"ddl.sql").write_text(ddl(schema), encoding="utf-8")
     (d/"seed_master.sql").write_text(seed(schema, "master"), encoding="utf-8")
     (d/"seed_operational.sql").write_text(seed(schema, "operational"), encoding="utf-8")
-    print("Đã sinh:", d/"ddl.sql", ", seed_master.sql, seed_operational.sql (nạp theo thứ tự: ddl → guardrails → master → operational)")
+    print("Generated:", d/"ddl.sql", ", seed_master.sql, seed_operational.sql (load order: ddl -> guardrails -> master -> operational)")
     return 0
 
 if __name__ == "__main__":

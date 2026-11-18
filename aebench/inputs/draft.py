@@ -30,7 +30,7 @@ from tonomyx.bench.inputs import (
 )
 from tonomyx.models.json_model import JsonModel
 
-STORY_SPLIT = "## Diễn biến"
+STORY_SPLIT = "## Events"
 SHEET_COLUMNS: tuple[str, ...] = (
     "case_id",
     "industry",
@@ -52,17 +52,18 @@ DECISIONS = ("approve", "reject")
 MAX_TABLE_ROWS = 5
 
 SYSTEM = (
-    "Bạn soạn yêu cầu mở đầu cho một hồ sơ nghiệp vụ. Chỉ viết ai gửi và yêu cầu gì, "
-    "tuyệt đối không viết kết quả hay cách hồ sơ kết thúc, không đánh giá đúng sai. "
-    "Nếu hồ sơ có thông điệp nhận được, trích nguyên văn nội dung thông điệp đó. "
-    "Không chép nguyên văn quá 7 từ liên tiếp từ phần mô tả. "
-    'Trả về một đối tượng JSON: {"subject": "dòng tiêu đề trung tính ngắn", '
-    '"request": "yêu cầu mở đầu, dưới 400 ký tự", '
-    '"input_facts": ["tên các dữ kiện đầu vào được phép tiết lộ"]}. '
-    "input_facts chỉ chứa tên trong danh sách ứng viên. "
-    "Mọi giá trị của dữ kiện ứng viên mà tiêu đề hoặc yêu cầu nhắc đến phải có tên "
-    "trong input_facts. "
-    "Tiêu đề và yêu cầu không được dùng các từ sau: " + ", ".join(OUTCOME_WORDS) + "."
+    "You draft the opening request for a business case file. Write only who sends it and "
+    "what is asked; never write the outcome or how the case file ends, and do not judge "
+    "right or wrong. "
+    "If the case file has a received message, quote the content of that message verbatim. "
+    "Do not copy more than 7 consecutive words verbatim from the description. "
+    'Return a JSON object: {"subject": "a short neutral subject line", '
+    '"request": "the opening request, under 400 characters", '
+    '"input_facts": ["names of the input facts that may be revealed"]}. '
+    "input_facts contains only names from the candidate list. "
+    "Every value of a candidate fact that the subject or the request mentions must have its "
+    "name in input_facts. "
+    "The subject and the request must not use these words: " + ", ".join(OUTCOME_WORDS) + "."
 )
 # A sheet cell a spreadsheet would read as a formula starts with one of these.
 FORMULA_STARTS = ("=", "+", "-", "@")
@@ -102,17 +103,17 @@ def _csv_text(path: Path, limit: int = MAX_TABLE_ROWS) -> str:
 def _prompt(case_dir: Path) -> str:
     case_dir = Path(case_dir)
     parts = [
-        f"Tiêu đề: {_title(case_dir)}",
-        f"Mô tả mở đầu:\n{story_opening(case_dir)}",
-        f"Vai trò:\n{_csv_text(case_dir / 'roles.csv', 50)}",
+        f"Title: {_title(case_dir)}",
+        f"Opening description:\n{story_opening(case_dir)}",
+        f"Roles:\n{_csv_text(case_dir / 'roles.csv', 50)}",
     ]
     data = case_dir / "data"
     if data.is_dir():
         for table in sorted(data.glob("*.csv")):
-            parts.append(f"Bảng {table.stem}:\n{_csv_text(table)}")
+            parts.append(f"Table {table.stem}:\n{_csv_text(table)}")
     candidates = input_fact_candidates(case_dir)
     parts.append(
-        "Dữ kiện ứng viên (tên=giá trị):\n"
+        "Candidate facts (name=value):\n"
         + "\n".join(f"{k}={v}" for k, v in candidates.items())
     )
     return "\n\n".join(parts)

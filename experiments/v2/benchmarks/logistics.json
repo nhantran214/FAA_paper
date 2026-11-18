@@ -1,8 +1,8 @@
 {
-  "name": "bench-ban_le",
+  "name": "bench-logistics",
   "cases": {
     "industries": [
-      "ban_le"
+      "logistics"
     ],
     "statuses": [
       "approved"

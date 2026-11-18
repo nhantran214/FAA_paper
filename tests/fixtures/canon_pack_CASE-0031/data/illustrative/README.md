@@ -1,3 +1,3 @@
-# Lớp minh họa (NON-CANON)
-Các con số ở đây **KHÔNG phải canon** — sách không xác lập giá/tiền. Chỉ dùng để demo
-tính toán (vd PAY = số_đã_nhận × đơn_giá_PO). Invariants chỉ khóa QUAN HỆ, không khóa số tuyệt đối.
+# Illustrative layer (NON-CANON)
+The numbers here are **NOT canon**: the book sets no prices or amounts. They are only for demo
+calculations (for example PAY = units received x PO unit price). The invariants lock RELATIONS, not absolute numbers.

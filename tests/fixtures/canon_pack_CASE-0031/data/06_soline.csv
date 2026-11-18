@@ -1,3 +1,3 @@
-﻿ma_soline,so,ma_sp,sl,don_gia,chiet_khau,du_hang
+﻿soline_id,so,product_id,qty,unit_price,discount,in_stock
 SOLINE-0031-1,SO-0031,ITEM-0005,20,,,t
 SOLINE-0031-2,SO-0031,ITEM-0012,15,,,f

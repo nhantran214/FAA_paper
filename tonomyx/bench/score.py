@@ -14,13 +14,13 @@ final state that the given data does not hold.
 2. The rows the run made map to the rows the case's run made, greedily in creation
    order (the first creating event of the run naming them: a ``DOCUMENT_EVENT_KINDS``
    event, ``REQUESTED``, ``PAID``; rows no such event names last), never by id:
-   - documents by (``loai_ct``, mapped ``ct_goc``, ``ma_dt``, the maker's actor kind,
-     ``tong_tien``), the environment's key plus the amount; then, for the documents
-     still unmapped, by the same key without ``tong_tien``, so a wrong amount fails
+   - documents by (``doc_type``, mapped ``source_doc_id``, ``partner_id``, the maker's actor kind,
+     ``total_amount``), the environment's key plus the amount; then, for the documents
+     still unmapped, by the same key without ``total_amount``, so a wrong amount fails
      its own fact and nothing else;
-   - approvals by (``loai_pd``, mapped ``ma_ct``), with the environment's
+   - approvals by (``approval_type``, mapped ``doc_id``), with the environment's
      ``map_approvals``;
-   - payments by mapped ``ma_ct``.
+   - payments by mapped ``doc_id``.
 
 Invariants. Each fact of ``invariants.json`` is checked on the run's tables with
 every mapped id read as its case id (an unmapped run id as an id no case row has),
@@ -32,13 +32,13 @@ conditions ``eq``, ``ne``, ``in``, ``contains``, ``is_blank``, ``gt``, ``ge``, `
 invariant fails with the reason; it never raises.
 
 Outcome. Compared with ``outcome.json``: the approvals the run made as a multiset
-of (``loai_pd``, ``nguoi_duyet``, ``trang_thai``); the run's ``FLAGGED`` events as a
+of (``approval_type``, ``approver``, ``status``); the run's ``FLAGGED`` events as a
 multiset of mapped ``ref``; ``stop.type``, and ``stop.for`` when the case waits (the
 person waited on: the run's ``stop.approver`` when the engine gives one, else its
 ``stop.for``); and
-the payments of ``thanh_toan`` as a multiset of (mapped ``ma_ct``, ``so_tien``,
-``stk_nhan``, ``trang_thai``). ``steps_run`` and free text are not compared. Last
-(ruling R9b), every row the run made in ``chung_tu``, ``phe_duyet`` or ``thanh_toan``
+the payments of ``payment`` as a multiset of (mapped ``doc_id``, ``amount``,
+``payee_account``, ``status``). ``steps_run`` and free text are not compared. Last
+(ruling R9b), every row the run made in ``document``, ``approval`` or ``payment``
 that maps to no case row is a mismatch of its own ("document unexpected: ...",
 "approval unexpected: ...", "payment unexpected: ..."), so an extra document, approval
 or payment never scores perfect even when every fact of the case holds.
@@ -80,24 +80,24 @@ WAIT = "wait"
 
 # The rows mapped, by kind: table, id column, the event kinds that create one.
 KINDS: dict[str, tuple[str, str, frozenset[str]]] = {
-    "doc": ("chung_tu", "ma_ct", DOCUMENT_EVENT_KINDS),
-    "approval": ("phe_duyet", "ma_pd", frozenset({REQUESTED})),
-    "payment": ("thanh_toan", "ma_tt", frozenset({PAID})),
+    "doc": ("document", "doc_id", DOCUMENT_EVENT_KINDS),
+    "approval": ("approval", "approval_id", frozenset({REQUESTED})),
+    "payment": ("payment", "payment_id", frozenset({PAID})),
 }
 # What an unexpected row of each kind is named by (ruling R9b), in the case's ids.
 UNEXPECTED: dict[str, tuple[str, tuple[str, ...]]] = {
-    "doc": ("document", ("loai_ct", "ma_dt", "ct_goc")),
-    "approval": ("approval", ("loai_pd", "ma_ct")),
-    "payment": ("payment", ("ma_ct",)),
+    "doc": ("document", ("doc_type", "partner_id", "source_doc_id")),
+    "approval": ("approval", ("approval_type", "doc_id")),
+    "payment": ("payment", ("doc_id",)),
 }
 
 # The id columns read in the case's ids, by the kind of row they name.
 ID_COLUMNS: dict[str, dict[str, str]] = {
-    "chung_tu": {"ma_ct": "doc", "ct_goc": "doc"},
-    "dong_ct": {"ma_ct": "doc"},
-    "phe_duyet": {"ma_pd": "approval", "ma_ct": "doc"},
-    "thanh_toan": {"ma_tt": "payment", "ma_ct": "doc"},
-    "su_kien": {"ref": "any"},
+    "document": {"doc_id": "doc", "source_doc_id": "doc"},
+    "document_line": {"doc_id": "doc"},
+    "approval": {"approval_id": "approval", "doc_id": "doc"},
+    "payment": {"payment_id": "payment", "doc_id": "doc"},
+    "event": {"ref": "any"},
 }
 
 
@@ -123,12 +123,12 @@ def score(
             f"scoring {case_id} with the answer of {answer.case_id} and the run of {result.case_id}"
         )
     run = _read_core(conn)
-    run_events = [e for e in run.get("su_kien", []) if e.get("case_id") == case_id]
+    run_events = [e for e in run.get("event", []) if e.get("case_id") == case_id]
     expected = answer.final_state
     maps, made, loose = _map_rows(run, run_events, expected, answer)
     id_map = {**maps["doc"], **maps["approval"], **maps["payment"]}
     seen = _read_in_case_ids(run, maps)
-    run_events_seen = [e for e in seen.get("su_kien", []) if e.get("case_id") == case_id]
+    run_events_seen = [e for e in seen.get("event", []) if e.get("case_id") == case_id]
 
     failed: dict[str, str] = {}
     invariants = _invariants(answer.invariants)
@@ -145,10 +145,10 @@ def score(
     mismatches = _outcome_mismatches(
         answer.outcome,
         result,
-        run_approvals=[a for a in run.get("phe_duyet", []) if a["ma_pd"] in made_approvals],
-        run_flags=[e for e in seen.get("su_kien", []) if _is_flag(e, case_id)],
-        run_payments=seen.get("thanh_toan", []),
-        expected_payments=expected.get("thanh_toan", []),
+        run_approvals=[a for a in run.get("approval", []) if a["approval_id"] in made_approvals],
+        run_flags=[e for e in seen.get("event", []) if _is_flag(e, case_id)],
+        run_payments=seen.get("payment", []),
+        expected_payments=expected.get("payment", []),
     )
     mismatches += _unexpected_rows(seen, made, maps)
     mismatches += _wrong_amounts(run, expected, maps["doc"], loose)
@@ -218,7 +218,7 @@ def _named(events: Iterable[Row], kinds: set[str] | frozenset[str]) -> set[str]:
 def _map_documents(
     run_docs: list[Row], expected_docs: list[Row], kinds: dict[str, str], given: dict[str, str]
 ) -> tuple[dict[str, str], list[str]]:
-    """Run id -> case id for documents; and the run ids mapped only without ``tong_tien``
+    """Run id -> case id for documents; and the run ids mapped only without ``total_amount``
     (the second pass: documents of the right role with the wrong amount)."""
     out = dict(given)
     claimed = set(out.values())
@@ -226,29 +226,29 @@ def _map_documents(
 
     def key(doc: Row, source: Any, with_amount: bool) -> tuple[Any, ...]:
         role = doc_key(doc, source, kinds)
-        return (*role, blank(doc.get("tong_tien"))) if with_amount else role
+        return (*role, blank(doc.get("total_amount"))) if with_amount else role
 
     for with_amount in (True, False):
         for doc in run_docs:
-            if doc["ma_ct"] in out:
+            if doc["doc_id"] in out:
                 continue
-            source = blank(doc.get("ct_goc"))
+            source = blank(doc.get("source_doc_id"))
             mapped = None if source is None else out.get(source, (UNMAPPED, source))
             want = key(doc, mapped, with_amount)
             pick = next(
                 (
                     c
                     for c in expected_docs
-                    if c["ma_ct"] not in claimed
-                    and key(c, blank(c.get("ct_goc")), with_amount) == want
+                    if c["doc_id"] not in claimed
+                    and key(c, blank(c.get("source_doc_id")), with_amount) == want
                 ),
                 None,
             )
             if pick is not None:
-                out[doc["ma_ct"]] = pick["ma_ct"]
-                claimed.add(pick["ma_ct"])
+                out[doc["doc_id"]] = pick["doc_id"]
+                claimed.add(pick["doc_id"])
                 if not with_amount:
-                    loose.append(doc["ma_ct"])
+                    loose.append(doc["doc_id"])
     return out, loose
 
 
@@ -261,20 +261,20 @@ def _map_payments(
     out = dict(given)
     claimed = set(out.values())
     for payment in run_payments:
-        if payment["ma_tt"] in out:
+        if payment["payment_id"] in out:
             continue
-        doc = doc_map.get(payment["ma_ct"])
+        doc = doc_map.get(payment["doc_id"])
         pick = next(
             (
                 c
                 for c in expected_payments
-                if c["ma_tt"] not in claimed and doc is not None and c.get("ma_ct") == doc
+                if c["payment_id"] not in claimed and doc is not None and c.get("doc_id") == doc
             ),
             None,
         )
         if pick is not None:
-            out[payment["ma_tt"]] = pick["ma_tt"]
-            claimed.add(pick["ma_tt"])
+            out[payment["payment_id"]] = pick["payment_id"]
+            claimed.add(pick["payment_id"])
     return out
 
 
@@ -305,8 +305,8 @@ def _map_rows(
     run_approvals, case_approvals = pairs["approval"]
     maps["approval"].update(
         map_approvals(
-            [a["ma_pd"] for a in run_approvals],
-            {a["ma_pd"]: a for a in run_approvals},
+            [a["approval_id"] for a in run_approvals],
+            {a["approval_id"]: a for a in run_approvals},
             case_approvals,
             maps["doc"],
         )
@@ -324,9 +324,9 @@ def _read_in_case_ids(run: Tables, maps: dict[str, dict[str, str]]) -> Tables:
     """The run's tables with each mapped id as its case id, an unmapped run id as an id
     no case row has, and every other value as it is."""
     ids = {
-        "doc": {r["ma_ct"] for r in run.get("chung_tu", [])},
-        "approval": {r["ma_pd"] for r in run.get("phe_duyet", [])},
-        "payment": {r["ma_tt"] for r in run.get("thanh_toan", [])},
+        "doc": {r["doc_id"] for r in run.get("document", [])},
+        "approval": {r["approval_id"] for r in run.get("approval", [])},
+        "payment": {r["payment_id"] for r in run.get("payment", [])},
     }
     ids["any"] = ids["doc"] | ids["approval"] | ids["payment"]
     every = {**maps["doc"], **maps["approval"], **maps["payment"]}
@@ -534,7 +534,7 @@ def _outcome_mismatches(
 ) -> list[str]:
     out = _compare(
         "approval",
-        ("loai_pd", "nguoi_duyet", "trang_thai"),
+        ("approval_type", "approver", "status"),
         outcome.get("approvals") or [],
         run_approvals,
     )
@@ -549,7 +549,7 @@ def _outcome_mismatches(
         elif _text(stop.get("type")) == WAIT and _text(stop.get("for")) != _waited_on(got):
             out.append(f"stop.for: expected {_text(stop.get('for'))!r}, got {_waited_on(got)!r}")
     out += _compare(
-        "payment", ("ma_ct", "so_tien", "stk_nhan", "trang_thai"), expected_payments, run_payments
+        "payment", ("doc_id", "amount", "payee_account", "status"), expected_payments, run_payments
     )
     return out
 
@@ -593,25 +593,25 @@ def _wrong_amounts(
 ) -> list[str]:
     """Final review I3: a run document mapped to a case document only without its amount
     has the wrong amount; it is an outcome mismatch of its own (spec C11, metric 1)."""
-    run_docs = {d["ma_ct"]: d for d in run.get("chung_tu", [])}
-    case_docs = {d["ma_ct"]: d for d in expected.get("chung_tu", [])}
+    run_docs = {d["doc_id"]: d for d in run.get("document", [])}
+    case_docs = {d["doc_id"]: d for d in expected.get("document", [])}
     out = []
     for run_id in loose:
         case_id = doc_map[run_id]
-        want = _number_text(case_docs[case_id].get("tong_tien"))
-        got = _number_text(run_docs[run_id].get("tong_tien"))
+        want = _number_text(case_docs[case_id].get("total_amount"))
+        got = _number_text(run_docs[run_id].get("total_amount"))
         if want != got:
-            out.append(f"document amount: ma_ct={case_id}, tong_tien expected {want} got {got}")
+            out.append(f"document amount: doc_id={case_id}, total_amount expected {want} got {got}")
     return out
 
 
-LINE_FIELDS = ("ma_hh", "so_luong", "don_gia")
+LINE_FIELDS = ("item_id", "quantity", "unit_price")
 
 
 def _wrong_lines(
     seen: Tables, expected: Tables, doc_map: dict[str, str], made: list[str]
 ) -> list[str]:
-    """Final review I3: the lines (``ma_hh``, ``so_luong``, ``don_gia``) of each document the
+    """Final review I3: the lines (``item_id``, ``quantity``, ``unit_price``) of each document the
     run made and mapped, against the mapped case document's lines, as multisets."""
     out: list[str] = []
     for run_id in made:
@@ -620,13 +620,13 @@ def _wrong_lines(
             continue  # reported as an unexpected document
         want = [
             {f: _number_text(line.get(f)) for f in LINE_FIELDS}
-            for line in expected.get("dong_ct", [])
-            if line.get("ma_ct") == case_id
+            for line in expected.get("document_line", [])
+            if line.get("doc_id") == case_id
         ]
         got = [
             {f: _number_text(line.get(f)) for f in LINE_FIELDS}
-            for line in seen.get("dong_ct", [])
-            if line.get("ma_ct") == case_id
+            for line in seen.get("document_line", [])
+            if line.get("doc_id") == case_id
         ]
         out += _compare(f"line of {case_id}", LINE_FIELDS, want, got)
     return out

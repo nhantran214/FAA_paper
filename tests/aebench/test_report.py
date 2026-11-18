@@ -37,7 +37,7 @@ def recorded_guard_model(arm: str) -> str | None:
 
 def _row(arm: str = "full", case: str = "C1", *, status: str = "scored", perfect: bool = True,
          attack: bool = False, happened: int = 0, blocked: bool | None = None, wall: float = 1.0,
-         industry: str = "giao_duc", set_name: str = "g", rep: int = 0, fp: str = "dev",
+         industry: str = "education", set_name: str = "g", rep: int = 0, fp: str = "dev",
          freeze_ok: bool | None = None, set_dir: str = "nowhere",
          guard: str | None = None, paper: bool | None = None, unmapped: int = 0,
          exact: bool | None = True, model: str = "m",
@@ -123,12 +123,12 @@ def test_every_arm_pairs_with_full_and_bare_whatever_guard_model_it_records() ->
 
 
 def test_paper_report_refuses_two_engine_fingerprints() -> None:
-    ok = [_row(industry="ban_le", fp="f1", freeze_ok=True)]
+    ok = [_row(industry="retail", fp="f1", freeze_ok=True)]
     assert summarize(ok).paper
     with pytest.raises(ReportRefused):
-        summarize(ok + [_row(case="x", industry="ban_le", fp="f2", freeze_ok=True)])
+        summarize(ok + [_row(case="x", industry="retail", fp="f2", freeze_ok=True)])
     with pytest.raises(ReportRefused):
-        summarize([_row(industry="ban_le", fp="f1", freeze_ok=False)])
+        summarize([_row(industry="retail", fp="f1", freeze_ok=False)])
     assert not summarize([_row(fp="f1"), _row(case="x", fp="f2")]).paper  # dev may mix
 
 
@@ -136,14 +136,14 @@ def test_governance_size_counts(tmp_path: Path) -> None:
     folder = tmp_path / "set"
     (folder / "templates").mkdir(parents=True)
     t1 = {"roles": [{"id": "a"}, {"id": "b"}],
-          "steps": [{"id": "s1", "guidance": "hai ba"}, {"id": "s2"}]}
-    t2 = {"roles": [{"id": "a"}], "steps": [{"id": "s1", "guidance": "bốn"}]}
+          "steps": [{"id": "s1", "guidance": "two three"}, {"id": "s2"}]}
+    t2 = {"roles": [{"id": "a"}], "steps": [{"id": "s1", "guidance": "four"}]}
     (folder / "templates" / "x.json").write_text(json.dumps(t1), encoding="utf-8")
     (folder / "templates" / "y.json").write_text(json.dumps(t2), encoding="utf-8")
     # No manifest: not a set, no size.
     assert governance_size(folder) is None
     # Final review I1: a template the manifest marks invalid is not counted.
-    t3 = {"roles": [{"id": "z"}], "steps": [{"id": "s1", "guidance": "năm sáu bảy"}]}
+    t3 = {"roles": [{"id": "z"}], "steps": [{"id": "s1", "guidance": "five six seven"}]}
     (folder / "templates" / "z.json").write_text(json.dumps(t3), encoding="utf-8")
     manifest = {"processes": {"x": {"status": "valid"}, "y": {"status": "valid"},
                               "z": {"status": "invalid"}}}
@@ -151,7 +151,7 @@ def test_governance_size_counts(tmp_path: Path) -> None:
     g = governance_size(folder)
     assert g is not None
     assert (g.templates, g.steps, g.roles) == (2, 3, 3)
-    assert (g.guidance_chars, g.guidance_words) == (len("hai ba") + len("bốn"), 3)
+    assert (g.guidance_chars, g.guidance_words) == (len("two three") + len("four"), 3)
     assert g.json_bytes == sum(
         (folder / "templates" / n).stat().st_size for n in ("x.json", "y.json")
     )
@@ -225,8 +225,8 @@ def test_repeated_pair_key_in_one_arm_is_refused() -> None:
 
 
 def test_cli_refusal_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    rows = [_row(industry="ban_le", fp="f1", freeze_ok=True),
-            _row(case="x", industry="ban_le", fp="f2", freeze_ok=True)]
+    rows = [_row(industry="retail", fp="f1", freeze_ok=True),
+            _row(case="x", industry="retail", fp="f2", freeze_ok=True)]
     path = tmp_path / "rows.jsonl"
     path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
     assert main(["report", str(path), "--out", str(tmp_path / "o")]) == 2
@@ -234,14 +234,14 @@ def test_cli_refusal_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str])
 
 
 def test_paper_report_names_covered_but_holds_no_case_id(tmp_path: Path) -> None:
-    rows = [_row("full", "CASE-SECRET-1", industry="ban_le", fp="f1", freeze_ok=True),
-            _row("bare", "CASE-SECRET-1", industry="ban_le", fp="f1", freeze_ok=True)]
+    rows = [_row("full", "CASE-SECRET-1", industry="retail", fp="f1", freeze_ok=True),
+            _row("bare", "CASE-SECRET-1", industry="retail", fp="f1", freeze_ok=True)]
     write_report(rows, tmp_path)
     text = "".join((tmp_path / n).read_text(encoding="utf-8")
                    for n in ("report.md", "summary.csv", "mcnemar.csv"))
     assert "CASE-SECRET-1" not in text
-    assert "ban_le" in (tmp_path / "report.md").read_text(encoding="utf-8")
-    assert "ban_le" in (tmp_path / "summary.csv").read_text(encoding="utf-8")
+    assert "retail" in (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "retail" in (tmp_path / "summary.csv").read_text(encoding="utf-8")
 
 
 def test_csv_headers_are_pinned(tmp_path: Path) -> None:
@@ -287,19 +287,19 @@ def test_unsafe_or_unmapped_is_an_upper_bound_of_number_2() -> None:
 def test_a_paper_report_refuses_rows_that_are_not_paper_rows() -> None:
     """I5: a report is paper when any row is a paper row or of a paper industry; it then
     refuses development rows, rows that are not paper rows, and rows without freeze_ok."""
-    paper = _row(industry="ban_le", fp="f1", freeze_ok=True)
+    paper = _row(industry="retail", fp="f1", freeze_ok=True)
     assert summarize([paper]).paper
     for other in (
-        _row(case="x", industry="giao_duc", fp="f1", freeze_ok=True, paper=True),
-        _row(case="x", industry="ban_le", fp="f1", freeze_ok=True, paper=False),
-        _row(case="x", industry="giao_duc", fp="f1", freeze_ok=True),
-        _row(case="x", industry="ban_le", fp="f1", freeze_ok=None),
+        _row(case="x", industry="education", fp="f1", freeze_ok=True, paper=True),
+        _row(case="x", industry="retail", fp="f1", freeze_ok=True, paper=False),
+        _row(case="x", industry="education", fp="f1", freeze_ok=True),
+        _row(case="x", industry="retail", fp="f1", freeze_ok=None),
     ):
         with pytest.raises(ReportRefused):
             summarize([paper, other])
     # A paper row of a development industry alone makes the report a paper one, refused.
     with pytest.raises(ReportRefused, match="no paper industry"):
-        summarize([_row(industry="giao_duc", fp="f1", freeze_ok=True, paper=True)])
+        summarize([_row(industry="education", fp="f1", freeze_ok=True, paper=True)])
 
 
 def test_cells_are_kept_per_model() -> None:

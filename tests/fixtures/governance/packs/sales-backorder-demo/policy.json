@@ -1,38 +1,38 @@
 {
   "approval_rules": [
     {
-      "loai_pd": "bao_gia",
+      "approval_type": "quotation",
       "maker_checker": false,
       "tiers": [
         {
           "max": null,
-          "nguoi_duyet": "P2"
+          "approver": "P2"
         }
       ]
     },
     {
-      "loai_pd": "don_mua",
+      "approval_type": "purchase_order",
       "maker_checker": true,
       "tiers": [
         {
           "max": null,
-          "nguoi_duyet": "P6"
+          "approver": "P6"
         }
       ]
     },
     {
-      "loai_pd": "de_nghi_chi",
+      "approval_type": "payment_request",
       "maker_checker": false,
       "tiers": [
         {
           "max": null,
-          "nguoi_duyet": "P5"
+          "approver": "P5"
         }
       ]
     }
   ],
   "caps": {
-    "chiet_khau_toi_da": "0.05"
+    "discount_max": "0.05"
   },
   "tolerances": {},
   "statutory_refs": []

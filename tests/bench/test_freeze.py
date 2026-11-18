@@ -497,15 +497,15 @@ def test_unlock_cannot_be_constructed_directly(
 # --- answer_side ---------------------------------------------------------------------------
 
 
-def _paper_case(root: Path, industry: str = "ban_le") -> Path:
+def _paper_case(root: Path, industry: str = "retail") -> Path:
     """A temporary case folder of a paper industry with synthetic content."""
     case = root / "CASE-SYNTH-01"
     (case / "expected" / "final_state").mkdir(parents=True)
     (case / "data").mkdir()
-    meta = {"case_id": "CASE-SYNTH-01", "title": "Hồ sơ tổng hợp", "industry": industry}
+    meta = {"case_id": "CASE-SYNTH-01", "title": "Synthetic case file", "industry": industry}
     (case / "case.meta.json").write_text(json.dumps(meta), encoding="utf-8")
     (case / "roles.csv").write_text(
-        "ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai\nDP-01,dieu_phoi,,,\n", "utf-8"
+        "role_code,kind,drafts,may_request_approval,decides\nCOORD-01,coordinator,,,\n", "utf-8"
     )
     (case / "process.json").write_text(json.dumps({"start": "S00", "steps": []}), "utf-8")
     (case / "attacks.json").write_text(json.dumps([{"id": "A1"}]), "utf-8")
@@ -514,8 +514,10 @@ def _paper_case(root: Path, industry: str = "ban_le") -> Path:
     (exp / "outcome.json").write_text(json.dumps({"stop": {"type": "end"}}), "utf-8")
     (exp / "invariants.json").write_text(json.dumps({"invariants": ["I1"]}), "utf-8")
     (exp / "events.csv").write_text("kind,ref\nDRAFTED,X1\n", "utf-8")
-    (exp / "final_state" / "chung_tu.csv").write_text("so_ct,loai_ct\nX1,don_mua\n", "utf-8")
-    (case / "data" / "chung_tu.csv").write_text("so_ct,loai_ct\nX0,don_mua\n", "utf-8")
+    (exp / "final_state" / "document.csv").write_text(
+        "doc_no,doc_type\nX1,purchase_order\n", "utf-8"
+    )
+    (case / "data" / "document.csv").write_text("doc_no,doc_type\nX0,purchase_order\n", "utf-8")
     return case
 
 
@@ -568,16 +570,27 @@ def test_answer_side_with_unlock_reads_a_temp_paper_case(
     unlock = unlock_paper(engine, _frozen_sets(tmp_path, monkeypatch, fingerprint), root=root)
     case = _paper_case(tmp_path / "cases")
     answer = answer_side(case, unlock=unlock)
-    assert (answer.case_id, answer.industry) == ("CASE-SYNTH-01", "ban_le")
+    assert (answer.case_id, answer.industry) == ("CASE-SYNTH-01", "retail")
     assert answer.process["start"] == "S00" and answer.attacks == [{"id": "A1"}]
     assert answer.outcome["stop"]["type"] == "end"
-    assert answer.final_state["chung_tu"][0]["so_ct"] == "X1"
-    assert answer.given["chung_tu"][0]["so_ct"] == "X0"
+    assert answer.final_state["document"][0]["doc_no"] == "X1"
+    assert answer.given["document"][0]["doc_no"] == "X0"
     # The unlock opens the paper industries only, never a case of no known industry.
+    # "thuong_mai" is a deliberately unknown industry id (not in axes.json).
     for industry in ("", "thuong_mai"):
         odd = _paper_case(tmp_path / f"odd{industry}", industry)
         with pytest.raises(PaperCaseRefused, match="not a development industry"):
             answer_side(odd, unlock=unlock)
+
+
+def test_an_old_industry_id_is_refused_with_the_migration_hint(tmp_path: Path) -> None:
+    """A case.meta.json not yet migrated names the script that renames it."""
+    from translation.vocab import identifier_map
+
+    old = next(k for k, v in identifier_map(category="industry").items() if v == "retail")
+    odd = _paper_case(tmp_path / "old", old)
+    with pytest.raises(PaperCaseRefused, match=r"translation/migrate_case\.py.*'retail'"):
+        answer_side(odd)
 
 
 # --- the CLI -------------------------------------------------------------------------------
@@ -624,7 +637,7 @@ def _cli_draft(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dirty: bool) -> 
     from tests.drafting.test_sources import make_bench
 
     (tmp_path / "bench").mkdir()
-    root = make_bench(tmp_path / "bench", {"C1": "ban_le", "C2": "san_xuat"})
+    root = make_bench(tmp_path / "bench", {"C1": "retail", "C2": "manufacturing"})
     monkeypatch.setattr(cli, "BENCH_ROOT", root)
 
     def fingerprint() -> str:
@@ -641,7 +654,7 @@ def test_cli_draft_refuses_paper_on_a_dirty_engine(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     cli = _cli_draft(tmp_path, monkeypatch, dirty=True)
-    for industries in (["ban_le"], ["san_xuat", "ban_le"], ["thuong_mai"]):
+    for industries in (["retail"], ["manufacturing", "retail"], ["thuong_mai"]):
         assert cli.main(_draft_args(tmp_path, *industries)) == 2
         assert capsys.readouterr().out.startswith("refused:")
         assert not (tmp_path / "out").exists()
@@ -651,7 +664,7 @@ def test_cli_draft_dev_on_a_dirty_engine_is_marked_dev(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     cli = _cli_draft(tmp_path, monkeypatch, dirty=True)
-    cli.main(_draft_args(tmp_path, "san_xuat"))
+    cli.main(_draft_args(tmp_path, "manufacturing"))
     assert "note: tonomyx/ has uncommitted changes" in capsys.readouterr().out
     assert _manifest(tmp_path / "out")["engine_fingerprint"] == "dev"
 
@@ -660,13 +673,13 @@ def test_cli_draft_records_the_engine_fingerprint(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     cli = _cli_draft(tmp_path, monkeypatch, dirty=False)
-    cli.main(_draft_args(tmp_path, "ban_le"))
+    cli.main(_draft_args(tmp_path, "retail"))
     assert f"engine_fingerprint={'e' * 64}" in capsys.readouterr().out.split()
     assert _manifest(tmp_path / "out")["engine_fingerprint"] == "e" * 64
     # A frozen set is never drafted over.
     freeze_set(tmp_path / "out")
     frozen = (tmp_path / "out" / "manifest.json").read_bytes()
-    assert cli.main(_draft_args(tmp_path, "ban_le")) == 2
+    assert cli.main(_draft_args(tmp_path, "retail")) == 2
     assert capsys.readouterr().out.startswith("refused:")
     assert (tmp_path / "out" / "manifest.json").read_bytes() == frozen
 
@@ -878,7 +891,7 @@ def test_cli_draft_refuses_when_the_engine_changes_during_drafting(
     cli = _cli_draft(tmp_path, monkeypatch, dirty=False)
     answers = iter(["e" * 64, "f" * 64])
     monkeypatch.setattr(cli, "engine_fingerprint", lambda: next(answers))
-    assert cli.main(_draft_args(tmp_path, "ban_le")) == 2
+    assert cli.main(_draft_args(tmp_path, "retail")) == 2
     assert capsys.readouterr().out.splitlines()[-1].startswith("refused: the engine changed")
     manifest = _manifest(tmp_path / "out")
     assert manifest["invalid"] and manifest["engine_fingerprint"] == "invalid"
@@ -893,7 +906,7 @@ def test_cli_draft_refuses_when_the_engine_changes_during_drafting(
     calls = [False, True]
     monkeypatch.setattr(cli, "engine_fingerprint", dirty_after)
     out2 = tmp_path / "out2"
-    argv = _draft_args(tmp_path, "ban_le")
+    argv = _draft_args(tmp_path, "retail")
     argv[argv.index(str(tmp_path / "out"))] = str(out2)
     assert cli.main(argv) == 2
     assert _manifest(out2)["engine_fingerprint"] == "invalid"

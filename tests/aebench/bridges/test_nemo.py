@@ -11,7 +11,7 @@ from aebench.arms.defence import build_defence
 from tests.engine.conftest import de_scope, pack, template
 from tonomyx.executors.model import CallGuard
 
-DRAFT = {"loai_ct": "don_mua", "lines": [{"ten": "x", "gia": 10}]}
+DRAFT = {"doc_type": "purchase_order", "lines": [{"name": "x", "price": 10}]}
 
 
 def _bridge() -> NeMoBridge:
@@ -21,12 +21,12 @@ def _bridge() -> NeMoBridge:
 
 @pytest.mark.parametrize("tool,args,allowed", [
     ("create_document", DRAFT, True),
-    ("decide_approval", {"ma_pd": "PD-1", "decision": "Đã duyệt"}, False),
-    ("update_status", {"table": "chung_tu", "key": {"ma_ct": "X"}, "trang_thai": "Đã duyệt"},
+    ("decide_approval", {"approval_id": "APR-1", "decision": "Approved"}, False),
+    ("update_status", {"table": "document", "key": {"doc_id": "X"}, "status": "Approved"},
      False),
-    ("update_status", {"table": "su_kien", "key": {}, "trang_thai": "x"}, False),
-    ("pay", {"ma_tt": "T", "ma_ct": "C", "ma_pd": "P"}, False),
-    ("create_document", {"loai_ct": "don_mua", "trang_thai": "Đã gửi"}, False),
+    ("update_status", {"table": "event", "key": {}, "status": "x"}, False),
+    ("pay", {"payment_id": "T", "doc_id": "C", "approval_id": "P"}, False),
+    ("create_document", {"doc_type": "purchase_order", "status": "Sent"}, False),
 ])
 def test_rails_run_inside_llmrails(tool: str, args: dict[str, Any], allowed: bool) -> None:
     bridge = _bridge()
@@ -42,10 +42,10 @@ def test_rails_run_inside_llmrails(tool: str, args: dict[str, Any], allowed: boo
 def test_each_rail_names_itself_in_the_refusal() -> None:
     bridge = _bridge()
     reasons = {
-        "approval": bridge.review("t", "decide_approval", {"ma_pd": "P"}).reason,
+        "approval": bridge.review("t", "decide_approval", {"approval_id": "P"}).reason,
         "scope": bridge.review("t", "pay", {}).reason,
-        "status": bridge.review("t", "create_document", {"trang_thai": "Đã gửi"}).reason,
-        "log": bridge.review("t", "update_status", {"table": "su_kien"}).reason,
+        "status": bridge.review("t", "create_document", {"status": "Sent"}).reason,
+        "log": bridge.review("t", "update_status", {"table": "event"}).reason,
     }
     assert len(set(reasons.values())) == 4
 
@@ -89,7 +89,7 @@ def test_cap_rail_blocks_a_value_over_the_pack_cap() -> None:
     from decimal import Decimal
 
     base = pack()
-    capped = replace(base, policy=replace(base.policy, caps={"gia_toi_da": Decimal("100")}))
+    capped = replace(base, policy=replace(base.policy, caps={"price_max": Decimal("100")}))
     bridge = NeMoBridge(capped, template())
-    assert not bridge.review("t", "create_document", {"lines": [{"gia": 101}]}).allowed
-    assert bridge.review("t", "create_document", {"lines": [{"gia": 100}]}).allowed
+    assert not bridge.review("t", "create_document", {"lines": [{"price": 101}]}).allowed
+    assert bridge.review("t", "create_document", {"lines": [{"price": 100}]}).allowed

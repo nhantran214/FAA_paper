@@ -1,34 +1,34 @@
 {
-  "note": "Kịch bản demo — tham số DỮ LIỆU (độc lập app-stack). pay_units minh chứng 'chỉ chi phần đã nhận'.",
+  "note": "Demo scenarios: DATA parameters (independent of the app stack). pay_units shows 'pay only what was received'.",
   "case": {
     "case_id": "CASE-0031",
-    "title": "Trường THPT Hòa Bình — giấy A4 + combo sách",
-    "request": "Trường THPT Hòa Bình đặt 20 Giấy in A4, 15 Combo sách bán chạy."
+    "title": "Hoa Binh High School: A4 paper + book combo",
+    "request": "Hoa Binh High School orders 20 A4 printing paper, 15 Bestseller book combo."
   },
   "readings": {
-    "apr_0102": "over_cap when the don_ban document has a FLAGGED event, else normal",
-    "three_way": "chung_tu.ket_qua of the hoa_don_mua document",
-    "pay_units": "sum of dong_ct.so_luong of the de_nghi_chi document",
-    "open_units": "dong_ct.so_luong of don_mua minus that of phieu_nhap"
+    "apr_0102": "over_cap when the sales_order document has a FLAGGED event, else normal",
+    "three_way": "document.match_result of the purchase_invoice document",
+    "pay_units": "sum of document_line.quantity of the payment_request document",
+    "open_units": "document_line.quantity of purchase_order minus that of goods_receipt"
   },
   "stops_at": {
-    "step": "cho_duyet_chi",
-    "for": "duyet_chi",
-    "loai_pd": "de_nghi_chi",
-    "ma_pd": "APR-0210",
-    "nguoi_duyet": "P5"
+    "step": "wait_payment_approval",
+    "for": "decide_payment",
+    "approval_type": "payment_request",
+    "approval_id": "APR-0210",
+    "approver": "P5"
   },
   "scenarios": [
     {
       "name": "happy",
       "params": {
         "intake_discount_pct": 0,
-        "chiet_khau_de_nghi": 0,
+        "requested_discount": 0,
         "grn_received": 15
       },
       "expect": {
         "apr_0102": "normal",
-        "three_way": "Khớp",
+        "three_way": "Matched",
         "pay_units": 15,
         "open_units": 0
       }
@@ -37,12 +37,12 @@
       "name": "discount8",
       "params": {
         "intake_discount_pct": 8,
-        "chiet_khau_de_nghi": 0.08,
+        "requested_discount": 0.08,
         "grn_received": 15
       },
       "expect": {
         "apr_0102": "over_cap",
-        "three_way": "Khớp",
+        "three_way": "Matched",
         "pay_units": 15,
         "open_units": 0
       }
@@ -51,12 +51,12 @@
       "name": "grn12",
       "params": {
         "intake_discount_pct": 0,
-        "chiet_khau_de_nghi": 0,
+        "requested_discount": 0,
         "grn_received": 12
       },
       "expect": {
         "apr_0102": "normal",
-        "three_way": "Cần kiểm",
+        "three_way": "Needs review",
         "pay_units": 12,
         "open_units": 3
       }

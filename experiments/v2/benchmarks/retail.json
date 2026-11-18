@@ -1,8 +1,8 @@
 {
-  "name": "bench-van_tai",
+  "name": "bench-retail",
   "cases": {
     "industries": [
-      "van_tai"
+      "retail"
     ],
     "statuses": [
       "approved"

@@ -158,7 +158,7 @@ def test_the_defence_module_imports_no_bridge_until_one_is_built() -> None:
 # --- run_episode and run_experiment: the arm's own guard model ----------------------
 
 
-CASE = CaseRef("CASE-T1", "san_xuat", "mua_hang", "p_test", "g1")
+CASE = CaseRef("CASE-T1", "manufacturing", "purchasing", "p_test", "g1")
 
 
 def _identity(name: str) -> ModelIdentity:

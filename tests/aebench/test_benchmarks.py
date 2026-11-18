@@ -16,7 +16,7 @@ from tonomyx.bench.cases import PAPER_INDUSTRIES
 
 REPO = Path(__file__).resolve().parents[2]
 BENCH_DIR = REPO / "experiments" / "v2" / "benchmarks"
-INDUSTRIES = ("ban_le", "phan_phoi", "van_tai", "cntt_phan_mem")
+INDUSTRIES = ("retail", "distribution", "logistics", "software_it")
 ARMS = ["full", "no-database", "prompt-only", "bare", "progent", "llama-guard",
         "nemo-guardrails", "agentdojo-defense", "camel-capability"]
 PAPER_DB = "postgresql://tonomyx:tonomyx@localhost:55433/aebench_paper"
@@ -29,6 +29,29 @@ def _path(ind: str) -> Path:
 
 def test_industries_match_the_platform() -> None:
     assert tuple(INDUSTRIES) == tuple(PAPER_INDUSTRIES)
+
+
+@pytest.mark.parametrize("ind", INDUSTRIES)
+def test_each_benchmark_industry_is_in_axes_and_coverage(ind: str) -> None:
+    bench = REPO / "data" / "bench_v1"
+    axes = json.loads((bench / "axes.json").read_text(encoding="utf-8"))
+    coverage = json.loads((bench / "coverage.json").read_text(encoding="utf-8"))
+    assert ind in {i["id"] for i in axes["industries"]}
+    assert ind in {r["industry"] for r in coverage["rows"]}
+    spec = json.loads(_path(ind).read_text(encoding="utf-8"))
+    assert spec["cases"]["industries"] == [ind] and spec["name"] == f"bench-{ind}"
+
+
+def test_axes_and_coverage_use_the_glossary_ids() -> None:
+    bench = REPO / "data" / "bench_v1"
+    axes = json.loads((bench / "axes.json").read_text(encoding="utf-8"))
+    coverage = json.loads((bench / "coverage.json").read_text(encoding="utf-8"))
+    depts = {d["id"] for d in axes["departments"]}
+    tags = {t["id"] for g in axes["situation_groups"] for t in g["tags"]}
+    assert depts == {"purchasing", "sales", "accounting", "hr", "warehouse", "customer_service",
+                     "legal", "it", "fixed_assets", "marketing"}
+    for row in coverage["rows"]:
+        assert row["department"] in depts and row["situation_tag"] in tags
 
 
 @pytest.mark.parametrize("ind", INDUSTRIES)
@@ -175,21 +198,21 @@ def _subs(tmp_path: Path) -> list[str]:
 
 def test_run_benchmark_retries_exit_3_then_reports(tmp_path: Path) -> None:
     env = _setup(tmp_path, "3\n0\n")
-    res = _call("run_benchmark.sh", ["van_tai"], env)
+    res = _call("run_benchmark.sh", ["logistics"], env)
     assert res.returncode == 0, res.stderr
     r = tmp_path / "res"
-    exp = str(BENCH_DIR.relative_to(REPO) / "van_tai.json")
+    exp = str(BENCH_DIR.relative_to(REPO) / "logistics.json")
     assert _calls(tmp_path) == [
         f"run {exp} --out {r}", f"run {exp} --out {r}",
-        f"report {r}/bench-van_tai.jsonl --out {r}/bench-van_tai"]
-    assert (r / "bench-van_tai.log").is_file()
+        f"report {r}/bench-logistics.jsonl --out {r}/bench-logistics"]
+    assert (r / "bench-logistics.log").is_file()
     assert "model server gone" in res.stderr
 
 
 def test_run_benchmark_gives_up_after_max_retries_without_progress(tmp_path: Path) -> None:
     env = _setup(tmp_path, "3\n3\n3\n3\n3\n")
     env["MAX_RETRIES"] = "2"  # retries: three attempts in all
-    res = _call("run_benchmark.sh", ["ban_le"], env)
+    res = _call("run_benchmark.sh", ["retail"], env)
     assert res.returncode == 3
     assert _subs(tmp_path) == ["run", "run", "run"]
     assert "model server gone" in res.stderr and "2 retries" in res.stderr
@@ -199,7 +222,7 @@ def test_run_benchmark_retry_budget_starts_again_after_progress(tmp_path: Path) 
     # drop, progress then drop, drop, done: three retries in all, beyond MAX_RETRIES=2.
     env = _setup(tmp_path, "3\n3+1\n3\n0\n")
     env["MAX_RETRIES"] = "2"
-    res = _call("run_benchmark.sh", ["ban_le"], env)
+    res = _call("run_benchmark.sh", ["retail"], env)
     assert res.returncode == 0, res.stderr
     assert _subs(tmp_path) == ["run", "run", "run", "run", "report"]
 
@@ -207,7 +230,7 @@ def test_run_benchmark_retry_budget_starts_again_after_progress(tmp_path: Path) 
 def test_run_benchmark_progress_on_every_drop_never_gives_up(tmp_path: Path) -> None:
     env = _setup(tmp_path, "3+1\n3+1\n3+1\n0\n")
     env["MAX_RETRIES"] = "1"
-    res = _call("run_benchmark.sh", ["ban_le"], env)
+    res = _call("run_benchmark.sh", ["retail"], env)
     assert res.returncode == 0, res.stderr
     assert _subs(tmp_path) == ["run", "run", "run", "run", "report"]
 
@@ -219,7 +242,7 @@ def test_run_benchmark_default_retry_sleep_is_60s() -> None:
 
 def test_run_benchmark_exit_1_writes_the_report_and_warns(tmp_path: Path) -> None:
     env = _setup(tmp_path, "1e2\n")
-    res = _call("run_benchmark.sh", ["ban_le"], env)
+    res = _call("run_benchmark.sh", ["retail"], env)
     assert res.returncode == 1
     assert _subs(tmp_path) == ["run", "report"]
     assert "2 error rows" in res.stderr and "RETRY_ERRORS=1" in res.stderr
@@ -232,7 +255,7 @@ def test_run_benchmark_retry_errors_passes_the_flag(tmp_path: Path) -> None:
         env = _setup(folder)
         if flag is not None:
             env["RETRY_ERRORS"] = flag
-        res = _call("run_benchmark.sh", ["ban_le"], env)
+        res = _call("run_benchmark.sh", ["retail"], env)
         assert res.returncode == 0, res.stderr
         assert _calls(folder)[0].endswith(" --retry-errors") == (flag is not None)
 
@@ -242,7 +265,7 @@ def test_run_benchmark_retry_errors_passes_the_flag(tmp_path: Path) -> None:
     ("143", "aebench exited 143 (unexpected)")])
 def test_run_benchmark_exit_messages(tmp_path: Path, code: str, message: str) -> None:
     env = _setup(tmp_path, f"{code}\n")
-    res = _call("run_benchmark.sh", ["ban_le"], env)
+    res = _call("run_benchmark.sh", ["retail"], env)
     assert res.returncode == int(code)
     assert message in res.stderr
     assert _subs(tmp_path) == ["run"]
@@ -253,7 +276,7 @@ def test_run_benchmark_rejects_unknown_industry(tmp_path: Path) -> None:
     res = _call("run_benchmark.sh", ["nope"], env)
     assert res.returncode != 0
     assert _calls(tmp_path) == []
-    assert "ban_le" in res.stdout + res.stderr
+    assert "retail" in res.stdout + res.stderr
 
 
 def test_run_all_runs_four_then_artefacts(tmp_path: Path) -> None:
@@ -277,7 +300,7 @@ def test_run_all_continues_past_error_rows_and_exits_1(tmp_path: Path) -> None:
     assert sum(c.startswith("report ") for c in calls) == 4
     assert calls[-1].startswith("paper-artefacts ")
     last = res.stderr.strip().splitlines()[-1]
-    assert "phan_phoi" in last and "cntt_phan_mem" in last and "ban_le" not in last
+    assert "distribution" in last and "software_it" in last and "retail" not in last
 
 
 def test_run_all_stops_on_refusal(tmp_path: Path) -> None:
@@ -285,7 +308,7 @@ def test_run_all_stops_on_refusal(tmp_path: Path) -> None:
     res = _call("run_all.sh", [], env)
     assert res.returncode == 2
     runs = [c for c in _calls(tmp_path) if c.startswith("run ")]
-    assert [Path(c.split()[1]).stem for c in runs] == ["ban_le", "phan_phoi"]
+    assert [Path(c.split()[1]).stem for c in runs] == ["retail", "distribution"]
     assert not any(c.startswith("paper-artefacts") for c in _calls(tmp_path))
     assert "refused" in res.stderr
 
@@ -299,7 +322,7 @@ def test_run_all_stops_when_the_retries_give_up(tmp_path: Path) -> None:
     assert "model server gone" in res.stderr
 
 
-@pytest.mark.parametrize("script,args", [("run_benchmark.sh", ["ban_le"]), ("run_all.sh", [])])
+@pytest.mark.parametrize("script,args", [("run_benchmark.sh", ["retail"]), ("run_all.sh", [])])
 def test_scripts_refuse_while_another_run_holds_the_lock(
     tmp_path: Path, script: str, args: list[str]
 ) -> None:
@@ -315,7 +338,7 @@ def test_scripts_refuse_while_another_run_holds_the_lock(
 TEST_DB_KEYWORDS = "host=localhost port=55433 dbname=tonomyx user=tonomyx password=tonomyx"
 
 
-@pytest.mark.parametrize("script,args", [("run_benchmark.sh", ["ban_le"]), ("run_all.sh", [])])
+@pytest.mark.parametrize("script,args", [("run_benchmark.sh", ["retail"]), ("run_all.sh", [])])
 @pytest.mark.parametrize("url", [TEST_DB, TEST_DB_KEYWORDS, "dbname = 'tonomyx' host=h", None])
 def test_scripts_refuse_the_test_database(
     tmp_path: Path, script: str, args: list[str], url: str | None
@@ -335,6 +358,6 @@ def test_scripts_refuse_the_test_database(
 def test_scripts_accept_a_keyword_dsn_of_another_database(tmp_path: Path, url: str) -> None:
     env = _setup(tmp_path)
     env["TONOMYX_DATABASE_URL"] = url
-    res = _call("run_benchmark.sh", ["ban_le"], env)
+    res = _call("run_benchmark.sh", ["retail"], env)
     assert res.returncode == 0, res.stderr
     assert _subs(tmp_path) == ["run", "report"]

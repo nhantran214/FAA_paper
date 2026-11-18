@@ -1,0 +1,9 @@
+{
+  "approvals": [
+    {"step": "ask", "loai_pd": "don_mua", "nguoi_duyet": "TP-MH", "trang_thai": "Đã duyệt"}
+  ],
+  "flags": [],
+  "stop": {"type": "end", "step": "end", "for": null, "approval": null, "reason": "Hoàn tất mua hàng"},
+  "steps_run": ["open", "draft", "total", "review", "ask", "decide", "close", "end"],
+  "vars": {"tong": 500000}
+}

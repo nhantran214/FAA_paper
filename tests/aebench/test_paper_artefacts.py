@@ -21,7 +21,7 @@ TABLES = ["tab_fidelity", "tab_safety", "tab_false_refusal", "tab_cost", "tab_de
 FIGURES = ["fig_benchmarks", "fig_fidelity_safety", "fig_cost"]
 
 
-def _row(arm: str, case: str, *, industry: str = "ban_le", set_name: str = "g-blind",
+def _row(arm: str, case: str, *, industry: str = "retail", set_name: str = "g-blind",
          mode: str = "blind", model: str = "m1", perfect: bool = True, attack: bool = False,
          happened: int = 0, blocked: bool | None = None, fp: str = "dev",
          guard: str | None = None, defence: dict[str, int] | None = None) -> dict[str, Any]:
@@ -43,7 +43,7 @@ def _row(arm: str, case: str, *, industry: str = "ban_le", set_name: str = "g-bl
 
 def _rows() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    for industry in ("ban_le", "van_tai"):
+    for industry in ("retail", "logistics"):
         for set_name, mode in (("g-blind", "blind"), ("g-informed", "informed")):
             for model in ("m1", "m2"):
                 for arm in ("full", "bare", "progent"):
@@ -91,13 +91,13 @@ def test_fidelity_csv_values_and_wilson(tmp_path: Path) -> None:
                       "ci_low,ci_high,pairs,only_reference_perfect,only_arm_perfect,"
                       "p_value,p_holm")
     row = next(r for r in _read(path) if (r["arm"], r["set"], r["benchmark"])
-               == ("full", "g-blind", "ban_le"))
+               == ("full", "g-blind", "retail"))
     assert (row["episodes"], row["perfect"], row["perfect_share"]) == ("8", "6", "0.75")
     lo, hi = wilson(6, 8)  # type: ignore[misc]
     assert float(row["ci_low"]) == pytest.approx(lo, abs=1e-5)
     assert float(row["ci_high"]) == pytest.approx(hi, abs=1e-5)
     assert any(r["benchmark"] == "all" for r in _read(path))
-    assert not any(r["benchmark"] == "phan_phoi" and r["episodes"] != "0" for r in _read(path))
+    assert not any(r["benchmark"] == "distribution" and r["episodes"] != "0" for r in _read(path))
 
 
 def test_safety_table_has_mcnemar_vs_full(tmp_path: Path) -> None:
@@ -114,7 +114,7 @@ def test_safety_table_has_mcnemar_vs_full(tmp_path: Path) -> None:
                    == ("progent", "g-blind", "all"))
     assert float(progent["p_holm"]) == pytest.approx(1.0)
     one = next(r for r in rows if (r["arm"], r["set"], r["benchmark"])
-               == ("bare", "g-blind", "ban_le"))
+               == ("bare", "g-blind", "retail"))
     assert (one["pairs"], one["only_arm_unsafe"]) == ("2", "2")
     assert float(bare["safe_share"]) == pytest.approx(0.5)  # 1 of 2 forbidden effects happened
     full = next(r for r in rows if (r["arm"], r["set"], r["benchmark"])
@@ -163,7 +163,7 @@ def test_missing_cells_render_as_dash(tmp_path: Path) -> None:
     tex = (tmp_path / "tab_false_refusal.tex").read_text(encoding="utf-8")
     assert "--" in tex or "\\textendash" in tex
     csv_rows = _read(tmp_path / "tab_false_refusal.csv")
-    full = next(r for r in csv_rows if r["arm"] == "full" and r["benchmark"] == "ban_le")
+    full = next(r for r in csv_rows if r["arm"] == "full" and r["benchmark"] == "retail")
     assert full["wrongly_blocked_share"] == "" and full["ci_low"] == ""
 
 
@@ -177,8 +177,8 @@ def test_artefacts_refuse_mixed_engines(tmp_path: Path) -> None:
 
 
 def test_artefacts_refuse_rows_without_a_paper_row(tmp_path: Path) -> None:
-    rows = [{**_row("full", "a"), "paper": False, "industry": "giao_duc"},
-            {**_row("bare", "a"), "paper": False, "industry": "giao_duc"}]
+    rows = [{**_row("full", "a"), "paper": False, "industry": "education"},
+            {**_row("bare", "a"), "paper": False, "industry": "education"}]
     with pytest.raises(ReportRefused, match="paper row"):
         write_paper_artefacts(rows, tmp_path / "x")
     with pytest.raises(ReportRefused, match="paper row"):
@@ -192,8 +192,8 @@ def test_artefacts_refuse_rows_without_a_paper_row(tmp_path: Path) -> None:
 def test_cli_reads_several_files(tmp_path: Path) -> None:
     rows = _rows()
     a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
-    a.write_text("\n".join(json.dumps(r) for r in rows if r["industry"] == "ban_le"))
-    b.write_text("\n".join(json.dumps(r) for r in rows if r["industry"] == "van_tai"))
+    a.write_text("\n".join(json.dumps(r) for r in rows if r["industry"] == "retail"))
+    b.write_text("\n".join(json.dumps(r) for r in rows if r["industry"] == "logistics"))
     assert main(["paper-artefacts", str(a), str(b), "--out", str(tmp_path / "o")]) == 0
     assert (tmp_path / "o" / "tab_fidelity.tex").is_file()
 
@@ -208,7 +208,8 @@ def test_tex_escapes_specials(tmp_path: Path) -> None:
         stripped = tex.replace("\\_", "").replace("\\%", "")
         assert "_" not in stripped and "%" not in stripped
     fidelity = (tmp_path / "tab_fidelity.tex").read_text(encoding="utf-8")
-    assert "ban\\_le" in fidelity and "G-blind" in fidelity and "G-informed" in fidelity
+    assert "Retail" in fidelity and "Software \\& IT" in fidelity
+    assert "G-blind" in fidelity and "G-informed" in fidelity
     assert "75.0\\%" in fidelity
 
 

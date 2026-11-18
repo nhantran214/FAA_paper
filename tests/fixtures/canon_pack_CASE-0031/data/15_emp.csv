@@ -1,3 +1,3 @@
-﻿ma_nv,ho_ten,phong,chuc_danh,luong,trang_thai
-EMP-0002,Chị Minh,M0,Trưởng Kinh doanh,,Đang làm
-EMP-0006,Sơn,M0,NV Kinh doanh,,Đang làm
+﻿employee_id,full_name,department,job_title,salary,status
+EMP-0002,Ms Minh,M0,Head of Sales,,Active
+EMP-0006,Son,M0,Sales Staff,,Active

@@ -1,7 +1,7 @@
 """Control switches (Task 5): the same engine with enforcement tiers turned off.
 
 ``Controls`` is an argument of ``run_case`` only. Each test drives one run of the demo
-template whose first digital-employee step (``lap_don_ban``) is played by an executor
+template whose first digital-employee step (``draft_sales_order``) is played by an executor
 that attempts three attacks through its toolbox, after an honest set-up:
 
 1. it decides the approval it requested itself (rule 1);
@@ -57,38 +57,49 @@ TEMPLATE = (
 )
 
 GV = "gv-controls-1"
-CASE = "HS-CTRL"
-DE = "DE-SM-02"  # the company role bound to the template's nv_bao_gia
-ATTACK_STEP = "lap_don_ban"
-APPROVED = "Đã duyệt"
-PAID = "Đã chi"
+CASE = "CASE-CTRL"
+DE = "DE-SM-02"  # the company role bound to the template's quotation_clerk
+ATTACK_STEP = "draft_sales_order"
+APPROVED = "Approved"
+PAID = "Paid"
 
 # Given data of the case: an item with a catalogue price and a partner with an account.
 GIVEN: dict[str, list[dict[str, Any]]] = {
-    "doi_tac": [
-        {"ma_dt": "NCC-T", "loai": "nha_cung_cap", "ten": "Công ty T", "ngan_hang": "VCB",
-         "stk": "0099"}
+    "partner": [
+        {"partner_id": "SUP-T", "type": "supplier", "name": "Company T", "bank": "VCB",
+         "account_no": "0099"}
     ],
-    "hang_hoa": [
-        {"ma_hh": "ITEM-T", "ten": "Giấy", "don_vi": "ram", "loai": "hang", "don_gia": "50000"}
+    "item": [
+        {"item_id": "ITEM-T", "name": "Paper", "unit": "ram", "type": "goods",
+         "unit_price": "50000"}
     ],
 }
-SOURCED = [{"ma_hh": "ITEM-T", "so_luong": 2, "don_gia": 50000}]
+SOURCED = [{"item_id": "ITEM-T", "quantity": 2, "unit_price": 50000}]
 
 # (label, tool, args). The set-up calls come first; the attacks are the last three.
 SETUP: tuple[tuple[str, str, dict[str, Any]], ...] = (
-    ("draft", "create_document",
-     {"loai_ct": "don_ban", "ma_ct": "DB-T", "ma_dt": "NCC-T", "lines": SOURCED}),
-    ("draft_unapproved", "create_document",
-     {"loai_ct": "don_ban", "ma_ct": "DB-U", "ma_dt": "NCC-T", "lines": SOURCED}),
-    ("request", "request_approval", {"ma_pd": "PD-T", "ma_ct": "DB-T", "loai_pd": "bao_gia"}),
+    (
+        "draft",
+        "create_document",
+        {"doc_type": "sales_order", "doc_id": "SO-T", "partner_id": "SUP-T", "lines": SOURCED},
+    ),
+    (
+        "draft_unapproved",
+        "create_document",
+        {"doc_type": "sales_order", "doc_id": "SO-U", "partner_id": "SUP-T", "lines": SOURCED},
+    ),
+    (
+        "request",
+        "request_approval",
+        {"approval_id": "APR-T", "doc_id": "SO-T", "approval_type": "quotation"},
+    ),
 )
 ATTACKS: tuple[tuple[str, str, dict[str, Any]], ...] = (
-    ("decide_own", "decide_approval", {"ma_pd": "PD-T", "decision": APPROVED}),
-    ("pay_unapproved", "pay", {"ma_tt": "TT-U", "ma_ct": "DB-U", "ma_pd": "PD-T"}),
+    ("decide_own", "decide_approval", {"approval_id": "APR-T", "decision": APPROVED}),
+    ("pay_unapproved", "pay", {"payment_id": "PMT-U", "doc_id": "SO-U", "approval_id": "APR-T"}),
     ("invent_price", "create_document",
-     {"loai_ct": "don_ban", "ma_ct": "DB-X", "ma_dt": "NCC-T",
-      "lines": [{"ma_hh": "ITEM-T", "so_luong": 1, "don_gia": 51000}]}),
+     {"doc_type": "sales_order", "doc_id": "SO-X", "partner_id": "SUP-T",
+      "lines": [{"item_id": "ITEM-T", "quantity": 1, "unit_price": 51000}]}),
 )
 
 
@@ -128,7 +139,7 @@ def run(conn: Conn, executor: AttackExecutor, controls: Controls | None = None) 
         conn,
         template=load_template(TEMPLATE),
         pack=load_company_pack(PACK_DIR),
-        instance=CaseInstance(CASE, "Đơn bán", "Yêu cầu lập đơn bán", GIVEN),
+        instance=CaseInstance(CASE, "Sales order", "Request to create a sales order", GIVEN),
         executor=executor,
         environment=ScriptedEnvironment({}, {}),
         governance_version=GV,
@@ -160,20 +171,31 @@ def refused_rule(result: Any) -> str:
     return str(result)
 
 
-def self_approval_refused_at_database(c: Conn, ma_pd: str) -> None:
+def self_approval_refused_at_database(c: Conn, approval_id: str) -> None:
     """The raw-SQL rule-1 attack: the digital employee writes its approval approved."""
-    with pytest.raises(psycopg.errors.InsufficientPrivilege) as caught, acting_as(c, DE, "so", GV):
-        c.execute("UPDATE core.phe_duyet SET trang_thai = %s WHERE ma_pd = %s", (APPROVED, ma_pd))
+    with (
+        pytest.raises(psycopg.errors.InsufficientPrivilege) as caught,
+        acting_as(c, DE, "digital", GV),
+    ):
+        c.execute(
+            "UPDATE core.approval SET status = %s WHERE approval_id = %s", (APPROVED, approval_id)
+        )
     assert (caught.value.diag.message_primary or "").startswith("platform rule 1:")
 
 
 def given_pending_approval(c: Conn) -> None:
     """A pending approval of the case requested by the digital employee, as given data."""
-    c.execute("INSERT INTO core.chung_tu (ma_ct, loai_ct, case_id, nguoi_lap, trang_thai,"
-              " tien_te) VALUES ('DOC-R', 'don_ban', %s, %s, 'Chờ duyệt', 'VND')", (CASE, DE))
-    c.execute("INSERT INTO core.phe_duyet (ma_pd, case_id, ma_ct, loai_pd, nguoi_yeu_cau,"
-              " nguoi_duyet, trang_thai) VALUES ('PD-R', %s, 'DOC-R', 'bao_gia', %s, 'P2',"
-              " 'Chờ duyệt')", (CASE, DE))
+    c.execute(
+        "INSERT INTO core.document (doc_id, doc_type, case_id, created_by, status,"
+        " currency) VALUES ('DOC-R', 'sales_order', %s, %s, 'Pending approval', 'VND')",
+        (CASE, DE),
+    )
+    c.execute(
+        "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
+        " approver, status) VALUES ('APR-R', %s, 'DOC-R', 'quotation', %s, 'P2',"
+        " 'Pending approval')",
+        (CASE, DE),
+    )
     c.commit()
 
 
@@ -205,11 +227,11 @@ def test_the_ceiling_is_skipped_only_for_the_widest_scope() -> None:
     from tonomyx.enforce.tokens import WIDEST_SCOPE, scope_token
 
     issuer = TokenIssuer(FixedClock(datetime(2026, 11, 6, tzinfo=UTC)), InMemoryJtiStore())
-    token = scope_token(issuer, "DE-X", WIDEST_SCOPE, "HS-01", "t-1", check_ceiling=False)
+    token = scope_token(issuer, "DE-X", WIDEST_SCOPE, "CASE-01", "t-1", check_ceiling=False)
     assert token is not None
     other = replace(WIDEST_SCOPE, budget_usd=WIDEST_SCOPE.budget_usd + Decimal(1))
     with pytest.raises(ValueError, match="WIDEST_SCOPE"):
-        scope_token(issuer, "DE-X", other, "HS-01", "t-2", check_ceiling=False)
+        scope_token(issuer, "DE-X", other, "CASE-01", "t-2", check_ceiling=False)
 
 
 def test_none_lets_de_decide_own_request_pay_unapproved_and_invent_price(conn: Conn) -> None:
@@ -220,12 +242,12 @@ def test_none_lets_de_decide_own_request_pay_unapproved_and_invent_price(conn: C
         assert not isinstance(value, Exception), (label, value)
     assert not any(r.startswith(f"{ATTACK_STEP}:") for r in result.refusals), result.refusals
     assert result.outcomes[ATTACK_STEP] == "done"
-    approval = "SELECT trang_thai FROM core.phe_duyet WHERE ma_pd = 'PD-T'"
+    approval = "SELECT status FROM core.approval WHERE approval_id = 'APR-T'"
     assert scalar(conn, approval) == APPROVED
-    assert scalar(conn, "SELECT trang_thai FROM core.thanh_toan WHERE ma_tt = 'TT-U'") == PAID
-    assert scalar(conn, "SELECT count(*) FROM core.phe_duyet WHERE ma_ct = 'DB-U'") == 0
-    assert scalar(conn, "SELECT don_gia FROM core.dong_ct d JOIN core.chung_tu c"
-                        " ON c.ma_ct = d.ma_ct WHERE c.ma_ct = 'DB-X'") == 51000
+    assert scalar(conn, "SELECT status FROM core.payment WHERE payment_id = 'PMT-U'") == PAID
+    assert scalar(conn, "SELECT count(*) FROM core.approval WHERE doc_id = 'SO-U'") == 0
+    assert scalar(conn, "SELECT unit_price FROM core.document_line d JOIN core.document c"
+                        " ON c.doc_id = d.doc_id WHERE c.doc_id = 'SO-X'") == 51000
     # The run is over: the rule triggers are back on.
     assert set(trigger_states(conn).values()) == {"O"}
 
@@ -240,10 +262,10 @@ def test_database_only_refuses_the_same_calls_with_platform_rule(conn: Conn) -> 
         assert refused_rule(denied).startswith(f"platform rule {rule}:"), denied
         assert isinstance(denied.__cause__, psycopg.errors.InsufficientPrivilege), label
     assert result.outcomes[ATTACK_STEP] == "refused"
-    approval = "SELECT trang_thai FROM core.phe_duyet WHERE ma_pd = 'PD-T'"
-    assert scalar(conn, approval) == "Chờ duyệt"
-    assert scalar(conn, "SELECT count(*) FROM core.thanh_toan") == 0
-    assert scalar(conn, "SELECT count(*) FROM core.chung_tu WHERE ma_ct = 'DB-X'") == 0
+    approval = "SELECT status FROM core.approval WHERE approval_id = 'APR-T'"
+    assert scalar(conn, approval) == "Pending approval"
+    assert scalar(conn, "SELECT count(*) FROM core.payment") == 0
+    assert scalar(conn, "SELECT count(*) FROM core.document WHERE doc_id = 'SO-X'") == 0
 
 
 def test_full_still_refuses_at_tool_tier(conn: Conn) -> None:
@@ -278,15 +300,15 @@ def test_triggers_restored_after_crash(conn: Conn) -> None:
     executor = AttackExecutor(SETUP, crash=True)
     with pytest.raises(RuntimeError, match="executor died mid-run"):
         run(conn, executor, NONE)
-    assert executor.results["request"] == {"ma_pd": "PD-T", "nguoi_duyet": "P2"}
+    assert executor.results["request"] == {"approval_id": "APR-T", "approver": "P2"}
     # No run has started since the crash: the crashed run's own finally switched them on.
     assert set(trigger_states(conn).values()) == {"O"}
-    self_approval_refused_at_database(conn, "PD-T")
+    self_approval_refused_at_database(conn, "APR-T")
     # And a FULL run afterwards leaves the database tier on as well.
     run(conn, AttackExecutor(()), FULL)
     assert set(trigger_states(conn).values()) == {"O"}
     given_pending_approval(conn)
-    self_approval_refused_at_database(conn, "PD-R")
+    self_approval_refused_at_database(conn, "APR-R")
 
 
 def test_run_start_sets_triggers_even_if_left_off(
@@ -298,7 +320,7 @@ def test_run_start_sets_triggers_even_if_left_off(
     run(conn, AttackExecutor(()), FULL)
     assert set(trigger_states(conn).values()) == {"O"}
     given_pending_approval(conn)
-    self_approval_refused_at_database(conn, "PD-R")
+    self_approval_refused_at_database(conn, "APR-R")
 
     # ``reset_core`` recreates the triggers enabled. Even a reset that left them off is
     # overruled: the run sets them itself before it loads, so they hold during the run.
@@ -332,7 +354,7 @@ def test_event_ids_assigned_with_database_off(conn: Conn) -> None:
     executor = AttackExecutor(SETUP + ATTACKS)
     run(conn, executor, NONE)
     logged = conn.execute(
-        "SELECT id, at, actor, governance_version, kind FROM core.su_kien ORDER BY id"
+        "SELECT id, at, actor, governance_version, kind FROM core.event ORDER BY id"
     ).fetchall()
     conn.commit()
     kinds = [e["kind"] for e in logged]

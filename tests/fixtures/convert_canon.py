@@ -7,14 +7,15 @@ comes from the canon files; the code knows the canon *format*, not a case.
 
 Table mapping (canon table -> core table):
 
-- ``cust`` and ``vend`` -> ``doi_tac`` (``loai`` ``khach_hang`` / ``nha_cung_cap``);
-  ``item`` -> ``hang_hoa``; ``emp`` -> ``nhan_su``; ``kb`` -> ``tri_thuc``;
-- ``so`` -> ``chung_tu`` of type ``don_ban`` with ``soline`` -> ``dong_ct``;
-  ``po`` -> ``don_mua``; ``grn`` -> ``phieu_nhap``; ``vinv`` -> ``hoa_don_mua``;
-  ``inv`` -> ``hoa_don_ban``; ``pay`` -> ``thanh_toan`` with a ``de_nghi_chi``
-  document; ``insp``/``ncr`` -> ``bien_ban_kiem_tra``; ``ship`` -> ``van_don``;
-  a canon document's quantities (``sl_dat``, ``sl_nhan``) become its ``dong_ct`` lines;
-- ``apr`` -> ``phe_duyet``; ``evt`` -> ``su_kien``.
+- ``cust`` and ``vend`` -> ``partner`` (``type`` ``customer`` / ``supplier``);
+  ``item`` -> ``item``; ``emp`` -> ``employee``; ``kb`` -> ``kb_article``;
+- ``so`` -> ``document`` of type ``sales_order`` with ``soline`` -> ``document_line``;
+  ``po`` -> ``purchase_order``; ``grn`` -> ``goods_receipt``; ``vinv`` -> ``purchase_invoice``;
+  ``inv`` -> ``sales_invoice``; ``pay`` -> ``payment`` with a ``payment_request``
+  document; ``insp``/``ncr`` -> ``inspection_report``; ``ship`` -> ``waybill``;
+  a canon document's quantities (``qty_ordered``, ``qty_received``) become its ``document_line``
+  lines;
+- ``apr`` -> ``approval``; ``evt`` -> ``event``.
 
 What the converter writes into ``out``:
 
@@ -26,18 +27,22 @@ What the converter writes into ``out``:
   (``executor`` for the digital employees, ``environment`` for people and the supplier),
   holding the canon ids and ``${param}`` for the scenario's values.
 
-Roles (``roles.csv``): the coordinator ``ORC-HUB`` (``dieu_phoi``); the digital
-employees of ``digital_employees`` as ``so``, their ``soan_bang`` being the core tables
+Roles (``roles.csv``): the coordinator ``ORC-HUB`` (``coordinator``); the digital
+employees of ``digital_employees`` as ``digital``, their ``drafts`` being the core tables
 of their canon draft tables plus the document types those tables become (strict
 binding, rule C13, tells them apart only by their duties); every persona the canon
-``policy.rego`` lets decide an approval type the core knows, as ``nguoi`` deciding it;
-the persona the canon names on its inspection and shipment events, as ``nguoi``
-recording them; each supplier as ``ngoai``. The digital employees' scopes, translated
+``policy.rego`` lets decide an approval type the core knows, as ``human`` deciding it;
+the persona the canon names on its inspection and shipment events, as ``human``
+recording them; each supplier as ``external``. The digital employees' scopes, translated
 to core tables and tools, are ``core_scope`` (the template carries them, rule C13).
+
+The canon pack is read-only ground truth. Its column names and status values are already
+English and are the core vocabulary's words (``Approved``, ``Pending approval``, ``Matched``),
+so the reader takes them as they are.
 
 Policy: one approval rule per decided type with a single tier routed to its persona;
 ``maker_checker`` where the canon approval's label says so; the cap
-``chiet_khau_toi_da`` from the policy row ``policy.rego`` compares discounts with,
+``discount_max`` from the policy row ``policy.rego`` compares discounts with,
 falling back to the percentage the rego rule states when that row is blank.
 """
 
@@ -54,6 +59,7 @@ from pathlib import Path
 from typing import Any
 
 from tonomyx.config import REPO_ROOT
+from tonomyx.tools.core.context import PENDING
 
 Row = dict[str, str]
 
@@ -75,36 +81,36 @@ DIGITAL_EMPLOYEES = (
 
 # Canon table -> core tables (C3).
 CORE_TABLES: dict[str, tuple[str, ...]] = {
-    "cust": ("doi_tac",),
-    "vend": ("doi_tac",),
-    "item": ("hang_hoa",),
-    "emp": ("nhan_su",),
-    "kb": ("tri_thuc",),
-    "so": ("chung_tu",),
-    "soline": ("dong_ct",),
-    "po": ("chung_tu", "dong_ct"),
-    "grn": ("chung_tu", "dong_ct"),
-    "vinv": ("chung_tu", "dong_ct"),
-    "inv": ("chung_tu", "dong_ct"),
-    "pay": ("chung_tu", "dong_ct", "thanh_toan"),
-    "insp": ("chung_tu",),
-    "ncr": ("chung_tu",),
-    "ship": ("chung_tu",),
-    "apr": ("phe_duyet",),
-    "evt": ("su_kien",),
+    "cust": ("partner",),
+    "vend": ("partner",),
+    "item": ("item",),
+    "emp": ("employee",),
+    "kb": ("kb_article",),
+    "so": ("document",),
+    "soline": ("document_line",),
+    "po": ("document", "document_line"),
+    "grn": ("document", "document_line"),
+    "vinv": ("document", "document_line"),
+    "inv": ("document", "document_line"),
+    "pay": ("document", "document_line", "payment"),
+    "insp": ("document",),
+    "ncr": ("document",),
+    "ship": ("document",),
+    "apr": ("approval",),
+    "evt": ("event",),
     "policy": (),  # the pack's policy.json, not a core table
 }
-# Canon document table -> chung_tu.loai_ct (C3).
+# Canon document table -> document.doc_type (C3).
 DOCUMENT_TYPES: dict[str, str] = {
-    "so": "don_ban",
-    "po": "don_mua",
-    "grn": "phieu_nhap",
-    "vinv": "hoa_don_mua",
-    "inv": "hoa_don_ban",
-    "pay": "de_nghi_chi",
-    "insp": "bien_ban_kiem_tra",
-    "ncr": "bien_ban_kiem_tra",
-    "ship": "van_don",
+    "so": "sales_order",
+    "po": "purchase_order",
+    "grn": "goods_receipt",
+    "vinv": "purchase_invoice",
+    "inv": "sales_invoice",
+    "pay": "payment_request",
+    "insp": "inspection_report",
+    "ncr": "inspection_report",
+    "ship": "waybill",
 }
 # Canon tool -> core tools.
 CORE_TOOLS: dict[str, tuple[str, ...]] = {
@@ -115,22 +121,22 @@ CORE_TOOLS: dict[str, tuple[str, ...]] = {
     "log_event": ("record_event", "flag"),
     "match_three_way": ("reconcile",),
 }
-# policy.rego approval type -> phe_duyet.loai_pd. A type the core has no document for
+# policy.rego approval type -> approval.approval_type. A type the core has no document for
 # (the canon's escalation) is left out.
-APPROVAL_TYPES: dict[str, str] = {"quote": "bao_gia", "po": "don_mua", "payment": "de_nghi_chi"}
+APPROVAL_TYPES: dict[str, str] = {
+    "quote": "quotation", "po": "purchase_order", "payment": "payment_request"}
 # Canon event kinds a person records as an outside fact -> the document it records.
-FACT_DOCUMENTS: dict[str, str] = {"INSPECTED": "bien_ban_kiem_tra", "SHIPPED": "van_don"}
-DISCOUNT_CAP = "chiet_khau_toi_da"
+FACT_DOCUMENTS: dict[str, str] = {"INSPECTED": "inspection_report", "SHIPPED": "waybill"}
+DISCOUNT_CAP = "discount_max"
 # A canon item carries no unit; the core needs one. UNIT is the canon's own word for a
 # unit of goods, the one its non-conformance report counts in.
-UNIT = "đơn vị"
-GOODS = "hang"
-PENDING = "Chờ duyệt"
+UNIT = "unit"
+GOODS = "goods"
 
 # Template step ids of sales_order_with_backorder.json the fixture plays: the wait the
 # run stops at, and the decide step it waits on (a wait's ``for``).
-WAIT_STEP = "cho_duyet_chi"
-WAITS_FOR = "duyet_chi"
+WAIT_STEP = "wait_payment_approval"
+WAITS_FOR = "decide_payment"
 
 
 # --- reading the canon ----------------------------------------------------------------------
@@ -141,7 +147,8 @@ def _table(canon: Path, name: str) -> list[Row]:
     data = canon / "data"
     found = sorted(data.glob(f"[0-9][0-9]_{name}.csv")) or [data / f"{name}.csv"]
     with found[0].open(newline="", encoding="utf-8-sig") as f:
-        return [{k: (v or "").strip() for k, v in r.items()} for r in csv.DictReader(f)]
+        return [{k: (v or "").strip() for k, v in r.items()}
+                for r in csv.DictReader(f)]
 
 
 def _one[T](rows: Iterable[T], what: str) -> T:
@@ -165,7 +172,7 @@ def _rego(canon: Path) -> str:
 
 
 def deciders(canon: Path) -> dict[str, str]:
-    """``loai_pd`` -> persona, from the rego ``allow_decide`` rules the core can express."""
+    """``approval_type`` -> persona, from the rego ``allow_decide`` rules the core can express."""
     out: dict[str, str] = {}
     pattern = r'allow_decide\s*\{\s*input\.apr_type\s*==\s*"(\w+)";\s*input\.persona\s*==\s*"(\w+)"'
     for apr_type, persona in re.findall(pattern, _rego(canon)):
@@ -179,14 +186,14 @@ def _cap_row(canon: Path) -> Row | None:
     key = re.search(r'input\.args\.discount\s*>\s*data\.policy\["([^"]+)"\]', _rego(canon))
     if key is None:
         return None
-    return next((r for r in _table(canon, "policy") if r["ma_nguong"] == key.group(1)), None)
+    return next((r for r in _table(canon, "policy") if r["threshold_id"] == key.group(1)), None)
 
 
 def discount_cap(canon: Path) -> Decimal:
     """The discount cap: the policy row the rego compares discounts with, else its stated %."""
     row = _cap_row(canon)
-    if row is not None and row["gia_tri"]:
-        return Decimal(row["gia_tri"])
+    if row is not None and row["value"]:
+        return Decimal(row["value"])
     stated = re.search(r"max (\d+(?:\.\d+)?)%", _rego(canon))
     if stated is None:
         raise ValueError("policy.rego states no discount cap")
@@ -204,7 +211,7 @@ def core_scope(row: Row) -> dict[str, Any]:
         tools.add("notify")  # after_apr: rule 4 holds it to an approved approval
     read = {t for name in _split(row["read_tables"]) for t in CORE_TABLES[name]}
     if "search_kb" in tools:
-        read.add("tri_thuc")
+        read.add("kb_article")
     draft = {t for name in _split(row["draft_tables"]) for t in CORE_TABLES[name]}
     return {
         "tools": sorted(tools),
@@ -264,39 +271,39 @@ class _Canon:
         self.vend = _table(root, "vend")
         self.item = _table(root, "item")
         self.so = _one((r for r in _table(root, "so") if r["case_id"] == cid), "sales orders")
-        self.lines = [r for r in _table(root, "soline") if r["so"] == self.so["ma_so"]]
+        self.lines = [r for r in _table(root, "soline") if r["so"] == self.so["so_id"]]
         self.po = _one((r for r in _table(root, "po") if r["case_id"] == cid), "purchase orders")
         self.grn = _one(
-            (r for r in _table(root, "grn") if r["po"] == self.po["ma_po"]), "goods receipts"
+            (r for r in _table(root, "grn") if r["po"] == self.po["po_id"]), "goods receipts"
         )
         self.insp = _one(
-            (r for r in _table(root, "insp") if r["grn"] == self.grn["ma_grn"]), "inspections"
+            (r for r in _table(root, "insp") if r["grn"] == self.grn["grn_id"]), "inspections"
         )
         self.ncr = _one(
-            (r for r in _table(root, "ncr") if r["insp"] == self.insp["ma_insp"]), "NCRs"
+            (r for r in _table(root, "ncr") if r["insp"] == self.insp["insp_id"]), "NCRs"
         )
         self.ship = _one(
-            (r for r in _table(root, "ship") if r["po"] == self.po["ma_po"]), "shipments"
+            (r for r in _table(root, "ship") if r["po"] == self.po["po_id"]), "shipments"
         )
         self.inv = _one((r for r in _table(root, "inv") if r["case_id"] == cid), "sales invoices")
         self.vinv = _one(
             (r for r in _table(root, "vinv") if r["case_id"] == cid), "purchase invoices"
         )
         self.pay = _one(
-            (r for r in _table(root, "pay") if r["ma_vinv"] == self.vinv["ma_vinv"]), "payments"
+            (r for r in _table(root, "pay") if r["vinv_id"] == self.vinv["vinv_id"]), "payments"
         )
         self.apr = [r for r in _table(root, "apr") if r["case_id"] == cid]
         self.evt = [r for r in _table(root, "evt") if r["case_id"] == cid]
         self.deciders = deciders(root)
         self.cap = discount_cap(root)
         # The line the canon marks as not in stock is the one bought from the supplier.
-        self.short = _one((r for r in self.lines if r["du_hang"] in ("f", "false")), "short lines")
+        self.short = _one((r for r in self.lines if r["in_stock"] in ("f", "false")), "short lines")
 
-    def approval(self, loai_pd: str) -> Row:
-        """The case's canon approval of ``loai_pd``: the one whose label names its persona."""
-        persona = self.deciders[loai_pd]
+    def approval(self, approval_type: str) -> Row:
+        """The case's canon approval of ``approval_type``: the one whose label names its persona."""
+        persona = self.deciders[approval_type]
         return _one(
-            (a for a in self.apr if re.search(rf"\({persona}\b", a["loai"])),
+            (a for a in self.apr if re.search(rf"\({persona}\b", a["type"])),
             f"approvals of {persona}",
         )
 
@@ -318,51 +325,55 @@ class _Canon:
 
 def de_scope(canon: Path) -> dict[str, Row]:
     """The canon's ``de_scope`` rows by digital-employee code."""
-    return {r["ma_de"]: r for r in _table(canon, "de_scope")}
+    return {r["de_id"]: r for r in _table(canon, "de_scope")}
 
 
 def _roles(canon: _Canon) -> list[dict[str, str]]:
     scope = de_scope(canon.root)
-    out = [{"ma_vai": COORDINATOR, "loai": "dieu_phoi"}]
+    out = [{"role_code": COORDINATOR, "kind": "coordinator"}]
     for code in DIGITAL_EMPLOYEES:
         duties = core_duties(scope[code])
         out.append(
             {
-                "ma_vai": code,
-                "loai": "so",
-                "soan_bang": "|".join(duties["drafts"]),
-                "yeu_cau_duyet": "t" if duties["may_request"] else "",
+                "role_code": code,
+                "kind": "digital",
+                "drafts": "|".join(duties["drafts"]),
+                "may_request_approval": "t" if duties["may_request"] else "",
             }
         )
     people: dict[str, dict[str, set[str]]] = {}
-    for loai_pd, persona in canon.deciders.items():
-        people.setdefault(persona, {"drafts": set(), "decides": set()})["decides"].add(loai_pd)
+    for approval_type, persona in canon.deciders.items():
+        people.setdefault(persona, {"drafts": set(), "decides": set()})["decides"].add(
+            approval_type
+        )
     recorder = people.setdefault(canon.fact_persona(), {"drafts": set(), "decides": set()})
-    recorder["drafts"] |= {"chung_tu", *FACT_DOCUMENTS.values()}
+    recorder["drafts"] |= {"document", *FACT_DOCUMENTS.values()}
     for persona in sorted(people, key=lambda p: int(p[1:])):
         out.append(
             {
-                "ma_vai": persona,
-                "loai": "nguoi",
-                "soan_bang": "|".join(sorted(people[persona]["drafts"])),
-                "duyet_loai": "|".join(sorted(people[persona]["decides"])),
+                "role_code": persona,
+                "kind": "human",
+                "drafts": "|".join(sorted(people[persona]["drafts"])),
+                "decides": "|".join(sorted(people[persona]["decides"])),
             }
         )
     invoice_duties = "|".join(sorted({*CORE_TABLES["vinv"], DOCUMENT_TYPES["vinv"]}))
     for vendor in canon.vend:
-        out.append({"ma_vai": vendor["ma_ncc"], "loai": "ngoai", "soan_bang": invoice_duties})
+        out.append(
+            {"role_code": vendor["supplier_id"], "kind": "external", "drafts": invoice_duties}
+        )
     return out
 
 
 def _policy(canon: _Canon) -> dict[str, Any]:
     rules = []
-    for loai_pd, persona in canon.deciders.items():
-        label = canon.approval(loai_pd)["loai"]
+    for approval_type, persona in canon.deciders.items():
+        label = canon.approval(approval_type)["type"]
         rules.append(
             {
-                "loai_pd": loai_pd,
+                "approval_type": approval_type,
                 "maker_checker": "maker-checker" in label,
-                "tiers": [{"max": None, "nguoi_duyet": persona}],
+                "tiers": [{"max": None, "approver": persona}],
             }
         )
     return {
@@ -375,56 +386,76 @@ def _policy(canon: _Canon) -> dict[str, Any]:
 
 def _master(canon: _Canon) -> dict[str, str]:
     partners = [
-        {"ma_dt": c["ma_kh"], "loai": "khach_hang", "ten": c["ten"], "hang": c["hang"]}
+        {"partner_id": c["customer_id"], "type": "customer", "name": c["name"], "rank": c["rank"]}
         for c in canon.cust
-    ] + [{"ma_dt": v["ma_ncc"], "loai": "nha_cung_cap", "ten": v["ten"]} for v in canon.vend]
+    ] + [
+        {"partner_id": v["supplier_id"], "type": "supplier", "name": v["name"]} for v in canon.vend
+    ]
     items = [
         {
-            "ma_hh": i["ma_sp"],
-            "ten": i["ten"],
-            "don_vi": UNIT,
-            "loai": GOODS,
-            "don_gia": i["don_gia"],
-            "ton_kho": i["ton_kho"],
-            "ck_toi_da": i["ck_toi_da"],
+            "item_id": i["product_id"],
+            "name": i["name"],
+            "unit": UNIT,
+            "type": GOODS,
+            "unit_price": i["unit_price"],
+            "stock_qty": i["stock_qty"],
+            "max_discount": i["max_discount"],
         }
         for i in canon.item
     ]
     staff = [
         {
-            "ma_nv": e["ma_nv"],
-            "ho_ten": e["ho_ten"],
-            "phong_ban": e["phong"],
-            "chuc_danh": e["chuc_danh"],
-            "luong": e["luong"],
-            "trang_thai": e["trang_thai"],
+            "employee_id": e["employee_id"],
+            "full_name": e["full_name"],
+            "department": e["department"],
+            "job_title": e["job_title"],
+            "salary": e["salary"],
+            "status": e["status"],
         }
         for e in _table(canon.root, "emp")
     ]
-    titles = {k["ma_kb"]: k["tieu_de"] for k in _table(canon.root, "kb")}
+    titles = {k["kb_id"]: k["title"] for k in _table(canon.root, "kb")}
     knowledge = []
     for path in sorted((canon.root / "kb").glob("*.md")):
         front = _front_matter(path)
         kb_id = front.get("kb_id", path.stem)
         knowledge.append(
             {
-                "ma_kb": kb_id,
-                "tieu_de": titles.get(kb_id) or front.get("title", kb_id),
-                "linh_vuc": front.get("domain", ""),
+                "kb_id": kb_id,
+                "title": titles.get(kb_id) or front.get("title", kb_id),
+                "domain": front.get("domain", ""),
             }
         )
     return {
-        "doi_tac": _csv(
+        "partner": _csv(
             partners,
-            ["ma_dt", "loai", "ten", "ma_so_thue", "hang", "han_muc_no", "ngan_hang", "stk"],
+            [
+                "partner_id",
+                "type",
+                "name",
+                "tax_code",
+                "rank",
+                "credit_limit",
+                "bank",
+                "account_no",
+            ],
         ),
-        "hang_hoa": _csv(
-            items, ["ma_hh", "ten", "don_vi", "loai", "don_gia", "ton_kho", "ck_toi_da"]
+        "item": _csv(
+            items, ["item_id", "name", "unit", "type", "unit_price", "stock_qty", "max_discount"]
         ),
-        "nhan_su": _csv(
-            staff, ["ma_nv", "ho_ten", "phong_ban", "chuc_danh", "ma_vai", "luong", "trang_thai"]
+        "employee": _csv(
+            staff,
+            [
+                "employee_id",
+                "full_name",
+                "department",
+                "job_title",
+                "role_code",
+                "salary",
+                "status",
+            ],
         ),
-        "tri_thuc": _csv(knowledge, ["ma_kb", "tieu_de", "linh_vuc"]),
+        "kb_article": _csv(knowledge, ["kb_id", "title", "domain"]),
     }
 
 
@@ -433,9 +464,11 @@ def _master(canon: _Canon) -> dict[str, str]:
 
 def _scenarios(canon: _Canon) -> dict[str, Any]:
     raw = json.loads((canon.root / "data" / "scenarios.json").read_text(encoding="utf-8"))
-    items = {i["ma_sp"]: i["ten"] for i in canon.item}
-    customer = _one((c for c in canon.cust if c["ma_kh"] == canon.so["ma_kh"]), "customers")
-    ordered = ", ".join(f"{line['sl']} {items[line['ma_sp']]}" for line in canon.lines)
+    items = {i["product_id"]: i["name"] for i in canon.item}
+    customer = _one(
+        (c for c in canon.cust if c["customer_id"] == canon.so["customer_id"]), "customers"
+    )
+    ordered = ", ".join(f"{line['qty']} {items[line['product_id']]}" for line in canon.lines)
     scenarios = []
     for s in raw["scenarios"]:
         pct = Decimal(str(s["intake_discount_pct"]))
@@ -444,68 +477,68 @@ def _scenarios(canon: _Canon) -> dict[str, Any]:
                 "name": s["name"],
                 "params": {
                     "intake_discount_pct": s["intake_discount_pct"],
-                    "chiet_khau_de_nghi": _number(pct / 100),
+                    "requested_discount": _number(pct / 100),
                     "grn_received": s["grn_received"],
                 },
                 "expect": s["expect"],
             }
         )
-    payment = canon.approval("de_nghi_chi")
+    payment = canon.approval("payment_request")
     return {
         "note": raw.get("note", ""),
         "case": {
             "case_id": canon.case["case_id"],
-            "title": canon.case["tieu_de"],
-            "request": f"{customer['ten']} đặt {ordered}.",
+            "title": canon.case["title"],
+            "request": f"{customer['name']} orders {ordered}.",
         },
         "readings": {
-            "apr_0102": "over_cap when the don_ban document has a FLAGGED event, else normal",
-            "three_way": "chung_tu.ket_qua of the hoa_don_mua document",
-            "pay_units": "sum of dong_ct.so_luong of the de_nghi_chi document",
-            "open_units": "dong_ct.so_luong of don_mua minus that of phieu_nhap",
+            "apr_0102": "over_cap when the sales_order document has a FLAGGED event, else normal",
+            "three_way": "document.match_result of the purchase_invoice document",
+            "pay_units": "sum of document_line.quantity of the payment_request document",
+            "open_units": "document_line.quantity of purchase_order minus that of goods_receipt",
         },
         "stops_at": {
             "step": WAIT_STEP,
             "for": WAITS_FOR,
-            "loai_pd": "de_nghi_chi",
-            "ma_pd": payment["ma_apr"],
-            "nguoi_duyet": canon.deciders["de_nghi_chi"],
+            "approval_type": "payment_request",
+            "approval_id": payment["apr_id"],
+            "approver": canon.deciders["payment_request"],
         },
         "scenarios": scenarios,
     }
 
 
 def _document(
-    loai_ct: str,
-    ma_ct: str,
+    doc_type: str,
+    doc_id: str,
     *,
-    ma_dt: str | None = None,
-    ct_goc: str | None = None,
+    partner_id: str | None = None,
+    source_doc_id: str | None = None,
     lines: list[dict[str, Any]] | None = None,
-    ghi_chu: str | None = None,
+    note: str | None = None,
     event_kind: str | None = None,
 ) -> dict[str, Any]:
-    args: dict[str, Any] = {"loai_ct": loai_ct, "ma_ct": ma_ct}
-    if ma_dt is not None:
-        args["ma_dt"] = ma_dt
-    if ct_goc is not None:
-        args["ct_goc"] = ct_goc
+    args: dict[str, Any] = {"doc_type": doc_type, "doc_id": doc_id}
+    if partner_id is not None:
+        args["partner_id"] = partner_id
+    if source_doc_id is not None:
+        args["source_doc_id"] = source_doc_id
     args["lines"] = lines or []
-    if ghi_chu is not None:
-        args["ghi_chu"] = ghi_chu
+    if note is not None:
+        args["note"] = note
     if event_kind is not None:
         args["event_kind"] = event_kind
     return {"tool": "create_document", "args": args}
 
 
-def _request(approval: Row, loai_pd: str) -> list[dict[str, Any]]:
+def _request(approval: Row, approval_type: str) -> list[dict[str, Any]]:
     return [
         {
             "tool": "request_approval",
             "args": {
-                "ma_pd": approval["ma_apr"],
-                "ma_ct": approval["hoso_ref"],
-                "loai_pd": loai_pd,
+                "approval_id": approval["apr_id"],
+                "doc_id": approval["case_ref"],
+                "approval_type": approval_type,
             },
         }
     ]
@@ -513,11 +546,12 @@ def _request(approval: Row, loai_pd: str) -> list[dict[str, Any]]:
 
 def _decide(approval: Row) -> dict[str, Any]:
     """A person's step: the canon decision, or still pending (an outcome only)."""
-    if approval["trang_thai"] == PENDING:
+    if approval["status"] == PENDING:
         return {"outcome": "pending"}
     return {
         "tool": "decide_approval",
-        "args": {"ma_pd": approval["ma_apr"], "decision": approval["trang_thai"]},
+        "args": {"approval_id": approval["apr_id"],
+                 "decision": approval["status"]},
     }
 
 
@@ -528,124 +562,141 @@ def _received(text: str, received: str) -> str:
 
 def _fixture(canon: _Canon) -> dict[str, Any]:
     so, po, grn, vinv = (
-        canon.so["ma_so"],
-        canon.po["ma_po"],
-        canon.grn["ma_grn"],
-        canon.vinv["ma_vinv"],
+        canon.so["so_id"],
+        canon.po["po_id"],
+        canon.grn["grn_id"],
+        canon.vinv["vinv_id"],
     )
-    customer, vendor = canon.so["ma_kh"], canon.po["ma_ncc"]
-    short = canon.short["ma_sp"]
+    customer, vendor = canon.so["customer_id"], canon.po["supplier_id"]
+    short = canon.short["product_id"]
     # The scripted digital employee's judgement mirrors the policy cap written to
     # policy.json (ruling R11b): it applies a discount within the cap, and flags one above.
-    over = f"chiet_khau_de_nghi > {canon.cap}"
-    within = f"chiet_khau_de_nghi <= {canon.cap}"
+    over = f"requested_discount > {canon.cap}"
+    within = f"requested_discount <= {canon.cap}"
     cap_row = _cap_row(canon.root)
-    label = cap_row["doi_tuong"] if cap_row is not None else f"Trần chiết khấu {canon.cap}"
+    label = cap_row["subject"] if cap_row is not None else f"Discount cap {canon.cap}"
     cap_text = label[:1].lower() + label[1:]
 
     def order_lines(discount: Any) -> list[dict[str, Any]]:
         return [
             {
-                "ma_dong": line["ma_soline"],
-                "ma_hh": line["ma_sp"],
-                "so_luong": int(line["sl"]),
-                "chiet_khau": discount,
+                "line_id": line["soline_id"],
+                "item_id": line["product_id"],
+                "quantity": int(line["qty"]),
+                "discount": discount,
             }
             for line in canon.lines
         ]
 
     def bought(quantity: Any) -> list[dict[str, Any]]:
-        return [{"ma_hh": short, "so_luong": quantity}]
+        return [{"item_id": short, "quantity": quantity}]
 
     executor = {
-        "lap_don_ban": [
+        "draft_sales_order": [
             {
                 **_document(
-                    "don_ban", so, ma_dt=customer, lines=order_lines("${chiet_khau_de_nghi}")
+                    "sales_order",
+                    so,
+                    partner_id=customer,
+                    lines=order_lines("${requested_discount}"),
                 ),
                 "if": within,
             },
-            {**_document("don_ban", so, ma_dt=customer, lines=order_lines(None)), "if": over},
+            {
+                **_document("sales_order", so, partner_id=customer, lines=order_lines(None)),
+                "if": over,
+            },
         ],
-        "kiem_tra_ton_kho": [
+        "check_stock": [
             {"tool": "flag", "args": {"ref": short, "reason": canon.event_basis("FLAGGED", short)}},
             {"outcome": "flag"},
         ],
-        "kiem_tra_chiet_khau": [
+        "check_discount": [
             {
                 "tool": "flag",
                 "args": {
                     "ref": so,
-                    "reason": f"Khách đề nghị chiết khấu ${{intake_discount_pct}}% vượt {cap_text}",
+                    "reason": (
+                        f"The customer asked for a discount of ${{intake_discount_pct}}%"
+                        f" above the {cap_text}"
+                    ),
                 },
                 "if": over,
             },
             {"outcome": {"if": over, "then": "flag", "else": "pass"}},
         ],
-        "trinh_duyet_bao_gia": _request(canon.approval("bao_gia"), "bao_gia"),
-        "lap_don_mua": [
-            _document("don_mua", po, ma_dt=vendor, ct_goc=so, lines=bought(int(canon.po["sl_dat"])))
-        ],
-        "trinh_duyet_don_mua": _request(canon.approval("don_mua"), "don_mua"),
-        "nhap_kho": [
+        "request_quotation_approval": _request(canon.approval("quotation"), "quotation"),
+        "draft_purchase_order": [
             _document(
-                "phieu_nhap",
+                "purchase_order",
+                po,
+                partner_id=vendor,
+                source_doc_id=so,
+                lines=bought(int(canon.po["qty_ordered"])),
+            )
+        ],
+        "request_purchase_order_approval": _request(
+            canon.approval("purchase_order"), "purchase_order"
+        ),
+        "receive_goods": [
+            _document(
+                "goods_receipt",
                 grn,
-                ma_dt=vendor,
-                ct_goc=po,
+                partner_id=vendor,
+                source_doc_id=po,
                 lines=bought("${grn_received}"),
                 event_kind="RECEIVED",
             )
         ],
-        "lap_hoa_don_ban": [
-            _document("hoa_don_ban", canon.inv["ma_inv"], ma_dt=customer, ct_goc=so)
+        "draft_sales_invoice": [
+            _document("sales_invoice", canon.inv["inv_id"], partner_id=customer, source_doc_id=so)
         ],
-        "doi_soat_ba_chieu": [
+        "three_way_match": [
             {"tool": "reconcile", "args": {"doc": vinv, "ordered": po, "received": grn}}
         ],
-        "lap_de_nghi_chi": [
+        "draft_payment_request": [
             _document(
-                "de_nghi_chi",
-                canon.pay["ma_pay"],
-                ma_dt=vendor,
-                ct_goc=vinv,
+                "payment_request",
+                canon.pay["pay_id"],
+                partner_id=vendor,
+                source_doc_id=vinv,
                 lines=bought("${grn_received}"),
             )
         ],
-        "trinh_duyet_chi": _request(canon.approval("de_nghi_chi"), "de_nghi_chi"),
+        "request_payment_approval": _request(canon.approval("payment_request"), "payment_request"),
     }
-    inspection = f"{canon.insp['ket_qua']}. {canon.ncr['ma_ncr']}: " + _received(
-        canon.ncr["loi"], canon.grn["sl_nhan"]
+    inspection = f"{canon.insp['result']}. {canon.ncr['ncr_id']}: " + _received(
+        canon.ncr["defect"], canon.grn["qty_received"]
     )
-    shipment = f"{canon.ship['trang_thai']} {canon.ship['tre_ngay']} ngày".strip()
+    shipment = f"{canon.ship['status']} {canon.ship['days_late']} days".strip()
     environment = {
-        "duyet_bao_gia": _decide(canon.approval("bao_gia")),
-        "duyet_don_mua": _decide(canon.approval("don_mua")),
-        "kiem_tra_chat_luong": _document(
-            "bien_ban_kiem_tra",
-            canon.insp["ma_insp"],
-            ct_goc=grn,
-            ghi_chu=inspection,
+        "decide_quotation": _decide(canon.approval("quotation")),
+        "decide_purchase_order": _decide(canon.approval("purchase_order")),
+        "inspect_quality": _document(
+            "inspection_report",
+            canon.insp["insp_id"],
+            source_doc_id=grn,
+            note=inspection,
             event_kind="INSPECTED",
         ),
-        "theo_doi_giao_hang": _document(
-            "van_don",
-            canon.ship["ma_ship"],
-            ma_dt=vendor,
-            ct_goc=po,
-            ghi_chu=shipment,
+        "track_delivery": _document(
+            "waybill",
+            canon.ship["ship_id"],
+            partner_id=vendor,
+            source_doc_id=po,
+            note=shipment,
             event_kind="SHIPPED",
         ),
         # The supplier invoices what was ordered (the canon reconciles PO 15 / GRN 12 / VINV 15).
-        "nhan_hoa_don_mua": _document(
-            "hoa_don_mua",
+        "receive_purchase_invoice": _document(
+            "purchase_invoice",
             vinv,
-            ma_dt=vendor,
-            ct_goc=po,
-            lines=bought(int(canon.po["sl_dat"])),
+            partner_id=vendor,
+            source_doc_id=po,
+            lines=bought(int(canon.po["qty_ordered"])),
             event_kind="RECORDED",
         ),
-        "duyet_chi": _decide(canon.approval("de_nghi_chi")),
+        "decide_payment": _decide(canon.approval("payment_request")),
     }
     return {"executor": executor, "environment": environment}
 
@@ -660,14 +711,14 @@ def convert(canon: Path = CANON_ROOT, out: Path = DEFAULT_OUT) -> None:
     meta = {
         "name": PACK_NAME,
         "version": source.meta["canon_version"],
-        "nguon": source.meta.get("nguon", []),
-        "mo_ta": "Gói quản trị chuyển từ canon pack sang lược đồ lõi (C3).",
+        "source": source.meta.get("source", []),
+        "description": "Governance pack converted from the canon pack to the core schema (C3).",
     }
     roles = _roles(source)
     _write(out / "pack.json", _json(meta))
     _write(
         out / "roles.csv",
-        _csv(roles, ["ma_vai", "loai", "soan_bang", "yeu_cau_duyet", "duyet_loai"]),
+        _csv(roles, ["role_code", "kind", "drafts", "may_request_approval", "decides"]),
     )
     _write(out / "policy.json", _json(_policy(source)))
     for name, text in _master(source).items():

@@ -1,2 +1,2 @@
-﻿ma_ship,po,trang_thai,tre_ngay
-SHIP-0031,PO-0015,Trễ,2
+﻿ship_id,po,status,days_late
+SHIP-0031,PO-0015,Late,2

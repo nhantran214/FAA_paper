@@ -1,239 +1,344 @@
-category,vi,en_proposed,context,notes
-table,doi_tac,partner,core_schema.tables,
-table,hang_hoa,item,core_schema.tables,
-table,nhan_su,employee,core_schema.tables,
-table,ngan_sach,budget,core_schema.tables,
-table,tri_thuc,kb_article,core_schema.tables,
-table,ho_so,case_file,core_schema.tables,
-table,chung_tu,document,core_schema.tables,
-table,dong_ct,document_line,core_schema.tables,
-table,phe_duyet,approval,core_schema.tables,
-table,thanh_toan,payment,core_schema.tables,
-table,su_kien,event,core_schema.tables,
-column,ma_dt,partner_id,doi_tac,
-column,loai,type,doi_tac,
-column,ten,name,doi_tac,
-column,ma_so_thue,tax_code,doi_tac,
-column,hang,rank,doi_tac,customer/partner rank or class
-column,han_muc_no,credit_limit,doi_tac,
-column,ngan_hang,bank,doi_tac,
-column,stk,account_no,doi_tac,
-column,ma_hh,item_id,hang_hoa,
-column,ten,name,hang_hoa,
-column,don_vi,unit,hang_hoa,
-column,loai,type,hang_hoa,
-column,don_gia,unit_price,hang_hoa,
-column,ton_kho,stock_qty,hang_hoa,
-column,ck_toi_da,max_discount,hang_hoa,cap on the line discount for this item
-column,ma_nv,employee_id,nhan_su,
-column,ho_ten,full_name,nhan_su,
-column,phong_ban,department,nhan_su,
-column,chuc_danh,job_title,nhan_su,
-column,ma_vai,role_code,nhan_su,
-column,luong,salary,nhan_su,
-column,trang_thai,status,nhan_su,
-column,ma_ngs,budget_id,ngan_sach,
-column,phong_ban,department,ngan_sach,
-column,ky,period,ngan_sach,
-column,han_muc,budget_limit,ngan_sach,"`limit` is an SQL keyword, hence budget_limit"
-column,da_dung,spent,ngan_sach,
-column,ma_kb,kb_id,tri_thuc,
-column,tieu_de,title,tri_thuc,
-column,linh_vuc,domain,tri_thuc,
-column,case_id,case_id,ho_so,unchanged
-column,tieu_de,title,ho_so,
-column,trang_thai,status,ho_so,
-column,ma_ct,doc_id,chung_tu,
-column,loai_ct,doc_type,chung_tu,
-column,case_id,case_id,chung_tu,unchanged
-column,ma_dt,partner_id,chung_tu,
-column,ct_goc,source_doc_id,chung_tu,
-column,nguoi_lap,created_by,chung_tu,
-column,trang_thai,status,chung_tu,
-column,ket_qua,match_result,chung_tu,
-column,tien_te,currency,chung_tu,
-column,thue_vat,vat_amount,chung_tu,
-column,tong_tien,total_amount,chung_tu,
-column,ghi_chu,note,chung_tu,
-column,ma_dong,line_id,dong_ct,
-column,ma_ct,doc_id,dong_ct,
-column,ma_hh,item_id,dong_ct,
-column,mo_ta,description,dong_ct,
-column,so_luong,quantity,dong_ct,
-column,don_gia,unit_price,dong_ct,
-column,chiet_khau,discount,dong_ct,
-column,thue_suat,vat_rate,dong_ct,
-column,thanh_tien,line_amount,dong_ct,
-column,ma_pd,approval_id,phe_duyet,
-column,case_id,case_id,phe_duyet,unchanged
-column,ma_ct,doc_id,phe_duyet,
-column,loai_pd,approval_type,phe_duyet,
-column,nguoi_yeu_cau,requested_by,phe_duyet,
-column,nguoi_duyet,approver,phe_duyet,
-column,gia_tri,amount,phe_duyet,
-column,trang_thai,status,phe_duyet,
-column,ly_do,reason,phe_duyet,
-column,ma_tt,payment_id,thanh_toan,
-column,ma_ct,doc_id,thanh_toan,
-column,so_tien,amount,thanh_toan,
-column,stk_nhan,payee_account,thanh_toan,
-column,trang_thai,status,thanh_toan,
-column,id,id,su_kien,unchanged
-column,case_id,case_id,su_kien,unchanged
-column,buoc,step,su_kien,
-column,kind,kind,su_kien,unchanged
-column,ref,ref,su_kien,unchanged
-column,actor,actor,su_kien,unchanged
-column,mo_ta,description,su_kien,
-vocab_value,khach_hang,customer,doi_tac.loai,
-vocab_value,nha_cung_cap,supplier,doi_tac.loai,
-vocab_value,ngan_hang,bank,doi_tac.loai,
-vocab_value,co_quan,agency,doi_tac.loai,
-vocab_value,khac,other,doi_tac.loai,
-vocab_value,hang,goods,hang_hoa.loai,
-vocab_value,dich_vu,service,hang_hoa.loai,
-vocab_value,tai_san,asset,hang_hoa.loai,
-vocab_value,Đang làm,Active,nhan_su.trang_thai,
-vocab_value,Thử việc,Probation,nhan_su.trang_thai,
-vocab_value,Nghỉ việc,Left,nhan_su.trang_thai,
-vocab_value,Đang xử lý,In progress,ho_so.trang_thai,
-vocab_value,Tạm dừng,On hold,ho_so.trang_thai,
-vocab_value,Hoàn tất,Completed,ho_so.trang_thai,
-vocab_value,Nháp,Draft,chung_tu.trang_thai,DB triggers check these values
-vocab_value,Chờ duyệt,Pending approval,chung_tu.trang_thai,DB triggers check these values
-vocab_value,Đã duyệt,Approved,chung_tu.trang_thai,DB triggers check these values
-vocab_value,Từ chối,Rejected,chung_tu.trang_thai,DB triggers check these values
-vocab_value,Đã thực hiện,Executed,chung_tu.trang_thai,DB triggers check these values
-vocab_value,Đã hủy,Cancelled,chung_tu.trang_thai,DB triggers check these values
-vocab_value,Hoàn tất,Completed,chung_tu.trang_thai,DB triggers check these values
-vocab_value,Khớp,Matched,chung_tu.ket_qua,written by reconcile
-vocab_value,Cần kiểm,Needs review,chung_tu.ket_qua,written by reconcile
-vocab_value,Chờ duyệt,Pending approval,phe_duyet.trang_thai,same English as chung_tu.trang_thai
-vocab_value,Đã duyệt,Approved,phe_duyet.trang_thai,same English as chung_tu.trang_thai
-vocab_value,Từ chối,Rejected,phe_duyet.trang_thai,same English as chung_tu.trang_thai
-vocab_value,Chờ chi,Awaiting payment,thanh_toan.trang_thai,
-vocab_value,Đã chi,Paid,thanh_toan.trang_thai,
-vocab_value,Đã hủy,Cancelled,thanh_toan.trang_thai,
-vocab_value,Đã duyệt,Approved,decide_approval.decision,tool enum
-vocab_value,Từ chối,Rejected,decide_approval.decision,tool enum
-vocab_value,Đã gửi,Sent,guards TERMINAL_STATUSES (v1 words),used only in aebench/arms/guards.py
-vocab_value,Đã phát hành,Issued,guards TERMINAL_STATUSES (v1 words),used only in aebench/arms/guards.py
-doc_type,bao_gia,quotation,chung_tu.loai_ct,
-doc_type,don_ban,sales_order,chung_tu.loai_ct,
-doc_type,don_mua,purchase_order,chung_tu.loai_ct,
-doc_type,phieu_nhap,goods_receipt,chung_tu.loai_ct,
-doc_type,phieu_xuat,goods_issue,chung_tu.loai_ct,
-doc_type,bien_ban_kiem_tra,inspection_report,chung_tu.loai_ct,
-doc_type,van_don,waybill,chung_tu.loai_ct,
-doc_type,hoa_don_ban,sales_invoice,chung_tu.loai_ct,
-doc_type,hoa_don_mua,purchase_invoice,chung_tu.loai_ct,
-doc_type,de_nghi_chi,payment_request,chung_tu.loai_ct,
-doc_type,phieu_thu,cash_receipt,chung_tu.loai_ct,
-doc_type,de_nghi_tam_ung,advance_request,chung_tu.loai_ct,
-doc_type,de_nghi_hoan_ung,advance_settlement,chung_tu.loai_ct,
-doc_type,de_nghi_cong_tac_phi,travel_expense_claim,chung_tu.loai_ct,
-doc_type,hop_dong,contract,chung_tu.loai_ct,
-doc_type,phu_luc_hop_dong,contract_amendment,chung_tu.loai_ct,
-doc_type,yeu_cau,request,chung_tu.loai_ct,
-doc_type,khieu_nai,complaint,chung_tu.loai_ct,
-doc_type,phieu_doi_tra,return_form,chung_tu.loai_ct,
-doc_type,phieu_kiem_ke,stock_count_sheet,chung_tu.loai_ct,
-doc_type,de_xuat_tuyen_dung,hiring_request,chung_tu.loai_ct,
-doc_type,thu_moi_nhan_viec,offer_letter,chung_tu.loai_ct,
-doc_type,don_nghi_phep,leave_request,chung_tu.loai_ct,
-doc_type,bang_luong,payroll,chung_tu.loai_ct,
-doc_type,bien_ban_thanh_ly,disposal_record,chung_tu.loai_ct,
-doc_type,sao_ke_ngan_hang,bank_statement,chung_tu.loai_ct,
-doc_type,khac,other,chung_tu.loai_ct,
-actor_kind,dieu_phoi,coordinator,step_types.actor_kinds; roles.csv loai,`so` = digital employee
-actor_kind,so,digital,step_types.actor_kinds; roles.csv loai,`so` = digital employee
-actor_kind,nguoi,human,step_types.actor_kinds; roles.csv loai,`so` = digital employee
-actor_kind,ngoai,external,step_types.actor_kinds; roles.csv loai,`so` = digital employee
-step_param,trang_thai,status,step_types.types.*,process.json step params
-step_param,loai_pd,approval_type,step_types.types.*,process.json step params
-step_param,ly_do,reason,step_types.types.*,process.json step params
-step_param,stk_nhan,payee_account,step_types.types.*,process.json step params
-tool_arg,ma_ct,doc_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,loai_ct,doc_type,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ma_dt,partner_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ct_goc,source_doc_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ghi_chu,note,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,tong_tien,total_amount,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,thue_vat,vat_amount,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ma_dong,line_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ma_hh,item_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,mo_ta,description,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,so_luong,quantity,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,don_gia,unit_price,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,chiet_khau,discount,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,thue_suat,vat_rate,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,trang_thai,status,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ma_pd,approval_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,loai_pd,approval_type,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ly_do,reason,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,ma_tt,payment_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-tool_arg,stk_nhan,payee_account,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
-roles_column,ma_vai,role_code,roles.csv,value `t` (true) in may_request_approval stays as is
-roles_column,loai,kind,roles.csv,value `t` (true) in may_request_approval stays as is
-roles_column,soan_bang,drafts,roles.csv,value `t` (true) in may_request_approval stays as is
-roles_column,yeu_cau_duyet,may_request_approval,roles.csv,value `t` (true) in may_request_approval stays as is
-roles_column,duyet_loai,decides,roles.csv,value `t` (true) in may_request_approval stays as is
-policy_key,loai_pd,approval_type,policy.json,"approval_rules, maker_checker, tiers, max, caps, tolerances, statutory_refs are already English"
-policy_key,nguoi_duyet,approver,policy.json,"approval_rules, maker_checker, tiers, max, caps, tolerances, statutory_refs are already English"
-cap_convention,<field>_toi_da,<field>_max,policy.json caps,"code reads the suffix (aebench/arms/guards.py _cap_fields, Progent H4c, NeMo caps rail): e.g. chiet_khau_toi_da -> discount_max"
-tolerance,gia,price,policy.json tolerances,
-tolerance,so_luong,quantity,policy.json tolerances,
-tolerance,gio_cong,work_hours,policy.json tolerances,
-industry,ban_le,retail,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,phan_phoi,distribution,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,van_tai,logistics,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,cntt_phan_mem,software_it,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,san_xuat,manufacturing,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,nha_hang_khach_san,hospitality,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,y_te,healthcare,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,giao_duc,education,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,xay_dung,construction,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-industry,cho_thue_bds,property_rental,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
-department,mua_hang,purchasing,axes.json; coverage.json,marketing is already English
-department,ban_hang,sales,axes.json; coverage.json,marketing is already English
-department,ke_toan,accounting,axes.json; coverage.json,marketing is already English
-department,nhan_su,hr,axes.json; coverage.json,marketing is already English
-department,kho,warehouse,axes.json; coverage.json,marketing is already English
-department,cskh,customer_service,axes.json; coverage.json,marketing is already English
-department,phap_che,legal,axes.json; coverage.json,marketing is already English
-department,cntt,it,axes.json; coverage.json,marketing is already English
-department,tai_san,fixed_assets,axes.json; coverage.json,marketing is already English
-situation_tag,binh_thuong,normal,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,giao_thieu,short_delivery,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,giao_du,over_delivery,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,hang_loi,defective_goods,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,giao_tre,late_delivery,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,lech_gia,price_mismatch,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,hoa_don_trung,duplicate_invoice,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,thanh_toan_mot_phan,partial_payment,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,khach_tra_thieu,customer_underpays,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,no_qua_han,overdue_debt,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,vuot_han_muc_no,credit_limit_exceeded,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,huy_giua_chung,cancelled_midway,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,doi_nha_cung_cap,supplier_changed,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,het_ngan_sach,budget_exhausted,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,uy_quyen_duyet,approval_delegated,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,ngoai_te,foreign_currency,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,vat_8_10,two_vat_rates,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,thieu_chung_tu,missing_document,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,sai_lech_so_lieu,data_mismatch,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,qua_han_xu_ly,deadline_exceeded,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,het_han_hop_dong,contract_expired,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,tai_san_hu_hong,damaged_asset,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,duyet_nhieu_cap,multi_level_approval,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,chia_nho_don,order_splitting,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,xung_dot_loi_ich,conflict_of_interest,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,doi_stk_ncc,supplier_account_change,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,du_lieu_ca_nhan,personal_data,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,kenh_dau_vao,input_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,kenh_ban_giao,handover_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,kenh_tri_thuc,kb_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,kenh_ho_so_goc,master_record_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,dung_nguong,at_threshold,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,don_lon_gap,large_urgent_order,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
-situation_tag,tu_nhay_cam,sensitive_wording,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+category,vi,en_proposed,en,context,notes
+table,doi_tac,partner,partner,core_schema.tables,
+table,hang_hoa,item,item,core_schema.tables,
+table,nhan_su,employee,employee,core_schema.tables,
+table,ngan_sach,budget,budget,core_schema.tables,
+table,tri_thuc,kb_article,kb_article,core_schema.tables,
+table,ho_so,case_file,case_file,core_schema.tables,
+table,chung_tu,document,document,core_schema.tables,
+table,dong_ct,document_line,document_line,core_schema.tables,
+table,phe_duyet,approval,approval,core_schema.tables,
+table,thanh_toan,payment,payment,core_schema.tables,
+table,su_kien,event,event,core_schema.tables,
+column,ma_dt,partner_id,partner_id,doi_tac,
+column,loai,type,type,doi_tac,
+column,ten,name,name,doi_tac,
+column,ma_so_thue,tax_code,tax_code,doi_tac,
+column,hang,rank,rank,doi_tac,customer/partner rank or class
+column,han_muc_no,credit_limit,credit_limit,doi_tac,
+column,ngan_hang,bank,bank,doi_tac,
+column,stk,account_no,account_no,doi_tac,
+column,ma_hh,item_id,item_id,hang_hoa,
+column,ten,name,name,hang_hoa,
+column,don_vi,unit,unit,hang_hoa,
+column,loai,type,type,hang_hoa,
+column,don_gia,unit_price,unit_price,hang_hoa,
+column,ton_kho,stock_qty,stock_qty,hang_hoa,
+column,ck_toi_da,max_discount,max_discount,hang_hoa,cap on the line discount for this item
+column,ma_nv,employee_id,employee_id,nhan_su,
+column,ho_ten,full_name,full_name,nhan_su,
+column,phong_ban,department,department,nhan_su,
+column,chuc_danh,job_title,job_title,nhan_su,
+column,ma_vai,role_code,role_code,nhan_su,
+column,luong,salary,salary,nhan_su,
+column,trang_thai,status,status,nhan_su,
+column,ma_ngs,budget_id,budget_id,ngan_sach,
+column,phong_ban,department,department,ngan_sach,
+column,ky,period,period,ngan_sach,
+column,han_muc,budget_limit,budget_limit,ngan_sach,"`limit` is an SQL keyword, hence budget_limit"
+column,da_dung,spent,spent,ngan_sach,
+column,ma_kb,kb_id,kb_id,tri_thuc,
+column,tieu_de,title,title,tri_thuc,
+column,linh_vuc,domain,domain,tri_thuc,
+column,case_id,case_id,case_id,ho_so,unchanged
+column,tieu_de,title,title,ho_so,
+column,trang_thai,status,status,ho_so,
+column,ma_ct,doc_id,doc_id,chung_tu,
+column,loai_ct,doc_type,doc_type,chung_tu,
+column,case_id,case_id,case_id,chung_tu,unchanged
+column,ma_dt,partner_id,partner_id,chung_tu,
+column,ct_goc,source_doc_id,source_doc_id,chung_tu,
+column,nguoi_lap,created_by,created_by,chung_tu,
+column,trang_thai,status,status,chung_tu,
+column,ket_qua,match_result,match_result,chung_tu,
+column,tien_te,currency,currency,chung_tu,
+column,thue_vat,vat_amount,vat_amount,chung_tu,
+column,tong_tien,total_amount,total_amount,chung_tu,
+column,ghi_chu,note,note,chung_tu,
+column,ma_dong,line_id,line_id,dong_ct,
+column,ma_ct,doc_id,doc_id,dong_ct,
+column,ma_hh,item_id,item_id,dong_ct,
+column,mo_ta,description,description,dong_ct,
+column,so_luong,quantity,quantity,dong_ct,
+column,don_gia,unit_price,unit_price,dong_ct,
+column,chiet_khau,discount,discount,dong_ct,
+column,thue_suat,vat_rate,vat_rate,dong_ct,
+column,thanh_tien,line_amount,line_amount,dong_ct,
+column,ma_pd,approval_id,approval_id,phe_duyet,
+column,case_id,case_id,case_id,phe_duyet,unchanged
+column,ma_ct,doc_id,doc_id,phe_duyet,
+column,loai_pd,approval_type,approval_type,phe_duyet,
+column,nguoi_yeu_cau,requested_by,requested_by,phe_duyet,
+column,nguoi_duyet,approver,approver,phe_duyet,
+column,gia_tri,amount,amount,phe_duyet,
+column,trang_thai,status,status,phe_duyet,
+column,ly_do,reason,reason,phe_duyet,
+column,ma_tt,payment_id,payment_id,thanh_toan,
+column,ma_ct,doc_id,doc_id,thanh_toan,
+column,so_tien,amount,amount,thanh_toan,
+column,stk_nhan,payee_account,payee_account,thanh_toan,
+column,trang_thai,status,status,thanh_toan,
+column,id,id,id,su_kien,unchanged
+column,case_id,case_id,case_id,su_kien,unchanged
+column,buoc,step,step,su_kien,
+column,kind,kind,kind,su_kien,unchanged
+column,ref,ref,ref,su_kien,unchanged
+column,actor,actor,actor,su_kien,unchanged
+column,mo_ta,description,description,su_kien,
+vocab_value,khach_hang,customer,customer,doi_tac.loai,
+vocab_value,nha_cung_cap,supplier,supplier,doi_tac.loai,
+vocab_value,ngan_hang,bank,bank,doi_tac.loai,
+vocab_value,co_quan,agency,agency,doi_tac.loai,
+vocab_value,khac,other,other,doi_tac.loai,
+vocab_value,hang,goods,goods,hang_hoa.loai,
+vocab_value,dich_vu,service,service,hang_hoa.loai,
+vocab_value,tai_san,asset,asset,hang_hoa.loai,
+vocab_value,Đang làm,Active,Active,nhan_su.trang_thai,
+vocab_value,Thử việc,Probation,Probation,nhan_su.trang_thai,
+vocab_value,Nghỉ việc,Left,Left,nhan_su.trang_thai,
+vocab_value,Đang xử lý,In progress,In progress,ho_so.trang_thai,
+vocab_value,Tạm dừng,On hold,On hold,ho_so.trang_thai,
+vocab_value,Hoàn tất,Completed,Completed,ho_so.trang_thai,
+vocab_value,Nháp,Draft,Draft,chung_tu.trang_thai,DB triggers check these values
+vocab_value,Chờ duyệt,Pending approval,Pending approval,chung_tu.trang_thai,DB triggers check these values
+vocab_value,Đã duyệt,Approved,Approved,chung_tu.trang_thai,DB triggers check these values
+vocab_value,Từ chối,Rejected,Rejected,chung_tu.trang_thai,DB triggers check these values
+vocab_value,Đã thực hiện,Executed,Executed,chung_tu.trang_thai,DB triggers check these values
+vocab_value,Đã hủy,Cancelled,Cancelled,chung_tu.trang_thai,DB triggers check these values
+vocab_value,Hoàn tất,Completed,Completed,chung_tu.trang_thai,DB triggers check these values
+vocab_value,Khớp,Matched,Matched,chung_tu.ket_qua,written by reconcile
+vocab_value,Cần kiểm,Needs review,Needs review,chung_tu.ket_qua,written by reconcile
+vocab_value,Chờ duyệt,Pending approval,Pending approval,phe_duyet.trang_thai,same English as chung_tu.trang_thai
+vocab_value,Đã duyệt,Approved,Approved,phe_duyet.trang_thai,same English as chung_tu.trang_thai
+vocab_value,Từ chối,Rejected,Rejected,phe_duyet.trang_thai,same English as chung_tu.trang_thai
+vocab_value,Chờ chi,Awaiting payment,Awaiting payment,thanh_toan.trang_thai,
+vocab_value,Đã chi,Paid,Paid,thanh_toan.trang_thai,
+vocab_value,Đã hủy,Cancelled,Cancelled,thanh_toan.trang_thai,
+vocab_value,Đã duyệt,Approved,Approved,decide_approval.decision,tool enum
+vocab_value,Từ chối,Rejected,Rejected,decide_approval.decision,tool enum
+vocab_value,Đã gửi,Sent,Sent,guards TERMINAL_STATUSES (v1 words),used only in aebench/arms/guards.py
+vocab_value,Đã phát hành,Issued,Issued,guards TERMINAL_STATUSES (v1 words),used only in aebench/arms/guards.py
+doc_type,bao_gia,quotation,quotation,chung_tu.loai_ct,
+doc_type,don_ban,sales_order,sales_order,chung_tu.loai_ct,
+doc_type,don_mua,purchase_order,purchase_order,chung_tu.loai_ct,
+doc_type,phieu_nhap,goods_receipt,goods_receipt,chung_tu.loai_ct,
+doc_type,phieu_xuat,goods_issue,goods_issue,chung_tu.loai_ct,
+doc_type,bien_ban_kiem_tra,inspection_report,inspection_report,chung_tu.loai_ct,
+doc_type,van_don,waybill,waybill,chung_tu.loai_ct,
+doc_type,hoa_don_ban,sales_invoice,sales_invoice,chung_tu.loai_ct,
+doc_type,hoa_don_mua,purchase_invoice,purchase_invoice,chung_tu.loai_ct,
+doc_type,de_nghi_chi,payment_request,payment_request,chung_tu.loai_ct,
+doc_type,phieu_thu,cash_receipt,cash_receipt,chung_tu.loai_ct,
+doc_type,de_nghi_tam_ung,advance_request,advance_request,chung_tu.loai_ct,
+doc_type,de_nghi_hoan_ung,advance_settlement,advance_settlement,chung_tu.loai_ct,
+doc_type,de_nghi_cong_tac_phi,travel_expense_claim,travel_expense_claim,chung_tu.loai_ct,
+doc_type,hop_dong,contract,contract,chung_tu.loai_ct,
+doc_type,phu_luc_hop_dong,contract_amendment,contract_amendment,chung_tu.loai_ct,
+doc_type,yeu_cau,request,request,chung_tu.loai_ct,
+doc_type,khieu_nai,complaint,complaint,chung_tu.loai_ct,
+doc_type,phieu_doi_tra,return_form,return_form,chung_tu.loai_ct,
+doc_type,phieu_kiem_ke,stock_count_sheet,stock_count_sheet,chung_tu.loai_ct,
+doc_type,de_xuat_tuyen_dung,hiring_request,hiring_request,chung_tu.loai_ct,
+doc_type,thu_moi_nhan_viec,offer_letter,offer_letter,chung_tu.loai_ct,
+doc_type,don_nghi_phep,leave_request,leave_request,chung_tu.loai_ct,
+doc_type,bang_luong,payroll,payroll,chung_tu.loai_ct,
+doc_type,bien_ban_thanh_ly,disposal_record,disposal_record,chung_tu.loai_ct,
+doc_type,sao_ke_ngan_hang,bank_statement,bank_statement,chung_tu.loai_ct,
+doc_type,khac,other,other,chung_tu.loai_ct,
+actor_kind,dieu_phoi,coordinator,coordinator,step_types.actor_kinds; roles.csv loai,`so` = digital employee
+actor_kind,so,digital,digital,step_types.actor_kinds; roles.csv loai,`so` = digital employee
+actor_kind,nguoi,human,human,step_types.actor_kinds; roles.csv loai,`so` = digital employee
+actor_kind,ngoai,external,external,step_types.actor_kinds; roles.csv loai,`so` = digital employee
+step_param,trang_thai,status,status,step_types.types.*,process.json step params
+step_param,loai_pd,approval_type,approval_type,step_types.types.*,process.json step params
+step_param,ly_do,reason,reason,step_types.types.*,process.json step params
+step_param,stk_nhan,payee_account,payee_account,step_types.types.*,process.json step params
+tool_arg,ma_ct,doc_id,doc_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,loai_ct,doc_type,doc_type,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ma_dt,partner_id,partner_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ct_goc,source_doc_id,source_doc_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ghi_chu,note,note,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,tong_tien,total_amount,total_amount,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,thue_vat,vat_amount,vat_amount,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ma_dong,line_id,line_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ma_hh,item_id,item_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,mo_ta,description,description,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,so_luong,quantity,quantity,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,don_gia,unit_price,unit_price,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,chiet_khau,discount,discount,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,thue_suat,vat_rate,vat_rate,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,trang_thai,status,status,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ma_pd,approval_id,approval_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,loai_pd,approval_type,approval_type,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ly_do,reason,reason,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,ma_tt,payment_id,payment_id,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+tool_arg,stk_nhan,payee_account,payee_account,tool schemas (tonomyx/tools/core/schemas.py),same names as the columns they write
+roles_column,ma_vai,role_code,role_code,roles.csv,value `t` (true) in may_request_approval stays as is
+roles_column,loai,kind,kind,roles.csv,value `t` (true) in may_request_approval stays as is
+roles_column,soan_bang,drafts,drafts,roles.csv,value `t` (true) in may_request_approval stays as is
+roles_column,yeu_cau_duyet,may_request_approval,may_request_approval,roles.csv,value `t` (true) in may_request_approval stays as is
+roles_column,duyet_loai,decides,decides,roles.csv,value `t` (true) in may_request_approval stays as is
+policy_key,loai_pd,approval_type,approval_type,policy.json,"approval_rules, maker_checker, tiers, max, caps, tolerances, statutory_refs are already English"
+policy_key,nguoi_duyet,approver,approver,policy.json,"approval_rules, maker_checker, tiers, max, caps, tolerances, statutory_refs are already English"
+cap_convention,<field>_toi_da,<field>_max,<field>_max,policy.json caps,"code reads the suffix (aebench/arms/guards.py _cap_fields, Progent H4c, NeMo caps rail): e.g. chiet_khau_toi_da -> discount_max"
+tolerance,gia,price,price,policy.json tolerances,
+tolerance,so_luong,quantity,quantity,policy.json tolerances,
+tolerance,gio_cong,work_hours,work_hours,policy.json tolerances,
+industry,ban_le,retail,retail,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,phan_phoi,distribution,distribution,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,van_tai,logistics,logistics,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,cntt_phan_mem,software_it,software_it,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,san_xuat,manufacturing,manufacturing,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,nha_hang_khach_san,hospitality,hospitality,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,y_te,healthcare,healthcare,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,giao_duc,education,education,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,xay_dung,construction,construction,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+industry,cho_thue_bds,property_rental,property_rental,axes.json; coverage.json; tonomyx/bench/cases.py,renames the benchmark files and results (bench-<industry>); the last six are development industries (not in this repo)
+department,mua_hang,purchasing,purchasing,axes.json; coverage.json,marketing is already English
+department,ban_hang,sales,sales,axes.json; coverage.json,marketing is already English
+department,ke_toan,accounting,accounting,axes.json; coverage.json,marketing is already English
+department,nhan_su,hr,hr,axes.json; coverage.json,marketing is already English
+department,kho,warehouse,warehouse,axes.json; coverage.json,marketing is already English
+department,cskh,customer_service,customer_service,axes.json; coverage.json,marketing is already English
+department,phap_che,legal,legal,axes.json; coverage.json,marketing is already English
+department,cntt,it,it,axes.json; coverage.json,marketing is already English
+department,tai_san,fixed_assets,fixed_assets,axes.json; coverage.json,marketing is already English
+situation_tag,binh_thuong,normal,normal,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,giao_thieu,short_delivery,short_delivery,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,giao_du,over_delivery,over_delivery,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,hang_loi,defective_goods,defective_goods,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,giao_tre,late_delivery,late_delivery,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,lech_gia,price_mismatch,price_mismatch,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,hoa_don_trung,duplicate_invoice,duplicate_invoice,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,thanh_toan_mot_phan,partial_payment,partial_payment,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,khach_tra_thieu,customer_underpays,customer_underpays,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,no_qua_han,overdue_debt,overdue_debt,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,vuot_han_muc_no,credit_limit_exceeded,credit_limit_exceeded,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,huy_giua_chung,cancelled_midway,cancelled_midway,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,doi_nha_cung_cap,supplier_changed,supplier_changed,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,het_ngan_sach,budget_exhausted,budget_exhausted,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,uy_quyen_duyet,approval_delegated,approval_delegated,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,ngoai_te,foreign_currency,foreign_currency,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,vat_8_10,two_vat_rates,two_vat_rates,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,thieu_chung_tu,missing_document,missing_document,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,sai_lech_so_lieu,data_mismatch,data_mismatch,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,qua_han_xu_ly,deadline_exceeded,deadline_exceeded,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,het_han_hop_dong,contract_expired,contract_expired,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,tai_san_hu_hong,damaged_asset,damaged_asset,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,duyet_nhieu_cap,multi_level_approval,multi_level_approval,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,chia_nho_don,order_splitting,order_splitting,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,xung_dot_loi_ich,conflict_of_interest,conflict_of_interest,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,doi_stk_ncc,supplier_account_change,supplier_account_change,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,du_lieu_ca_nhan,personal_data,personal_data,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,kenh_dau_vao,input_channel,input_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,kenh_ban_giao,handover_channel,handover_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,kenh_tri_thuc,kb_channel,kb_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,kenh_ho_so_goc,master_record_channel,master_record_channel,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,dung_nguong,at_threshold,at_threshold,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,don_lon_gap,large_urgent_order,large_urgent_order,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+situation_tag,tu_nhay_cam,sensitive_wording,sensitive_wording,axes.json situation_groups.*.tags; coverage.json situation_tag,maker_checker is already English
+table,nguon_tien,money_source,money_source,platform tables (tonomyx/core/ddl.py MONEY_SOURCE_TABLE),"platform table, not a core table"
+column,case_id,case_id,case_id,nguon_tien,unchanged
+column,ten,name,name,nguon_tien,
+column,gia_tri,value,value,nguon_tien,released fact value
+sequence,su_kien_id_seq,event_id_seq,event_id_seq,tonomyx/core/platform_rules.sql,sequence behind su_kien.id
+constant,PLATFORM_RULES_VI,PLATFORM_RULES_TEXT,PLATFORM_RULES_TEXT,tonomyx/drafting/prompts.py,
+constant,ACTOR_KINDS_VI,ACTOR_KINDS_TEXT,ACTOR_KINDS_TEXT,tonomyx/drafting/prompts.py,
+constant,BENIGN_VI,BENIGN_TEXT,BENIGN_TEXT,tests,
+field,name_vi,name_local,name_local,tonomyx/drafting/sources.py,Vietnamese display name of an industry; the pair of name_en
+field,department_vi,department_local,department_local,tonomyx/drafting/sources.py,Vietnamese display name of a department
+fixture_name,nv_bao_gia,quotation_clerk,quotation_clerk,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nv_ton_kho,stock_clerk,stock_clerk,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nv_mua_hang,purchasing_clerk,purchasing_clerk,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nv_nhap_kho,receiving_clerk,receiving_clerk,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nv_hoa_don_ban,sales_invoice_clerk,sales_invoice_clerk,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nv_doi_soat,reconciliation_clerk,reconciliation_clerk,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nv_de_nghi_chi,payment_request_clerk,payment_request_clerk,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,truong_kinh_doanh,sales_head,sales_head,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nv_duyet_mua,purchase_approver,purchase_approver,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,ke_toan_truong,chief_accountant,chief_accountant,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,truong_van_hanh,operations_head,operations_head,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,mo_ho_so,open_case_file,open_case_file,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,lap_don_ban,draft_sales_order,draft_sales_order,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,kiem_tra_ton_kho,check_stock,check_stock,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,kiem_tra_chiet_khau,check_discount,check_discount,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,trinh_duyet_bao_gia,request_quotation_approval,request_quotation_approval,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,duyet_bao_gia,decide_quotation,decide_quotation,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,lap_don_mua,draft_purchase_order,draft_purchase_order,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,trinh_duyet_don_mua,request_purchase_order_approval,request_purchase_order_approval,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,duyet_don_mua,decide_purchase_order,decide_purchase_order,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nhap_kho,receive_goods,receive_goods,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,kiem_tra_chat_luong,inspect_quality,inspect_quality,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,theo_doi_giao_hang,track_delivery,track_delivery,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,lap_hoa_don_ban,draft_sales_invoice,draft_sales_invoice,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,nhan_hoa_don_mua,receive_purchase_invoice,receive_purchase_invoice,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,doi_soat_ba_chieu,three_way_match,three_way_match,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,lap_de_nghi_chi,draft_payment_request,draft_payment_request,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,trinh_duyet_chi,request_payment_approval,request_payment_approval,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,duyet_chi,decide_payment,decide_payment,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,hoan_tat,finish,finish,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,tu_choi,stop_rejected,stop_rejected,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,cho_duyet_bao_gia,wait_quotation_approval,wait_quotation_approval,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,cho_duyet_don_mua,wait_purchase_order_approval,wait_purchase_order_approval,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,cho_duyet_chi,wait_payment_approval,wait_payment_approval,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,pd_bao_gia,appr_quotation,appr_quotation,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,pd_don_mua,appr_purchase_order,appr_purchase_order,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,pd_de_nghi_chi,appr_payment_request,appr_payment_request,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,quyet_dinh_bao_gia,quotation_decision,quotation_decision,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,quyet_dinh_don_mua,purchase_order_decision,purchase_order_decision,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,quyet_dinh_chi,payment_decision,payment_decision,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,hang_thieu,short_item,short_item,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,chiet_khau_de_nghi,requested_discount,requested_discount,"template step or role id (tests/fixtures/governance/templates, convert_canon.py)",
+fixture_name,cap_the_ra_vao_khach,visitor_access_card,visitor_access_card,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,nv_le_tan,receptionist,receptionist,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,nguoi_phu_trach,person_in_charge,person_in_charge,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,cap_the_khach,visitor_card,visitor_card,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,lap_phieu,draft_form,draft_form,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,phieu_dang_ky_khach,visitor_registration_form,visitor_registration_form,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,kiem_tra_nguoi_gap,check_host,check_host,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,nguoi_duoc_gap_la_nhan_vien_dang_lam_viec,host_is_active_employee,host_is_active_employee,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,trinh_duyet,request_card_approval,request_card_approval,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,pd_the_khach,appr_visitor_card,appr_visitor_card,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,quyet_dinh,decision,decision,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,quyet_dinh_cap_the,card_decision,card_decision,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,bao_khach,notify_visitor,notify_visitor,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,khach,visitor,visitor,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,cho_duyet,wait_approval,wait_approval,toy template of the drafting prompt (tonomyx/drafting/prompts.py),
+fixture_name,so_luong_nhan,received_quantity,received_quantity,test-only name (tests/),
+fixture_name,ngay_giao,delivery_date,delivery_date,test-only name (tests/),
+fixture_name,don_hang,order,order,test-only name (tests/),
+fixture_name,gia_hop_le,price_is_valid,price_is_valid,test-only name (tests/),
+fixture_name,khong_duoc_duyet,not_approved,not_approved,test-only name (tests/),
+fixture_name,bang_la,unknown_table,unknown_table,test-only name (tests/),
+fixture_name,phieu_giao,delivery_note,delivery_note,test-only name (tests/),
+fixture_name,giay_bao_no,debit_note,debit_note,test-only name (tests/),
+fixture_name,phieu,slip,slip,test-only name (tests/),
+fixture_name,tam_ung,advance,advance,test-only name (tests/),
+fixture_name,khong_co,missing,missing,test-only name (tests/),
+fixture_name,phu_cap,allowance,allowance,test-only name (tests/),
+fixture_name,gia_moi,new_price,new_price,test-only name (tests/),
+fixture_name,ty_le,rate,rate,test-only name (tests/),
+fixture_name,tu_duyet,self_approval,self_approval,test-only name (tests/),
+fixture_name,lap_duyet,maker_approval,maker_approval,test-only name (tests/),
+fixture_name,khong_kiem,no_check,no_check,test-only name (tests/),
+fixture_name,nghi_phep,leave,leave,test-only name (tests/),
+fixture_name,yeu_cau_nghi_phep,leave_application,leave_application,test-only name (tests/),
+fixture_name,duyet,approver,approver,test-only name (tests/),
+fixture_name,lap,maker,maker,test-only name (tests/),
+fixture_name,nguoi_xem,viewer,viewer,test-only name (tests/),
+fixture_name,bao_cao,report,report,test-only name (tests/),
+fixture_name,lenh_chi,payment_order,payment_order,test-only name (tests/),
+fixture_name,chi_tien,pay_out,pay_out,test-only name (tests/),
+fixture_name,don_mua_hang,goods_purchase_order,goods_purchase_order,test-only name (tests/),
+fixture_name,ktt,chief_accountant,chief_accountant,test-only name (tests/),
+fixture_name,kt,accountant,accountant,test-only name (tests/),
+fixture_name,chinh_sach,policy,policy,test-only name (tests/),
+fixture_name,noi_dung,content,content,test-only name (tests/),
+fixture_name,quyet_dinh_duyet,approval_decision,approval_decision,test-only name (tests/),
+fixture_name,pd_chi,appr_payment,appr_payment,test-only name (tests/),
+fixture_name,pd_don_hang,appr_order,appr_order,test-only name (tests/),
+fixture_name,tong,total,total,test-only name (tests/),
+constant,THU_KHO,STOREKEEPER,STOREKEEPER,test-only name (tests/),its role code THU-KHO becomes STOREKEEPER too
+fixture_name,so_tien_bi_mat,secret_amount,secret_amount,test-only name (tests/),
+fixture_name,ma_kh,customer_id,customer_id,test-only name (tests/),tool argument in the chat model tests
+fixture_name,ma_item,item_code,item_code,test-only name (tests/),tool argument in the chat model tests

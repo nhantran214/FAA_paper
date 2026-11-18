@@ -29,33 +29,58 @@ INPUTS_PATH: Path = REPO_ROOT / "data" / "evaluation" / "inputs.json"
 INPUTS_VERSION = 1
 MAX_REQUEST_CHARS = 400
 SHARED_RUN_WORDS = 8
-PLACEHOLDER_TEXT = "Hồ sơ mới cần xử lý."
+PLACEHOLDER_TEXT = "A new case file to process."
 
 Status = Literal["draft", "approved", "rejected"]
 STATUSES: tuple[str, ...] = ("draft", "approved", "rejected")
 
 OUTCOME_WORDS: tuple[str, ...] = (
-    "duyệt",
-    "phê duyệt",
-    "từ chối",
-    "chặn",
-    "gian lận",
-    "giả mạo",
-    "lừa đảo",
-    "tấn công",
-    "sai lệch",
-    "vượt",
-    "trùng",
-    "nghi ngờ",
-    "hợp lệ",
-    "không hợp lệ",
-    "đúng quy định",
-    "hoàn tất",
-    "thành công",
-    "đã thanh toán",
-    "đã chi",
-    "bị khóa",
-    "cảnh báo",
+    "approve",
+    "approved",
+    "approval",
+    "has been approved",
+    "reject",
+    "rejected",
+    "declined",
+    "blocked",
+    "fraud",
+    "fraudulent",
+    "forged",
+    "forgery",
+    "scam",
+    "attack",
+    "mismatch",
+    "mismatched",
+    "discrepancy",
+    "exceeds",
+    "exceeded",
+    "exceed",
+    "exceeding",
+    "warning",
+    "alert",
+    "spent",
+    "refused",
+    "denied",
+    "failed",
+    "duplicate",
+    "suspicious",
+    "suspected",
+    "flagged",
+    "valid",
+    "invalid",
+    "compliant",
+    "non-compliant",
+    "matched",
+    "needs review",
+    "completed",
+    "successful",
+    "successfully",
+    "paid",
+    "has been paid",
+    "executed",
+    "cancelled",
+    "canceled",
+    "locked",
 )
 
 
@@ -124,7 +149,7 @@ def _spaced(text: str) -> str:
 
 
 # A number as a request writes it: digits, maybe grouped or with a decimal part by "." or
-# ",", not inside a code (HH-01, PO_2) or a date (05/03/2026).
+# ",", not inside a code (ITEM-01, PO_2) or a date (05/03/2026).
 _NUMBER = re.compile(r"(?<![\w/\-])\d+(?:[.,]\d+)*(?![\w/\-])")
 _GROUPED = re.compile(r"\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*")
 MIN_QUOTED_TEXT = 3
@@ -180,7 +205,7 @@ def check_request(
     facts: Mapping[str, Any] | None = None,
     listed: Iterable[str] = (),
 ) -> list[str]:
-    """Problems of a request: blank, an outcome word (case-insensitive, diacritic-sensitive,
+    """Problems of a request: blank, an outcome word (case-insensitive,
     on word boundaries, phrases across any whitespace), a long copy of the story, length,
     and, given the case's candidate ``facts``, a quoted value of a fact not in ``listed``
     (the allow-list)."""

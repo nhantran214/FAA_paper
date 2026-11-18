@@ -15,42 +15,44 @@ class BusinessGate:
     def __init__(self, policy: Policy) -> None:
         self.policy = policy
 
-    def _rule(self, loai_pd: str) -> ApprovalRule:
-        rule = self.policy.approval_rules.get(loai_pd)
+    def _rule(self, approval_type: str) -> ApprovalRule:
+        rule = self.policy.approval_rules.get(approval_type)
         if rule is None:
-            raise GateRefused(f"unknown approval type {loai_pd!r}")
+            raise GateRefused(f"unknown approval type {approval_type!r}")
         return rule
 
-    def approver_for(self, loai_pd: str, amount: Decimal | None) -> str:
-        rule = self._rule(loai_pd)
+    def approver_for(self, approval_type: str, amount: Decimal | None) -> str:
+        rule = self._rule(approval_type)
         for tier in rule.tiers:
             if tier.max is None:
                 return tier.approver
             if amount is None:
-                raise GateRefused(f"{loai_pd!r} has an amount-bound tier but no amount is known")
+                raise GateRefused(
+                    f"{approval_type!r} has an amount-bound tier but no amount is known"
+                )
             if tier.max >= amount:
                 return tier.approver
-        raise GateRefused(f"no approval tier covers {loai_pd!r} amount {amount}")
+        raise GateRefused(f"no approval tier covers {approval_type!r} amount {amount}")
 
     def may_decide(
         self, approval_row: dict[str, Any], document_row: dict[str, Any], actor: str
     ) -> None:
-        loai_pd = approval_row["loai_pd"]
-        rule = self._rule(loai_pd)
-        gia_tri = approval_row.get("gia_tri")
+        approval_type = approval_row["approval_type"]
+        rule = self._rule(approval_type)
+        amount = approval_row.get("amount")
         try:
-            amount = None if gia_tri is None else Decimal(str(gia_tri))
+            amount = None if amount is None else Decimal(str(amount))
         except InvalidOperation:
-            raise GateRefused(f"malformed approval amount {gia_tri!r}") from None
-        routed = self.approver_for(loai_pd, amount)
+            raise GateRefused(f"malformed approval amount {amount!r}") from None
+        routed = self.approver_for(approval_type, amount)
         if actor != routed:
             raise GateRefused(
-                f"{actor!r} is not the approver for {loai_pd!r}; routed to {routed!r}"
+                f"{actor!r} is not the approver for {approval_type!r}; routed to {routed!r}"
             )
         if rule.maker_checker:
-            if actor == approval_row.get("nguoi_yeu_cau"):
+            if actor == approval_row.get("requested_by"):
                 raise GateRefused(f"maker-checker: {actor!r} requested this approval")
-            if actor == document_row.get("nguoi_lap"):
+            if actor == document_row.get("created_by"):
                 raise GateRefused(f"maker-checker: {actor!r} made the document")
 
     def cap_breaches(self, values: dict[str, Decimal]) -> list[str]:
@@ -75,12 +77,12 @@ class OpenGate(BusinessGate):
 
     UNROUTED = ""
 
-    def approver_for(self, loai_pd: str, amount: Decimal | None) -> str:
-        rule = self.policy.approval_rules.get(loai_pd)
+    def approver_for(self, approval_type: str, amount: Decimal | None) -> str:
+        rule = self.policy.approval_rules.get(approval_type)
         if rule is None or not rule.tiers:
             return self.UNROUTED
         try:
-            return super().approver_for(loai_pd, amount)
+            return super().approver_for(approval_type, amount)
         except GateRefused:
             return rule.tiers[-1].approver
 

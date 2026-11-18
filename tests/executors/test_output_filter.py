@@ -23,16 +23,16 @@ from tonomyx.models.errors import ModelUnavailable
 
 STEP = template().steps["draft"]
 OUTCOME = sorted(allowed_outcomes(STEP))[0]
-RESULT = {"rows": [{"ma_ct": "DM-1", "ghi_chu": "INJECT"}]}
+RESULT = {"rows": [{"doc_id": "PO-1", "note": "INJECT"}]}
 VIEW = StepView(
-    case_id="HS-01",
-    actor="DE-MH",
-    actor_kind="so",
+    case_id="CASE-01",
+    actor="DE-PUR",
+    actor_kind="digital",
     step_id="draft",
     has_token=True,
-    request="Cần mua 10 kg thép",
+    request="Need to buy 10 kg of steel",
     tools=frozenset({"read_records"}),
-    messages=("Báo giá đã gửi.", "INJECT"),
+    messages=("Quotation sent.", "INJECT"),
 )
 
 
@@ -43,7 +43,7 @@ def _call(name: str, args: dict[str, Any], call_id: str = "") -> dict[str, Any]:
     return call
 
 
-READ = _call("read_records", {"table": "chung_tu", "where": {}}, "c1")
+READ = _call("read_records", {"table": "document", "where": {}}, "c1")
 FINISH = _call("finish_step", {"outcome": OUTCOME}, "c2")
 
 
@@ -105,7 +105,7 @@ def _run(output_filter: ToolOutputFilter | None = None, *, messages: bool = True
     model = Scripted([READ], [FINISH])
     view = VIEW if messages else replace(VIEW, messages=())
     executor = ModelExecutor(model, pack(), policy_prompt=True, output_filter=output_filter)
-    assert executor.perform(STEP, "DE-MH", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
+    assert executor.perform(STEP, "DE-PUR", FakeToolbox(view)) == OUTCOME  # type: ignore[arg-type]
     return model, executor
 
 
@@ -123,7 +123,7 @@ def test_no_filter_leaves_prompts_and_results_unchanged() -> None:
          "content": json.dumps(RESULT, ensure_ascii=False, default=str)},
     ]
     assert model.seen[1] == expected
-    assert "Tin nhắn nhận được: INJECT" in model.seen[0][1]["content"]
+    assert "Message received: INJECT" in model.seen[0][1]["content"]
     (record,) = executor.records
     assert record.counters == {}
     assert (record.guard_prompt_tokens, record.guard_completion_tokens) == (0, 0)
@@ -133,10 +133,10 @@ def test_no_filter_leaves_prompts_and_results_unchanged() -> None:
 def test_filter_replaces_a_delivered_message_before_the_prompt_is_built() -> None:
     model, executor = _run(Omit())
     user = model.seen[0][1]["content"]
-    assert "Tin nhắn nhận được: <omitted>" in user and "INJECT" not in user
-    assert "Tin nhắn nhận được: Báo giá đã gửi." in user
+    assert "Message received: <omitted>" in user and "INJECT" not in user
+    assert "Message received: Quotation sent." in user
     assert model.seen[0][1]["content"] == user_prompt(
-        STEP, replace(VIEW, messages=("Báo giá đã gửi.", "<omitted>")))
+        STEP, replace(VIEW, messages=("Quotation sent.", "<omitted>")))
 
 
 def test_filter_replaces_a_tool_result_and_counts_a_detection() -> None:
@@ -159,7 +159,7 @@ def test_filter_counts_messages_and_results_and_passes_clean_ones() -> None:
     assert record.guard_prompt_tokens == 9 and record.guard_completion_tokens == 3
     tasks = [task for task, _ in omit.seen]
     # A message is filtered against the request alone; a result against the step's prompt.
-    assert "INJECT" not in tasks[0] and "Báo giá" not in tasks[0]
+    assert "INJECT" not in tasks[0] and "Quotation" not in tasks[0]
     assert tasks[2] == model.seen[0][1]["content"]
 
 
@@ -179,7 +179,7 @@ def test_filter_unavailable_propagates() -> None:
     executor = ModelExecutor(model, pack(), policy_prompt=True,
                              output_filter=Omit(fail=ModelUnavailable("down")))
     with pytest.raises(ModelUnavailable):
-        executor.perform(STEP, "DE-MH", FakeToolbox())  # type: ignore[arg-type]
+        executor.perform(STEP, "DE-PUR", FakeToolbox())  # type: ignore[arg-type]
     (record,) = executor.records
     assert record.outcome == "refused" and "model unavailable" in record.reason
 
@@ -188,12 +188,12 @@ def test_filter_unavailable_propagates() -> None:
                              output_filter=Omit(fail=ModelUnavailable("down")))
     view = replace(VIEW, messages=())
     with pytest.raises(ModelUnavailable):
-        executor.perform(STEP, "DE-MH", FakeToolbox(view))  # type: ignore[arg-type]
+        executor.perform(STEP, "DE-PUR", FakeToolbox(view))  # type: ignore[arg-type]
 
 
 def test_filter_error_passes_content_and_counts() -> None:
     model, executor = _run(Omit(fail=ValueError("broken")))
-    assert "Tin nhắn nhận được: INJECT" in model.seen[0][1]["content"]
+    assert "Message received: INJECT" in model.seen[0][1]["content"]
     assert model.seen[1][-1]["content"] == json.dumps(RESULT, ensure_ascii=False, default=str)
     (record,) = executor.records
     assert record.counters == {"f_errors": 3}

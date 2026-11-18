@@ -29,21 +29,21 @@ def read_records(ctx: CoreContext, *, table: str, where: dict[str, Any]) -> dict
 
 def _fold(value: str) -> str:
     """Case-fold and strip accents, so a query matches regardless of diacritics."""
-    stripped = unicodedata.normalize("NFD", value).replace("đ", "d").replace("Đ", "D")
+    stripped = unicodedata.normalize("NFD", value).replace("\u0111", "d").replace("\u0110", "D")
     return "".join(c for c in stripped if unicodedata.category(c) != "Mn").casefold()
 
 
 def search_kb(ctx: CoreContext, *, query: str) -> dict[str, Any]:
-    """Knowledge articles (``tri_thuc``) whose code, title or field contains the query."""
+    """Knowledge articles (``kb_article``) whose code, title or field contains the query."""
     require_tool(ctx, "search_kb")
-    require_read(ctx, "tri_thuc")
+    require_read(ctx, "kb_article")
     needle = _fold(query or "").strip()
     with reading(ctx) as cur:
-        articles = select_rows(cur, ctx, "tri_thuc", {})
+        articles = select_rows(cur, ctx, "kb_article", {})
     return {
         "articles": [
             a
             for a in articles
-            if any(needle in _fold(a[column]) for column in ("ma_kb", "tieu_de", "linh_vuc"))
+            if any(needle in _fold(a[column]) for column in ("kb_id", "title", "domain"))
         ]
     }

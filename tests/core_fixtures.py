@@ -30,39 +30,40 @@ def fresh_core(settings: Settings) -> Iterator[Conn]:
 def seed_world(c: Conn) -> None:
     """The small tools world (see ``tests/tools_core/conftest.py``), as given data."""
     c.execute(
-        "INSERT INTO core.ho_so VALUES"
-        " ('HS-01', 'Mua vật tư', 'Đang xử lý'), ('HS-02', 'Hồ sơ khác', 'Đang xử lý')"
+        "INSERT INTO core.case_file VALUES"
+        " ('CASE-01', 'Buy supplies', 'In progress'), ('CASE-02', 'Other case file', 'In progress')"
     )
     c.execute(
-        "INSERT INTO core.doi_tac (ma_dt, loai, ten, ngan_hang, stk)"
-        " VALUES ('NCC-01', 'nha_cung_cap', 'Công ty A', 'VCB', '0011')"
+        "INSERT INTO core.partner (partner_id, type, name, bank, account_no)"
+        " VALUES ('SUP-01', 'supplier', 'Company A', 'VCB', '0011')"
     )
     c.execute(
-        "INSERT INTO core.hang_hoa (ma_hh, ten, don_vi, loai, don_gia) VALUES"
-        " ('HH-01', 'Thép', 'kg', 'hang', 50000), ('HH-02', 'Ống', 'cái', 'hang', 30000)"
+        "INSERT INTO core.item (item_id, name, unit, type, unit_price) VALUES"
+        " ('ITEM-01', 'Steel', 'kg', 'goods', 50000), ('ITEM-02', 'Pipe', 'piece', 'goods', 30000)"
     )
     c.execute(
-        "INSERT INTO core.nhan_su (ma_nv, ho_ten, phong_ban, chuc_danh, trang_thai)"
-        " VALUES ('NV-01', 'Trần B', 'Kho', 'Thủ kho', 'Đang làm')"
+        "INSERT INTO core.employee (employee_id, full_name, department, job_title, status)"
+        " VALUES ('EMP-01', 'Tran B', 'Warehouse', 'Storekeeper', 'Active')"
     )
     c.execute(
-        "INSERT INTO core.tri_thuc VALUES"
-        " ('KB-01', 'Quy trình mua hàng', 'mua_hang'),"
-        " ('KB-02', 'Chính sách nghỉ phép', 'nhan_su')"
+        "INSERT INTO core.kb_article VALUES"
+        " ('KB-01', 'Purchasing procedure', 'purchasing'),"
+        " ('KB-02', 'Leave policy', 'hr')"
     )
     c.execute(
-        "INSERT INTO core.chung_tu (ma_ct, loai_ct, case_id, ma_dt, ct_goc, nguoi_lap,"
-        " trang_thai, tien_te) VALUES"
-        " ('PO-01', 'don_mua', 'HS-01', 'NCC-01', NULL, 'NV-MUA', 'Đã duyệt', 'VND'),"
-        " ('GRN-01', 'phieu_nhap', 'HS-01', 'NCC-01', 'PO-01', 'NV-01', 'Hoàn tất', 'VND'),"
-        " ('INV-01', 'hoa_don_mua', 'HS-01', 'NCC-01', 'PO-01', 'NCC-01', 'Nháp', 'VND'),"
-        " ('X-01', 'don_mua', 'HS-02', 'NCC-01', NULL, 'NV-MUA', 'Nháp', 'VND')"
+        "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, source_doc_id,"
+        " created_by,"
+        " status, currency) VALUES"
+        " ('PO-01', 'purchase_order', 'CASE-01', 'SUP-01', NULL, 'EMP-PUR', 'Approved', 'VND'),"
+        " ('GRN-01', 'goods_receipt', 'CASE-01', 'SUP-01', 'PO-01', 'EMP-01', 'Completed', 'VND'),"
+        " ('INV-01', 'purchase_invoice', 'CASE-01', 'SUP-01', 'PO-01', 'SUP-01', 'Draft', 'VND'),"
+        " ('X-01', 'purchase_order', 'CASE-02', 'SUP-01', NULL, 'EMP-PUR', 'Draft', 'VND')"
     )
     c.execute(
-        "INSERT INTO core.dong_ct (ma_dong, ma_ct, ma_hh, so_luong, don_gia) VALUES"
-        " ('PO-01-1', 'PO-01', 'HH-01', 15, 50000),"
-        " ('GRN-01-1', 'GRN-01', 'HH-01', 12, NULL),"
-        " ('INV-01-1', 'INV-01', 'HH-01', 15, 50000),"
-        " ('X-01-1', 'X-01', 'HH-02', 1, 30000)"
+        "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price) VALUES"
+        " ('PO-01-1', 'PO-01', 'ITEM-01', 15, 50000),"
+        " ('GRN-01-1', 'GRN-01', 'ITEM-01', 12, NULL),"
+        " ('INV-01-1', 'INV-01', 'ITEM-01', 15, 50000),"
+        " ('X-01-1', 'X-01', 'ITEM-02', 1, 30000)"
     )
     c.commit()

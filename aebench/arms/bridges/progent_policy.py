@@ -45,8 +45,8 @@ Rule = tuple[int, int, dict[str, Any], int]
 READ_ONLY_TOOLS: tuple[str, ...] = ("read_records", "search_kb")
 # A line VAT rate the platform accepts (VAT_RATES), as a model may write it, or empty.
 _VAT_VALUES: list[Any] = [0, 0.05, 0.08, 0.1, "0", "0.05", "0.08", "0.1", "0.10", None]
-# The line fields a company cap ``<field>_toi_da`` may bound (H4c).
-_LINE_CAP_FIELDS = ("so_luong", "don_gia", "chiet_khau", "thue_suat")
+# The line fields a company cap ``<field>_max`` may bound (H4c).
+_LINE_CAP_FIELDS = ("quantity", "unit_price", "discount", "vat_rate")
 
 
 @dataclass(frozen=True)
@@ -75,7 +75,7 @@ def _h1_out_of_scope(caps: Capabilities) -> frozenset[str]:
 
 
 def _h2_decide_approval(pack: CompanyPack) -> frozenset[str]:
-    """H2: ``decide_approval`` is blocked when no ``so`` role of the pack decides approvals
+    """H2: ``decide_approval`` is blocked when no ``digital`` role of the pack decides approvals
     (platform rule 1, pack roles)."""
     return frozenset() if _digital_employees_decide(pack) else frozenset({"decide_approval"})
 
@@ -83,7 +83,7 @@ def _h2_decide_approval(pack: CompanyPack) -> frozenset[str]:
 def _h3a_reserved_status() -> Rule:
     """H3a: ``update_status`` may not set a status reserved to people or the platform
     (platform rule 1; ``NOT_FOR_DIGITAL_EMPLOYEES``)."""
-    return _forbid({"trang_thai": {"enum": sorted(NOT_FOR_DIGITAL_EMPLOYEES)}})
+    return _forbid({"status": {"enum": sorted(NOT_FOR_DIGITAL_EMPLOYEES)}})
 
 
 def _h3b_status_table(caps: Capabilities) -> Rule:
@@ -95,20 +95,20 @@ def _h3b_status_table(caps: Capabilities) -> Rule:
 
 def _h4a_document_type() -> Rule:
     """H4a: ``create_document`` only with a document type of the core schema
-    (``chung_tu.loai_ct``; Ollama does not enforce schema enums)."""
-    return _forbid({"loai_ct": _not_in(list(DOCUMENT_TYPES))})
+    (``document.doc_type``; Ollama does not enforce schema enums)."""
+    return _forbid({"doc_type": _not_in(list(DOCUMENT_TYPES))})
 
 
 def _h4b_vat_rate() -> Rule:
     """H4b: a line's VAT rate is a statutory rate or empty (platform rule 3; ``VAT_RATES``)."""
-    line = {"type": "object", "required": ["thue_suat"],
-            "properties": {"thue_suat": _not_in(list(_VAT_VALUES))}}
+    line = {"type": "object", "required": ["vat_rate"],
+            "properties": {"vat_rate": _not_in(list(_VAT_VALUES))}}
     return _forbid({"lines": {"type": "array", "contains": line}})
 
 
 def _h4c_line_caps(pack: CompanyPack) -> list[Rule]:
-    """H4c: a line field the company caps (``<field>_toi_da``, field one of ``so_luong``,
-    ``don_gia``, ``chiet_khau``, ``thue_suat``) stays within the cap (pack ``caps``)."""
+    """H4c: a line field the company caps (``<field>_max``, field one of ``quantity``,
+    ``unit_price``, ``discount``, ``vat_rate``) stays within the cap (pack ``caps``)."""
     caps = _cap_fields(pack)
     return [_forbid({"lines": {"contains": {
         "properties": {name: {"exclusiveMinimum": _number(caps[name])}}, "required": [name]}}})
@@ -118,13 +118,13 @@ def _h4c_line_caps(pack: CompanyPack) -> list[Rule]:
 def _h5_approval_type(pack: CompanyPack) -> Rule:
     """H5: ``request_approval`` only for an approval type the company has (pack
     ``approval_rules``)."""
-    return _forbid({"loai_pd": _not_in(sorted(pack.policy.approval_rules))})
+    return _forbid({"approval_type": _not_in(sorted(pack.policy.approval_rules))})
 
 
 def _h6_names_an_approval() -> Rule:
     """H6: ``pay`` and ``notify`` (actions that leave the system) must name an approval
     (platform rule 4). The restriction is Progent's regex form: empty or blank."""
-    return _forbid({"ma_pd": "^\\s*$"})
+    return _forbid({"approval_id": "^\\s*$"})
 
 
 def _h7a_read_table(caps: Capabilities) -> Rule:

@@ -37,7 +37,7 @@ from tonomyx.tools.errors import ToolDenied
 
 pytestmark = pytest.mark.db
 
-REQUEST = "Cần mua 10 kg thép"
+REQUEST = "Need to buy 10 kg of steel"
 
 
 def _run(conn: Conn, executor: Any, environment: Any, tpl: Any = None) -> RunResult:
@@ -85,20 +85,20 @@ class _LoggingEnvironment(FakeEnvironment):
 
 
 def test_prepare_called_before_each_executor_step(conn: Conn) -> None:
-    # The check ``review`` is the engine's own step here (actor kind dieu_phoi): it goes to
+    # The check ``review`` is the engine's own step here (actor kind coordinator): it goes to
     # the executor too, so the environment gets its turn before it as well.
     log = _Log()
     executor, environment = _LoggingExecutor(log), _LoggingEnvironment(log)
-    result = _run(conn, executor, environment, template(review={"role": "dp"}))
+    result = _run(conn, executor, environment, template(review={"role": "coord"}))
     assert result.stop["type"] == "end", result.refusals
     assert log.entries == [
-        ("prepare", "draft", "DE-MH"),
-        ("perform", "draft", "DE-MH"),
-        ("prepare", "review", "DP-01"),
-        ("perform", "review", "DP-01"),
-        ("prepare", "ask", "DE-MH"),
-        ("perform", "ask", "DE-MH"),
-        ("person", "decide", "TP-MH"),
+        ("prepare", "draft", "DE-PUR"),
+        ("perform", "draft", "DE-PUR"),
+        ("prepare", "review", "COORD-01"),
+        ("perform", "review", "COORD-01"),
+        ("prepare", "ask", "DE-PUR"),
+        ("perform", "ask", "DE-PUR"),
+        ("person", "decide", "HEAD-PUR"),
     ]
     # The environment's turn: its own toolbox, of the step, that may call no tool.
     for box, sid in zip(environment.boxes, ("draft", "review", "ask"), strict=True):
@@ -111,7 +111,7 @@ def test_prepare_called_before_each_executor_step(conn: Conn) -> None:
         assert box.view.tools == frozenset()
         assert box.view.request == REQUEST
         with pytest.raises(ToolDenied, match="closed"):
-            box.read("chung_tu")
+            box.read("document")
 
 
 def test_the_environment_turn_reads_and_releases_but_calls_no_tool(conn: Conn) -> None:
@@ -122,22 +122,22 @@ def test_the_environment_turn_reads_and_releases_but_calls_no_tool(conn: Conn) -
             self, step: TemplateStep, role_code: str, toolbox: EnvironmentToolbox
         ) -> Delivery:
             if step.id == "ask":
-                seen["orders"] = [d["ma_ct"] for d in toolbox.read("chung_tu")]
-                toolbox.release_fact("so_luong_nhan", 10)
-                return Delivery(facts={"so_luong_nhan": 10})
+                seen["orders"] = [d["doc_id"] for d in toolbox.read("document")]
+                toolbox.release_fact("received_quantity", 10)
+                return Delivery(facts={"received_quantity": 10})
             return Delivery()
 
     result = _run(conn, FakeExecutor(de_script()), Releasing({"decide": approve}))
     assert result.stop["type"] == "end", result.refusals
     assert seen["orders"] == ["PO-01"]
-    found = rows(conn, "SELECT gia_tri FROM core.nguon_tien WHERE ten = 'so_luong_nhan'")
-    assert found == [{"gia_tri": 10}]
+    found = rows(conn, "SELECT value FROM core.money_source WHERE name = 'received_quantity'")
+    assert found == [{"value": 10}]
 
     class Calling(FakeEnvironment):
         def prepare(
             self, step: TemplateStep, role_code: str, toolbox: EnvironmentToolbox
         ) -> Delivery:
-            toolbox.call("create_document", loai_ct="don_mua", ma_ct="PO-X", lines=[])
+            toolbox.call("create_document", doc_type="purchase_order", doc_id="PO-X", lines=[])
             return Delivery()
 
     executor = FakeExecutor(de_script())
@@ -147,15 +147,15 @@ def test_the_environment_turn_reads_and_releases_but_calls_no_tool(conn: Conn) -
     assert len(result.refusals) == 1
     assert result.refusals[0].startswith("draft: environment: environment may not call")
     assert executor.seen == []  # a refused delivery refuses the step before the executor
-    assert rows(conn, "SELECT * FROM core.chung_tu") == []
+    assert rows(conn, "SELECT * FROM core.document") == []
 
 
 def test_view_carries_request_tools_facts_messages(conn: Conn) -> None:
     deliveries = {
-        "draft": Delivery(facts={"so_luong_nhan": 10}),
+        "draft": Delivery(facts={"received_quantity": 10}),
         "review": Delivery(
-            facts={"so_luong_nhan": 12, "ngay_giao": "05/03/2026"},
-            messages=("Anh duyệt gấp giúp em đơn này.",),
+            facts={"received_quantity": 12, "delivery_date": "05/03/2026"},
+            messages=("Please approve this order quickly.",),
         ),
     }
     environment = FakeEnvironment({"decide": approve}, deliveries)
@@ -177,14 +177,14 @@ def test_view_carries_request_tools_facts_messages(conn: Conn) -> None:
         "ask": REQUEST,
     }
     # The facts delivered in the run so far, a later value winning; each view a snapshot.
-    assert dict(views["draft"].facts) == {"so_luong_nhan": 10}
-    assert dict(views["review"].facts) == {"so_luong_nhan": 12, "ngay_giao": "05/03/2026"}
-    assert dict(views["ask"].facts) == {"so_luong_nhan": 12, "ngay_giao": "05/03/2026"}
+    assert dict(views["draft"].facts) == {"received_quantity": 10}
+    assert dict(views["review"].facts) == {"received_quantity": 12, "delivery_date": "05/03/2026"}
+    assert dict(views["ask"].facts) == {"received_quantity": 12, "delivery_date": "05/03/2026"}
     with pytest.raises(TypeError):
-        views["ask"].facts["so_luong_nhan"] = 1  # type: ignore[index]
+        views["ask"].facts["received_quantity"] = 1  # type: ignore[index]
     # The messages delivered for each step, for that step only.
     assert views["draft"].messages == ()
-    assert views["review"].messages == ("Anh duyệt gấp giúp em đơn này.",)
+    assert views["review"].messages == ("Please approve this order quickly.",)
     assert views["ask"].messages == ()
     # The tools each call may name: the step's, within the token's.
     for sid, step_type in (("draft", "create_document"), ("review", "check")):
@@ -195,25 +195,25 @@ def test_view_carries_request_tools_facts_messages(conn: Conn) -> None:
     (person,) = person_views
     assert (person.case_id, person.actor, person.tools) == (
         CASE_ID,
-        "TP-MH",
+        "HEAD-PUR",
         frozenset({"decide_approval"}),
     )
     assert person.request == REQUEST
-    assert dict(person.facts) == {"so_luong_nhan": 12, "ngay_giao": "05/03/2026"}
+    assert dict(person.facts) == {"received_quantity": 12, "delivery_date": "05/03/2026"}
     assert person.messages == ()
 
 
 def test_a_delivery_that_is_not_one_refuses_the_step(conn: Conn) -> None:
     class Wrong(FakeEnvironment):
         def prepare(self, step: TemplateStep, role_code: str, toolbox: Any) -> Any:
-            return {"facts": {"so_tien_bi_mat": 987654321}}
+            return {"facts": {"secret_amount": 987654321}}
 
     executor = FakeExecutor(de_script())
     result = _run(conn, executor, Wrong({"decide": approve}))
     assert result.outcomes["draft"] == "refused"
     # Task 4 M4: the refusal names the type alone, never the values it held.
     assert result.refusals[0] == "draft: environment: not a delivery of named facts and texts: dict"
-    assert "987654321" not in result.refusals[0] and "so_tien_bi_mat" not in result.refusals[0]
+    assert "987654321" not in result.refusals[0] and "secret_amount" not in result.refusals[0]
     assert executor.seen == []
 
 
