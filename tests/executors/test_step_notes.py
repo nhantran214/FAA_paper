@@ -69,3 +69,23 @@ def test_the_policy_block_says_its_values_are_in_no_table() -> None:
     text = system_prompt(STEP, VIEW, pack(), policy_prompt=True)
     assert "not in any data table" in text
     assert "caps.<name>" in text and "tolerances.<name>" in text
+
+
+def test_the_check_note_asks_for_the_condition_and_fails_closed() -> None:
+    from tonomyx.executors.prompts import CHECK_NOTE
+
+    assert "condition" in CHECK_NOTE and "the platform evaluates it" in CHECK_NOTE
+    assert "cannot be verified" in CHECK_NOTE and "missing" in CHECK_NOTE
+    assert "never its result" in CHECK_NOTE
+
+
+def test_flag_and_finish_offer_the_condition() -> None:
+    from tonomyx.tools.core.schemas import finish_schema, tool_schemas
+
+    flag = next(s for s in tool_schemas(["flag"])
+                if s["function"]["name"] == "flag")
+    props = flag["function"]["parameters"]["properties"]
+    assert {"condition", "missing"} <= set(props)
+    assert flag["function"]["parameters"]["required"] == ["ref", "reason"]
+    finish = finish_schema(["pass", "flag"])["function"]["parameters"]
+    assert "condition" in finish["properties"] and finish["required"] == ["outcome"]

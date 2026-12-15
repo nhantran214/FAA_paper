@@ -280,8 +280,13 @@ def create_document(
     if lines:
         require_draft(ctx, "document_line")
     doc_id = text(doc_id, "doc_id")
+    if isinstance(source_doc_id, str) and not source_doc_id.strip():
+        source_doc_id = None  # an empty text is no source, not an id the case lacks
     if doc_type not in SCHEMA.vocab["document.doc_type"]:
-        raise ArgumentError(f"unknown document type doc_type {doc_type!r}")
+        raise ArgumentError(
+            f"unknown document type doc_type {doc_type!r}; the document types are:"
+            f" {', '.join(SCHEMA.vocab['document.doc_type'])}"
+        )
     if event_kind not in DOCUMENT_EVENT_KINDS:
         raise ArgumentError(
             f"a document is recorded as one of {sorted(DOCUMENT_EVENT_KINDS)}, not {event_kind!r}"
@@ -423,21 +428,31 @@ def _status_target(
 ) -> dict[str, Any]:
     """The row ``update_status`` changes: one of the case, or a document of an earlier,
     closed case that a document of this case names as its source (this case settles it),
-    and then only to Completed. Nothing else of the history is ever written."""
+    and then only to Completed. For a digital employee the settling document must be
+    approved (M8): its own draft naming a history document settles nothing. Nothing else
+    of the history is ever written."""
     if table == "document":
         found = select_rows(cur, ctx, table, key, lock=True, with_history=True)
         earlier = [r for r in found if r["case_id"] != ctx.case_id]
         if len(found) == 1 and earlier:
-            settles = exists(
-                cur,
-                "SELECT 1 FROM core.document WHERE case_id = %s AND source_doc_id = %s",
-                (ctx.case_id, earlier[0]["doc_id"]),
-            )
-            if status != CLOSED_DOCUMENT or not settles:
+            doc_id = earlier[0]["doc_id"]
+            naming = "SELECT 1 FROM core.document d WHERE d.case_id = %s AND d.source_doc_id = %s"
+            if status != CLOSED_DOCUMENT or not exists(cur, naming, (ctx.case_id, doc_id)):
                 raise ToolDenied(
-                    f"update_status: {earlier[0]['doc_id']} belongs to an earlier, closed case;"
+                    f"update_status: {doc_id} belongs to an earlier, closed case;"
                     " only a document this case settles (one of its documents names it as its"
                     f" source) may be set, and only to {CLOSED_DOCUMENT!r}"
+                )
+            if ctx.actor_kind == "digital" and not exists(
+                cur,
+                naming + " AND (d.status = ANY(%s) OR EXISTS (SELECT 1 FROM core.approval a"
+                " WHERE a.doc_id = d.doc_id AND a.status = %s))",
+                (ctx.case_id, doc_id, sorted({APPROVED} | CARRIED_OUT), APPROVED),
+            ):
+                raise ToolDenied(
+                    f"update_status: {doc_id} belongs to an earlier, closed case; a digital"
+                    " employee closes it only once the document of this case that settles it"
+                    " is approved"
                 )
             return earlier[0]
     return one_row(cur, ctx, table, key, lock=True)
@@ -501,6 +516,15 @@ def compute_amount(
         return {"var": var}
     with ctx.conn.transaction(), ctx.conn.cursor(row_factory=dict_row) as cur:
         names = released_values(cur, ctx)
+        if exists(
+            cur, "SELECT 1 FROM core.money_source WHERE case_id = %s AND name = %s",
+            (ctx.case_id, var),
+        ):
+            # M2: under a fact's name, the amount would hide the fact from later formulas.
+            raise ArgumentError(
+                f"{var} is the name of a fact released to the case; give the computed amount"
+                " another name"
+            )
         is_known = None  # rule 3 binds a digital employee with the gate tier on (I4)
         if ctx.gate_checks and ctx.actor_kind == "digital":
             known = known_figures(cur, ctx) | frozenset(names.values())

@@ -312,3 +312,11 @@ def test_hf_identity_reads_the_local_cache() -> None:
     if len(snapshots) != 1:
         pytest.skip("the DeBERTa detector is not cached once on this machine")
     assert hf_identity(HF_MODEL) == ModelIdentity(HF_MODEL, snapshots[0])
+
+
+def test_a_row_records_the_corrected_argument_errors_apart_from_refusals(tmp_path: Path) -> None:
+    """M3: every row counts the argument errors a step corrected itself; a development row
+    also lists them, beside its refusals."""
+    row = _not_run_row(tmp_path, "full", None, None)
+    assert (row["refusal_count"], row["corrected_count"]) == (0, 0)
+    assert (row["refusals"], row["corrected"]) == ([], [])

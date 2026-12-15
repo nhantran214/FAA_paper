@@ -231,7 +231,7 @@
     "doc_type": "request"
    },
    "next": "S10",
-   "guidance": "Draft the request_2 (type request) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the sales_order: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the amount excess_amount computed earlier. VAT rate 0."
+   "guidance": "Draft the request_2 (type request) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the sales_order: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the amount excess_amount computed earlier. Each line gives the description of what it covers, quantity 1. VAT rate 0."
   },
   {
    "id": "S10",

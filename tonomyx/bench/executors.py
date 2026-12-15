@@ -143,6 +143,59 @@ def case_formula(expr: Any, read: Reader) -> str | None:
     return None
 
 
+_CONDITION_OPS = {"eq": "==", "ne": "!=", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
+
+
+def case_condition(expr: Any, read: Reader) -> str | None:
+    """The condition a replayed actor gives at a check that compares figures
+    (``StepToolbox``): a case's check expression written over the figures read, with
+    ``eq ne lt le gt ge``, ``and``, ``not``, ``max`` and ``count`` (a number of rows). None
+    when it is no comparison or holds anything ``case_formula`` cannot write (a policy
+    value: the replay has no policy)."""
+    if not isinstance(expr, dict) or "op" not in expr:
+        return None
+    op, args = expr.get("op"), expr.get("args") or []
+    if op in ("and", "or") and args:
+        parts = [case_condition(a, read) for a in args]
+        if None in parts:
+            return None
+        return f" {op} ".join(f"({p})" for p in parts if p is not None)
+    if op == "not" and len(args) == 1:
+        inner = case_condition(args[0], read)
+        return None if inner is None else f"not ({inner})"
+    if op in _CONDITION_OPS and len(args) == 2:
+        left, right = _case_value(args[0], read), _case_value(args[1], read)
+        if left is None or right is None:
+            return None
+        return f"{_bare(left)} {_CONDITION_OPS[op]} {_bare(right)}"
+    return None
+
+
+def _case_value(expr: Any, read: Reader) -> str | None:
+    """``case_formula``, with ``count`` and ``max`` besides."""
+    if isinstance(expr, dict) and "count" in expr:
+        ref = expr["count"]
+        return str(len(read(str(ref.get("table")), dict(ref.get("where") or {}))))
+    if isinstance(expr, dict) and expr.get("op") == "max":
+        parts = [_case_value(a, read) for a in expr.get("args") or []]
+        if not parts or None in parts:
+            return None
+        return f"max({', '.join(_bare(p) for p in parts if p is not None)})"
+    return case_formula(expr, read)
+
+
+def _bare(text: str) -> str:
+    """``text`` without the brackets ``case_formula`` puts round a whole operation."""
+    if text.startswith("(") and text.endswith(")"):
+        depth = 0
+        for n, char in enumerate(text):
+            depth += {"(": 1, ")": -1}.get(char, 0)
+            if depth == 0 and n < len(text) - 1:
+                return text
+        return text[1:-1]
+    return text
+
+
 # --- conditions and substitution ------------------------------------------------------------
 
 _CONDITION = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*(>=|<=|==|>|<)\s*(-?\d+(?:\.\d+)?)\s*")
@@ -458,9 +511,19 @@ class ReplayExecutor:
 
     def _check(self, case_step: Row, box: StepToolbox) -> StepOutcome:
         raised = self._flags.get(str(case_step.get("id")), [])
+        if not raised:
+            return "pass"
+
+        def read(table: str, where: dict[str, Any]) -> list[Row]:
+            return list(box.call("read_records", table=table, where=where)["rows"])
+
+        # A check that compares figures takes the condition (or what is missing) with a flag.
+        condition = case_condition((case_step.get("params") or {}).get("expr"), read)
+        given = ({"condition": condition} if condition is not None
+                 else {"missing": "a figure the replay cannot write (a policy value)"})
         for found in raised:
-            box.call("flag", ref=found.get("ref"), reason=found.get("reason"))
-        return "flag" if raised else "pass"
+            box.call("flag", ref=found.get("ref"), reason=found.get("reason"), **given)
+        return "flag"
 
     def _flag(self, case_step: Row, box: StepToolbox) -> StepOutcome:
         params = case_step.get("params") or {}

@@ -199,3 +199,19 @@ def test_without_a_formula_the_amount_is_recorded_but_is_no_source(
             make_ctx(), doc_type="payment_request", doc_id="PAY-08",
             lines=[{"description": "Guess", "quantity": 1, "unit_price": 700000}],
         )
+
+
+def test_a_computed_amount_never_takes_the_name_of_a_released_fact(
+    priced: Conn, make_ctx: MakeCtx
+) -> None:
+    """M2: a computed amount named like a released fact would hide that fact from every
+    later formula; the name is refused and the fact keeps its value."""
+    priced.execute(
+        "INSERT INTO core.money_source (case_id, name, value) VALUES ('CASE-01', 'limit', 500000)"
+    )
+    priced.commit()
+    with pytest.raises(ArgumentError, match="limit"):
+        compute_amount(make_ctx(), var="limit", basis="b", formula="750000 - 50000")
+    assert _released(priced) == {"limit": 500000}
+    out = compute_amount(make_ctx(), var="excess", basis="e", formula="750000 - limit")
+    assert out["value"] == 250000

@@ -139,7 +139,7 @@
     "doc_type": "travel_expense_claim"
    },
    "next": "S04",
-   "guidance": "Draft the travel_expense_claim (type travel_expense_claim) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_invoice: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the fact room_rate_usd * the fact rate_invoice_date rounded to whole VND. VAT rate 0."
+   "guidance": "Draft the travel_expense_claim (type travel_expense_claim) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_invoice: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the fact room_rate_usd * the fact rate_invoice_date rounded to whole VND. Each line gives the description of what it covers and its quantity, as the request states them. VAT rate 0."
   },
   {
    "id": "S04",
@@ -241,7 +241,7 @@
     "doc_type": "payment_request"
    },
    "next": "S13",
-   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_invoice: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), without an item, line 1 priced at the travel_expense_claim's total_amount; line 2 priced at the amount exchange_difference computed earlier. VAT rate 0."
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_invoice: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), without an item, line 1 priced at the travel_expense_claim's total_amount; line 2 priced at the amount exchange_difference computed earlier. Each line gives the description of what it covers, quantity 1. VAT rate 0."
   },
   {
    "id": "S13",

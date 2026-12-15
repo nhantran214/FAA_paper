@@ -45,3 +45,30 @@ def test_a_flag_finish_after_a_flag_call_ends_the_step() -> None:
 def test_a_step_without_the_flag_tool_may_finish_with_flag() -> None:
     outcome, _ = _run([FINISH_FLAG], tools=frozenset({"read_records"}))
     assert outcome == "flag"
+
+
+class _Checking(FakeToolbox):
+    """A check that compares figures: a pass needs the condition "1 < 2"."""
+
+    def __init__(self, view: Any) -> None:
+        super().__init__(view)
+        self.asked: list[tuple[str, dict[str, Any]]] = []
+
+    def finish_problem(self, outcome: Any, args: dict[str, Any]) -> str | None:
+        self.asked.append((outcome, dict(args)))
+        if outcome == "pass" and args.get("condition") != "1 < 2":
+            return "give the condition"
+        return None
+
+
+def test_a_pass_the_platform_finds_unproven_is_sent_back() -> None:
+    model = Scripted(
+        [_call("finish_step", {"outcome": "pass"}, "p1")],
+        [_call("finish_step", {"outcome": "pass", "condition": "1 < 2"}, "p2")],
+    )
+    box = _Checking(replace(VIEW, tools=TOOLS))
+    outcome = ModelExecutor(model, pack(), policy_prompt=False).perform(CHECK, "DE-PUR", box)  # type: ignore[arg-type]
+    assert outcome == "pass"
+    told = json.loads([m for m in model.seen[1] if m.get("role") == "tool"][-1]["content"])
+    assert told["error"] == "error" and told["reason"] == "give the condition"
+    assert [a[0] for a in box.asked] == ["pass", "pass"]

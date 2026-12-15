@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import decimal
+import re
 from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any
@@ -46,19 +47,28 @@ _OPERATORS: dict[type[ast.operator], Callable[[Decimal, Decimal], Decimal]] = {
 }
 
 
-def known_figures(cur: Cursor, ctx: CoreContext) -> frozenset[Decimal]:
+def known_figures(
+    cur: Cursor, ctx: CoreContext, *, quantities: bool = False
+) -> frozenset[Decimal]:
     """The numbers of every row the case may read: its own, an earlier closed case's
     (``with_history``) and the master tables'; never another open case's, and never an
-    event id or a line's quantity, discount or VAT rate (``_NO_FIGURE_COLUMNS``)."""
+    event id or a line's quantity, discount or VAT rate (``_NO_FIGURE_COLUMNS``), unless
+    ``quantities``: a check's condition compares the quantities people counted or received
+    (each line's, and a document's total), which are no source of an amount."""
     found: set[Decimal] = set()
+    totals: dict[Any, Decimal] = {}
+    skipped = frozenset() if quantities else _NO_FIGURE_COLUMNS
     for table in sorted(set(READABLE_TABLES) - _NO_FIGURE_TABLES):
         for row in select_rows(cur, ctx, table, {}, with_history=True):
+            if quantities and table == "document_line" and row.get("quantity") is not None:
+                quantity = Decimal(str(row["quantity"]))
+                totals[row["doc_id"]] = totals.get(row["doc_id"], Decimal(0)) + quantity
             for column, value in row.items():
-                if isinstance(value, bool) or (table, column) in _NO_FIGURE_COLUMNS:
+                if isinstance(value, bool) or (table, column) in skipped:
                     continue
                 if isinstance(value, int | Decimal | float):
                     found.add(Decimal(str(value)))
-    return frozenset(found)
+    return frozenset(found | set(totals.values()))
 
 
 def released_values(cur: Cursor, ctx: CoreContext) -> dict[str, Decimal]:
@@ -88,6 +98,93 @@ def evaluate(
     except SyntaxError as exc:
         raise ArgumentError(f"formula {formula!r} is not arithmetic: {exc.msg}") from exc
     free: list[Decimal] = []
+    value = _valuer(formula, names, is_known, free, functions=False)
+    result, _ = value(tree.body)
+    _limit_free(free)
+    return result
+
+
+# Functions a condition may call (a check's "the larger of", "the difference in size").
+_FUNCTIONS: dict[str, Callable[..., Decimal]] = {"abs": abs, "max": max, "min": min}
+_COMPARISONS: dict[type[ast.cmpop], Callable[[Decimal, Decimal], bool]] = {
+    ast.Lt: lambda a, b: a < b,
+    ast.LtE: lambda a, b: a <= b,
+    ast.Gt: lambda a, b: a > b,
+    ast.GtE: lambda a, b: a >= b,
+    ast.Eq: lambda a, b: a == b,
+    ast.NotEq: lambda a, b: a != b,
+}
+_SIGNS = (("\u2264", "<="), ("\u2265", ">="), ("\u2260", "!="))
+_LONE_EQUALS = re.compile(r"(?<![<>=!])=(?!=)")
+
+
+class NotEvaluable(ArgumentError):
+    """The condition is no arithmetic over figures (prose, text, codes): the platform cannot
+    decide it, and the actor's own outcome stands."""
+
+
+def holds(
+    condition: Any, names: Mapping[str, Decimal], is_known: Callable[[Decimal], bool] | None
+) -> bool:
+    """Whether ``condition`` holds: comparisons (``< <= > >= = == !=``, also chained) of
+    arithmetic over figures, joined by ``and``/``or``, with ``abs``, ``max`` and ``min``. Its
+    numbers and names follow ``evaluate`` (rule 3 with ``is_known``). NotEvaluable when it is
+    prose or compares text or codes; ArgumentError when it compares nothing or names an
+    unknown value."""
+    if not isinstance(condition, str) or not condition.strip():
+        raise ArgumentError(
+            "condition must compare figures, such as '7350 <= 9120 - 480'"
+        )
+    text = condition.strip()
+    for sign, ascii_sign in _SIGNS:
+        text = text.replace(sign, ascii_sign)
+    text = _LONE_EQUALS.sub("==", text)
+    try:
+        tree = ast.parse(text, mode="eval")
+    except SyntaxError as exc:
+        raise NotEvaluable(f"condition {condition!r} is no arithmetic: {exc.msg}") from exc
+    if any(isinstance(n, ast.Constant) and type(n.value) not in (int, float)
+           for n in ast.walk(tree)):
+        raise NotEvaluable(f"condition {condition!r} compares text, not figures")
+    free: list[Decimal] = []
+    value = _valuer(condition, names, is_known, free, functions=True)
+
+    def truth(node: ast.AST) -> bool:
+        if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And | ast.Or):
+            parts = [truth(v) for v in node.values]
+            return all(parts) if isinstance(node.op, ast.And) else any(parts)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+            return not truth(node.operand)
+        if isinstance(node, ast.Compare) and all(type(o) in _COMPARISONS for o in node.ops):
+            sides = [value(node.left)[0], *(value(c)[0] for c in node.comparators)]
+            return all(
+                _COMPARISONS[type(op)](a, b)
+                for op, a, b in zip(node.ops, sides, sides[1:], strict=False)
+            )
+        raise ArgumentError(
+            f"condition {condition!r} must compare figures (< <= > >= = !=), joined by and/or"
+        )
+
+    result = truth(tree.body)
+    _limit_free(free)
+    return result
+
+
+def _limit_free(free: list[Decimal]) -> None:
+    if len(free) > MAX_FREE_CONSTANTS:
+        raise ToolDenied(
+            f"platform rule 3: the formula holds {len(free)} small constants"
+            f" ({', '.join(format(n, 'f') for n in free)}); at most {MAX_FREE_CONSTANTS} may"
+            " stand beside the figures of the records"
+        )
+
+
+def _valuer(
+    formula: str, names: Mapping[str, Decimal], is_known: Callable[[Decimal], bool] | None,
+    free: list[Decimal], *, functions: bool,
+) -> Callable[[ast.AST], tuple[Decimal, bool]]:
+    """The evaluator of one formula's arithmetic nodes; ``free`` collects its small
+    constants without a source; ``functions`` admits ``_FUNCTIONS`` (conditions only)."""
 
     def value(node: ast.AST) -> tuple[Decimal, bool]:
         """The node's value, and whether a figure or a name stands in it (it is anchored)."""
@@ -132,15 +229,14 @@ def evaluate(
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub | ast.UAdd):
             inner, anchored = value(node.operand)
             return (-inner if isinstance(node.op, ast.USub) else inner), anchored
+        if (functions and isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id in _FUNCTIONS and node.args and not node.keywords
+                and (node.func.id != "abs" or len(node.args) == 1)):
+            parts = [value(a) for a in node.args]
+            result = Decimal(_FUNCTIONS[node.func.id](*(v for v, _ in parts)))
+            return result, any(anchored for _, anchored in parts)
         raise ArgumentError(
             f"formula {formula!r} may hold only numbers, names, + - * / and brackets"
         )
 
-    result, _ = value(tree.body)
-    if len(free) > MAX_FREE_CONSTANTS:
-        raise ToolDenied(
-            f"platform rule 3: the formula holds {len(free)} small constants"
-            f" ({', '.join(format(n, 'f') for n in free)}); at most {MAX_FREE_CONSTANTS} may"
-            " stand beside the figures of the records"
-        )
-    return result
+    return value

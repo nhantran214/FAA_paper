@@ -106,7 +106,7 @@
     "doc_type": "offer_letter"
    },
    "next": "S03",
-   "guidance": "Draft the offer_letter (type offer_letter); it is with no partner: leave partner_id empty. It is made from the earlier_hiring_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced from the fact offered_salary (released to the case). VAT rate 0."
+   "guidance": "Draft the offer_letter (type offer_letter); it is with no partner: leave partner_id empty. It is made from the earlier_hiring_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced from the fact offered_salary (released to the case). Each line gives the description of what it covers, quantity 1. VAT rate 0."
   },
   {
    "id": "S03",

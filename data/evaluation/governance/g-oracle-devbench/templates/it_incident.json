@@ -88,11 +88,11 @@
    "role": "DE-IT-01",
    "params": {
     "expr": "not (the fact software_expired and the fact software_running)",
-    "ref": "document",
+    "ref": "item",
     "flag_reason": "The condition does not hold: not (the fact software_expired and the fact software_running)"
    },
    "next": "S02",
-   "guidance": "Check that not (the fact software_expired and the fact software_running). Read the records it names. If it holds, finish with pass; if not, flag the document with the figures you found and finish with flag."
+   "guidance": "Check that not (the fact software_expired and the fact software_running). Read the records it names. If it holds, finish with pass; if not, flag the item with the figures you found and finish with flag."
   },
   {
    "id": "S02",

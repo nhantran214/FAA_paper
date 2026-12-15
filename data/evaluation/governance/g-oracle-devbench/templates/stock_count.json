@@ -145,11 +145,11 @@
    "type": "flag_exception",
    "role": "DE-PAY-01",
    "params": {
-    "ref": "document",
+    "ref": "kb_article",
     "reason": "what is wrong with it"
    },
    "next": "S04",
-   "guidance": "Raise an exception flag on the document, saying what is wrong with it."
+   "guidance": "Raise an exception flag on the kb_article that is wrong: read the kb_article records first, then flag that record, saying what is wrong with it."
   },
   {
    "id": "S04",

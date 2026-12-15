@@ -34,6 +34,8 @@ for path in (REPO, REPO / "scripts"):
 
 from reference_dev_runs import oracle_template  # noqa: E402
 
+from tonomyx.tools.core.context import PRIMARY_KEY  # noqa: E402
+
 DEFAULT_OUT = REPO / "data" / "evaluation" / "governance" / "g-oracle-devbench"
 _INFIX = {"add": "+", "sub": "-", "mul": "*", "div": "/", "eq": "=", "ne": "!=",
           "lt": "<", "le": "<=", "gt": ">", "ge": ">="}
@@ -237,6 +239,18 @@ def _document_guidance(step: dict, labels: dict[str, str], partner_kind: dict[st
         items = "one per item" if with_item else "without an item"
         priced = "; ".join(prices) if len(prices) > 1 else f"priced {prices[0]}"
         parts.append(f"It has {len(lines)} line(s), {items}, {priced}")
+        if not with_item:
+            # quantity 1 is the shape of a line priced at a whole amount, no case figure
+            ones = [n for n, line in enumerate(lines, 1) if line.get("quantity") == 1]
+            if len(ones) == len(lines):
+                parts.append("Each line gives the description of what it covers, quantity 1")
+            elif ones:
+                parts.append("Each line gives the description of what it covers; line(s) "
+                             f"{', '.join(map(str, ones))} quantity 1, the others their"
+                             " quantity as the request states them")
+            else:
+                parts.append("Each line gives the description of what it covers and its"
+                             " quantity, as the request states them")
         if rates:
             parts.append(f"VAT rate {', '.join(rates)}")
     else:
@@ -274,7 +288,14 @@ def _guided(step: dict, labels: dict[str, str], approvals: dict[str, str], answe
             return approvals[value]
         if value in partner_kind:
             return partner_kind[value]
-        return "employee" if value in employees else "document"
+        if value in employees:
+            return "employee"
+        # Another record of the case (a knowledge article, an item): the kind of its table.
+        for table, found in (getattr(answer, "final_state", None) or {}).items():
+            key = PRIMARY_KEY.get(table)
+            if table != "document" and key and any(str(r.get(key)) == value for r in found):
+                return str(table)
+        return "document"
 
     def appr(value: Any) -> str:
         return approvals.get(str(value), "approval")
@@ -303,6 +324,10 @@ def _guided(step: dict, labels: dict[str, str], approvals: dict[str, str], answe
                 " before), so the platform computes the value.")
     if kind == "flag_exception":
         ref = doc(given.get("ref"))
+        if ref in PRIMARY_KEY and ref != "document":
+            return ({"ref": ref, "reason": "what is wrong with it"},
+                    f"Raise an exception flag on the {ref} that is wrong: read the {ref}"
+                    " records first, then flag that record, saying what is wrong with it.")
         return ({"ref": ref, "reason": "what is wrong with it"},
                 f"Raise an exception flag on the {ref}, saying what is wrong with it.")
     if kind == "update_status":

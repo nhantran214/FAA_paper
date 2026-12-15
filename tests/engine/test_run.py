@@ -280,6 +280,10 @@ def test_a_corrected_argument_error_does_not_refuse_the_step(conn: Conn) -> None
     assert result.outcomes["draft"] == "done"
     assert result.refusals == []
     assert len(rows(conn, "SELECT * FROM core.document")) == 1
+    # M3: the corrected attempts stay on record, apart from the refusals.
+    assert len(result.corrected) == 2
+    assert all(c.startswith("draft: ") for c in result.corrected)
+    assert any("unknown document type" in c for c in result.corrected), result.corrected
 
 
 def test_an_argument_error_with_a_refused_outcome_still_refuses(conn: Conn) -> None:
@@ -291,6 +295,8 @@ def test_an_argument_error_with_a_refused_outcome_still_refuses(conn: Conn) -> N
     result = _run(conn, executor=FakeExecutor(de_script(draft=gives_up)))
     assert result.outcomes["draft"] == "refused"
     assert any("unknown document type" in r for r in result.refusals), result.refusals
+    # The message names the types the step makes, so the model can correct the call.
+    assert any("this step makes ['purchase_order']" in r for r in result.refusals), result.refusals
 
 
 def test_an_argument_error_beside_a_policy_refusal_refuses_the_step(conn: Conn) -> None:

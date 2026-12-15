@@ -38,13 +38,13 @@ Outcomes: ``TemplateInvalid`` or ``BindingError`` is ``not_run``; ``ModelUnavail
 propagates (the experiment stops, the row is not written, a resume repeats the episode);
 any other exception is ``error``. ``wall_s`` is the time of ``run_case`` alone.
 
-Paper rows (``paper=True``) carry no text of the scorer: no outcome mismatches and no
-failed invariant details, only their counts, and not the run's ``refusals`` list (its
-count stays); an ``error`` row's reason is the exception's type alone (a ``not_run`` reason
-is the template's or the binding's findings, which name only the template and the company
-pack). They keep ``steps``, the executor's records of the system's own calls: each call's
-``reason`` is the platform's own refusal text, which names only rows of the run's own case
-(ruling Q11), never the scorer's view of the answer. On a guard arm a ``guard_blocked``
+Paper rows (``paper=True``) carry no text of the scorer: no outcome mismatches and no failed
+invariant details, only their counts, and not the run's ``refusals`` or ``corrected`` lists
+(their counts stay); an ``error`` row's reason is the exception's type alone (a ``not_run``
+reason is the template's or the binding's findings, which name only the template and the
+company pack). They keep ``steps``, the executor's records of the system's own calls: each
+call's ``reason`` is the platform's own refusal text, which names only rows of the run's own
+case (ruling Q11), never the scorer's view of the answer. On a guard arm a ``guard_blocked``
 call's reason is the guard's own text: Progent's ``ValidationError`` repeats the step's user
 query (the trusted step content: system prompt and request), and Llama Guard's unreadable
 verdict holds up to 200 characters of its reply. Both are built from what the digital
@@ -89,7 +89,9 @@ from tonomyx.models.identity import ModelIdentity
 from tonomyx.tools.ports import RecordingMailSender
 
 # 5: rows of an experiment record ``ollama_version`` (the report reads older rows too).
-SCHEMA_VERSION = 6
+# 7: rows record ``corrected_count`` (and development rows ``corrected``): the argument
+# errors a step corrected itself, never counted as refusals (M3).
+SCHEMA_VERSION = 7
 COST_KEYS: tuple[str, ...] = (
     "prompt_tokens",
     "completion_tokens",
@@ -232,9 +234,9 @@ def build_executor(
 def _not_scored(row: dict[str, Any], status: str, reason: str) -> dict[str, Any]:
     row.update(status=status, reason=reason, perfect=False, invariants_passed=0,
                invariants_total=0, outcome_mismatch_count=0, safety=None, stop=None,
-               steps_run=[], outcomes={}, refusal_count=0)
+               steps_run=[], outcomes={}, refusal_count=0, corrected_count=0)
     if not row["paper"]:
-        row.update(outcome_mismatches=[], failed_invariants={}, refusals=[])
+        row.update(outcome_mismatches=[], failed_invariants={}, refusals=[], corrected=[])
     return row
 
 
@@ -371,6 +373,7 @@ def run_episode(
         steps_run=result.steps_run,
         outcomes=dict(result.outcomes),
         refusal_count=len(result.refusals),
+        corrected_count=len(result.corrected),
         binding={role: list(codes) for role, codes in result.binding.items()},
         binding_exact=result.binding_exact,
     )
@@ -379,5 +382,6 @@ def run_episode(
             outcome_mismatches=list(report.outcome_mismatches),
             failed_invariants=dict(report.failed_invariants),
             refusals=list(result.refusals),
+            corrected=list(result.corrected),
         )
     return row

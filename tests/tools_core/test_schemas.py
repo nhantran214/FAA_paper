@@ -29,7 +29,8 @@ def test_finish_schema_enumerates_outcomes() -> None:
     schema = finish_schema(["done", "refused"])["function"]
     assert schema["name"] == FINISH_TOOL == "finish_step"
     props = schema["parameters"]["properties"]
-    assert set(props) == {"outcome", "note"}
+    assert set(props) == {"outcome", "note", "condition"}
+    assert schema["parameters"]["required"] == ["outcome"]
     assert props["outcome"]["enum"] == ["done", "refused"]
 
 

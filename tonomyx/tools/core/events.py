@@ -51,11 +51,17 @@ def _names_a_record(cur: Cursor, ctx: CoreContext, ref: str) -> bool:
     )
 
 
-def flag(ctx: CoreContext, *, ref: str, reason: str) -> dict[str, Any]:
+def flag(
+    ctx: CoreContext, *, ref: str, reason: str, condition: str | None = None,
+    missing: str | None = None,
+) -> dict[str, Any]:
     """Raise an exception flag on ``ref``: a ``FLAGGED`` event with the reason.
 
     ``ref`` is the code of a row the case may read (a document, an approval, a partner, an
-    item, a knowledge article, ...); a ref that names none is a malformed argument."""
+    item, a knowledge article, ...); a ref that names none is a malformed argument.
+    ``condition`` and ``missing`` belong to a check that compares figures: the step's
+    toolbox evaluates them before the flag (``StepToolbox``); the tool itself ignores them."""
+    del condition, missing
     require_tool(ctx, "flag")
     ref = text(ref, "ref")
     reason = text(reason, "reason")

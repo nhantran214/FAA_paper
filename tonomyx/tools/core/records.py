@@ -28,7 +28,8 @@ def read_records(ctx: CoreContext, *, table: str, where: dict[str, Any]) -> dict
     of the opening data (read only: no tool writes those), never of another case.
 
     A text value matches a text column ignoring case; when no row matches so, the rows
-    whose column contains the text (ignoring case) are returned. Other values are exact."""
+    whose column contains the text (ignoring case) are returned; a key column (a primary or
+    foreign key) is matched whole. Other values are exact."""
     require_tool(ctx, "read_records")
     check_table(table)
     require_read(ctx, table)

@@ -608,7 +608,8 @@ def _fixture(canon: _Canon) -> dict[str, Any]:
             },
         ],
         "check_stock": [
-            {"tool": "flag", "args": {"ref": short, "reason": canon.event_basis("FLAGGED", short)}},
+            {"tool": "flag", "args": {"ref": short, "reason": canon.event_basis("FLAGGED", short),
+                                      "missing": "the item's stock_qty is not recorded"}},
             {"outcome": "flag"},
         ],
         "check_discount": [
@@ -620,6 +621,7 @@ def _fixture(canon: _Canon) -> dict[str, Any]:
                         f"The customer asked for a discount of ${{intake_discount_pct}}%"
                         f" above the {cap_text}"
                     ),
+                    "condition": f"${{requested_discount}} <= {canon.cap}",
                 },
                 "if": over,
             },

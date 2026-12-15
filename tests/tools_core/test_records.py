@@ -189,3 +189,12 @@ def test_a_read_that_finds_nothing_says_how_to_read_wider(make_ctx: MakeCtx) -> 
 
 def test_a_read_that_finds_rows_has_no_note(make_ctx: MakeCtx) -> None:
     assert "note" not in read_records(make_ctx(), table="item", where={})
+
+
+def test_a_key_column_never_matches_by_containment(make_ctx: MakeCtx) -> None:
+    """M5: a read for doc_id 'PO-0' must not return PO-01 (nor PO-10, PO-11 …): a key
+    names one record, never a part of one."""
+    assert read_records(make_ctx(), table="document", where={"doc_id": "PO-0"})["rows"] == []
+    lines = read_records(make_ctx(), table="document_line", where={"doc_id": "PO-0"})["rows"]
+    assert lines == []
+    assert read_records(make_ctx(), table="item", where={"item_id": "ITEM-0"})["rows"] == []

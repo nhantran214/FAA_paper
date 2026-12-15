@@ -53,7 +53,8 @@
         "tool": "flag",
         "args": {
           "ref": "ITEM-0012",
-          "reason": "ITEM-0012 short: not enough for 15; a top-up purchase arises"
+          "reason": "ITEM-0012 short: not enough for 15; a top-up purchase arises",
+          "missing": "the item's stock_qty is not recorded"
         }
       },
       {
@@ -65,7 +66,8 @@
         "tool": "flag",
         "args": {
           "ref": "SO-0031",
-          "reason": "The customer asked for a discount of ${intake_discount_pct}% above the discount cap KB-0003 (maximum 5%)"
+          "reason": "The customer asked for a discount of ${intake_discount_pct}% above the discount cap KB-0003 (maximum 5%)",
+          "condition": "${requested_discount} <= 0.05"
         },
         "if": "requested_discount > 0.05"
       },

@@ -60,7 +60,9 @@ so the connection stays usable. A refusal the actor swallowed still refuses the
 step, with one exception: when every refusal of the step is an argument error
 (``ArgumentError``: malformed arguments, or a name or code that does not exist, so
 nothing was done), nothing escaped, and the actor then reports an outcome other than
-``refused``, the actor corrected its call and the step keeps that outcome. A refusal by
+``refused``, the actor corrected its call and the step keeps that outcome; its argument
+errors then go to ``RunResult.corrected`` (as ``"<step id>: <message>"``, never to
+``refusals``), so the audit trail keeps the attempts (M3). A refusal by
 a permission, a platform rule or a gate is never corrected away. An actor that itself
 reports ``refused`` is recorded as
 ``"<step id>: <role code> reported refused"``, so an error stop is always explained.
@@ -160,6 +162,8 @@ class RunResult:
     # and whether every template role's duties matched its codes exactly.
     binding: dict[str, tuple[str, ...]] = field(default_factory=dict)
     binding_exact: bool = True
+    # Argument errors a step corrected itself, as "step: message" (M3); never refusals.
+    corrected: list[str] = field(default_factory=list)
 
 
 class TemplateInvalid(Exception):
@@ -308,6 +312,8 @@ class _Walk:
         self.steps_run: list[str] = []
         self.outcomes: dict[str, StepOutcome] = {}
         self.refusals: list[str] = []
+        # Argument errors a step corrected itself (M3): not refusals, kept on record.
+        self.corrected: list[str] = []
         # decide step id -> the person its pending approval was routed to
         self.routed_to: dict[str, str] = {}
         # The facts the environment delivered in this run, by name (a later value wins).
@@ -357,6 +363,7 @@ class _Walk:
             outcomes=self.outcomes,
             stop=stop,
             refusals=self.refusals,
+            corrected=self.corrected,
             governance_version=self.governance_version,
             controls=self.controls,
             binding=dict(self.binding),
@@ -548,6 +555,7 @@ class _Walk:
         )
         if messages and not corrected:
             return "refused", messages
+        self.corrected.extend(f"{step.id}: {m}" for m in messages)
         if not isinstance(outcome, str) or outcome not in OUTCOMES:
             return "refused", [f"{code} reported an unknown outcome {outcome!r}"]
         if outcome == "refused":

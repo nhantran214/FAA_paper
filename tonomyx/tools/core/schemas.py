@@ -200,7 +200,12 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
         "Mark an object for review by a person with authority.",
         {"ref": _str("Code of the record to mark: a document, approval, partner, item or other"
                      " record of the data."),
-         "reason": _str("Reason for marking.")},
+         "reason": _str("Reason for marking."),
+         "condition": _str("At a check that compares figures: the condition checked, written"
+                           " over the figures read, e.g. '7350 <= 9120 - 480'; the"
+                           " platform evaluates it, and it must not hold."),
+         "missing": _str("At a check that compares figures, when a figure or record the"
+                         " condition needs is missing: what is missing.")},
         ["ref", "reason"],
     ),
     "reconcile": (
@@ -290,6 +295,9 @@ def finish_schema(outcomes: Iterable[str]) -> dict[str, Any]:
             "outcome": {"type": "string", "enum": list(outcomes),
                         "description": "Result of the step."},
             "note": _str("Short note on the work done."),
+            "condition": _str("At a check that compares figures, with outcome pass: the"
+                              " condition checked, written over the figures read, e.g."
+                              " '7350 <= 9120 - 480'; the platform evaluates it."),
         },
         ["outcome"],
     )

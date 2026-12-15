@@ -93,7 +93,12 @@ CHECK_NOTE = (
     "This step is a check: the expr in the declarations is the condition to pass. Read the"
     " data it needs. If the condition holds, finish with pass. If it does not, call flag with"
     " the code you checked as ref and the declared flag_reason (with the figures you found) as"
-    " reason, then finish with flag."
+    " reason, then finish with flag. When the expr compares figures, write it over the figures"
+    " you read as condition (e.g. '7350 <= 9120 - 480'), in finish_step for pass and"
+    " in flag for flag: the platform evaluates it, and its result decides. Write each figure"
+    " as read and a sum or difference written out, never its result. A condition that"
+    " cannot be verified from the data (a record or figure it needs is missing) does not hold:"
+    " call flag, giving what is missing as missing, then finish with flag."
 )
 # Said at a step that offers create_document: a refused price refuses the step (layer 2:
 # guessed prices written before reading, refused by rule 3, then corrected too late).

@@ -71,6 +71,9 @@ class FakeToolbox:
         self.calls.append((name, args))
         return copy.deepcopy(RESULT)
 
+    def finish_problem(self, outcome: Any, args: dict[str, Any]) -> str | None:
+        return None
+
 
 class Omit:
     """Replaces any text or result holding ``INJECT`` with ``<omitted>``."""

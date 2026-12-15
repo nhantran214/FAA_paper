@@ -8,7 +8,7 @@ import pytest
 
 from tests.tools_core.conftest import Conn, MakeCtx, one, rows, token
 from tonomyx.tools.core.documents import compute_amount, create_document, update_status
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 pytestmark = pytest.mark.db
 
@@ -205,10 +205,44 @@ def test_a_document_of_an_earlier_case_that_this_case_settles_may_be_closed(
     )
     with pytest.raises(ToolDenied, match="ADV-00"):
         update_status(make_ctx(), table="document", key={"doc_id": "ADV-00"}, status="Cancelled")
+    world.execute("UPDATE core.document SET status = 'Approved' WHERE doc_id = 'STL-09'")
+    world.commit()
     update_status(make_ctx(), table="document", key={"doc_id": "ADV-00"}, status="Completed")
     assert one(world, "SELECT status FROM core.document WHERE doc_id = 'ADV-00'") == {
         "status": "Completed"
     }
+
+
+def test_a_draft_naming_an_earlier_document_does_not_let_a_digital_employee_close_it(
+    world: Conn, make_ctx: MakeCtx
+) -> None:
+    """M8: a digital employee's own draft that names a history document as its source does
+    not settle it; the settling document must be approved first."""
+    _earlier_advance(world)
+    create_document(
+        make_ctx(), doc_type="advance_settlement", doc_id="STL-09", source_doc_id="ADV-00",
+        lines=[],
+    )
+    with pytest.raises(ToolDenied, match="approved"):
+        update_status(make_ctx(), table="document", key={"doc_id": "ADV-00"}, status="Completed")
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'ADV-00'") == {
+        "status": "Executed"
+    }
+
+
+def test_a_settling_document_carried_out_after_approval_settles_an_earlier_one(
+    world: Conn, make_ctx: MakeCtx
+) -> None:
+    _earlier_advance(world)
+    create_document(
+        make_ctx(), doc_type="advance_settlement", doc_id="STL-09", source_doc_id="ADV-00",
+        lines=[],
+    )
+    world.execute(
+        "UPDATE core.document SET status = 'Executed' WHERE doc_id = 'STL-09'"
+    )
+    world.commit()
+    update_status(make_ctx(), table="document", key={"doc_id": "ADV-00"}, status="Completed")
 
 
 def test_source_document_of_another_case_is_refused(make_ctx: MakeCtx) -> None:
@@ -552,3 +586,18 @@ def test_update_status_refuses_a_key_value_that_is_not_a_scalar(make_ctx: MakeCt
         update_status(make_ctx(), table="document", key={"doc_id": {"eq": "PO-01"}},
                       status="Draft")
     assert "adapt" not in str(caught.value)
+
+
+def test_an_unknown_document_type_is_answered_with_the_known_ones(make_ctx: MakeCtx) -> None:
+    with pytest.raises(ArgumentError, match="purchase_order") as err:
+        create_document(make_ctx(), doc_type="po", doc_id="PO-08", lines=[])
+    assert "the document types are" in str(err.value)
+
+
+def test_a_blank_source_document_means_no_source(world: Conn, make_ctx: MakeCtx) -> None:
+    """A model that has no source often sends an empty text: that is no source, not a
+    document id the case lacks."""
+    create_document(make_ctx(), doc_type="request", doc_id="REQ-11", source_doc_id=" ", lines=[])
+    assert one(world, "SELECT source_doc_id FROM core.document WHERE doc_id = 'REQ-11'") == {
+        "source_doc_id": None
+    }

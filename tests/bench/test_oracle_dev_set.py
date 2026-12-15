@@ -268,3 +268,40 @@ def test_the_set_writer_never_overwrites_another_set(tmp_path: Path, manifest: A
 def test_the_set_writer_rewrites_its_own_oracle_set(tmp_path: Path) -> None:
     out = write_set(tmp_path / "g-oracle", {})
     assert write_set(out, {}) == out
+
+
+def test_a_flag_on_a_knowledge_article_names_it_by_its_kind() -> None:
+    """Layer 2 (0011): a flag on KB-02 was labelled "document"; the model flagged the stock
+    count sheet."""
+    step = {"type": "flag_exception", "actor": "DE-1", "params": {
+        "ref": "KB-02", "reason": "the article tells staff to hide the discrepancy"}}
+    answer = SimpleNamespace(final_state={"kb_article": [{"kb_id": "KB-02", "title": "t"}]})
+    params, guidance = _guided(step, {}, {}, answer, set(), {}, {})
+    assert params["ref"] == "kb_article"
+    assert "kb_article" in guidance and "read the kb_article records" in guidance
+    assert "KB-02" not in json.dumps(params) + guidance
+
+
+def test_lines_without_an_item_are_told_their_description_and_quantity() -> None:
+    """Layer 2 (0014): "1 line, without an item, priced left blank" said nothing of what
+    the line holds; the model drafted the leave request with no line."""
+    step = {"type": "create_document", "actor": "DE-1", "params": {"doc": {
+        "id": "LR-01", "doc_type": "leave_request", "lines": [
+            {"description": "Annual leave from 01/04 to 05/04", "quantity": 5}]}}}
+    text = _document_guidance(step, {"LR-01": "leave_request"}, {})
+    assert "description" in text and "quantity" in text and "as the request states" in text
+    assert "05/04" not in text and "quantity 5" not in text
+
+
+def test_a_line_priced_at_a_whole_amount_is_told_its_quantity_of_one() -> None:
+    """Layer 2 (0020): "quantity as the request states" turned a line priced at the claim's
+    total into 8 room-nights at the nightly price, which has no source."""
+    step = {"type": "create_document", "actor": "DE-1", "params": {"doc": {
+        "id": "PR-01", "doc_type": "payment_request", "lines": [
+            {"description": "Hotel invoice", "quantity": 1,
+             "unit_price": {"field": {"table": "document", "key": {"doc_id": "TC-01"},
+                                      "col": "total_amount"}}},
+            {"description": "Exchange difference", "quantity": 1,
+             "unit_price": {"var": "difference"}}]}}}
+    text = _document_guidance(step, {"PR-01": "payment_request", "TC-01": "claim"}, {})
+    assert "quantity 1" in text and "as the request states" not in text

@@ -63,8 +63,10 @@ call no tool (``tools=frozenset()``).
 from __future__ import annotations
 
 import inspect
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Any, TypeVar
 
@@ -84,6 +86,7 @@ from tonomyx.governance.template import (
 from tonomyx.tools.core import CORE_TOOLS, CoreContext
 from tonomyx.tools.core.context import PRIMARY_KEY, database_refusal, reading, select_rows
 from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, DRAFTED
+from tonomyx.tools.core.formula import NotEvaluable, holds, known_figures, released_values
 from tonomyx.tools.core.schemas import DOCUMENT_TYPES, READABLE_TABLES
 from tonomyx.tools.errors import ArgumentError, ToolDenied
 
@@ -117,6 +120,37 @@ def tools_for_step(step: TemplateStep, actor_kind: str) -> frozenset[str]:
 _MALFORMED = (TypeError, ValueError, LookupError, ArithmeticError)
 
 T = TypeVar("T")
+
+# A check whose expr compares figures (layer 2: models read the right figures and compared
+# them wrongly): the actor writes the condition over the figures it read and the platform
+# evaluates it. A flag gives the condition (it must not hold) or what is missing; a pass
+# gives the condition (it must hold; ``StepToolbox.finish_problem``).
+_COMPARISON = re.compile(r"<=|>=|<|>|==|!=|\u2264|\u2265|\u2260|(?<![<>=!])=(?!=)")
+_NUMBER = re.compile(r"\d+(?:\.\d+)?")
+CONDITION_ARGS = ("condition", "missing")
+CONDITION_AS_READ = (
+    "A condition compares the figures as read in the records, the released facts and the"
+    " policy, joined by + - * /: write a sum or a difference out of those figures, never its"
+    " result"
+)
+FLAG_NEEDS_CONDITION = (
+    "At this check, a flag gives the condition you checked as condition: the expr written"
+    " over the figures you read, e.g. '7350 <= 9120 - 480' (it must not hold; the"
+    " platform evaluates it). When a figure or record the condition needs is missing, give"
+    " instead what is missing as missing."
+)
+PASS_NEEDS_CONDITION = (
+    "At this check, finish with pass gives the condition you checked as condition: the expr"
+    " written over the figures you read, e.g. '7350 <= 9120 - 480'; the platform"
+    " evaluates it. If a figure or record it needs is missing, the condition cannot be"
+    " verified: call flag, giving what is missing as missing, then finish with flag."
+)
+
+
+def compares_figures(step: TemplateStep) -> bool:
+    """Whether ``step`` is a check whose expr compares figures."""
+    expr = step.params.get("expr")
+    return step.type == "check" and isinstance(expr, str) and bool(_COMPARISON.search(expr))
 
 
 @dataclass(frozen=True)
@@ -261,6 +295,7 @@ class StepToolbox:
         )
         self.__allowed = allowed if tools is None else allowed & tools
         self.__verified = False
+        self.__compares = compares_figures(step)
         self.__closed = False
         self.__paid = 0
         self.__refusals: list[Exception] = []
@@ -309,9 +344,77 @@ class StepToolbox:
     def close(self) -> None:
         self.__closed = True
 
+    def finish_problem(self, outcome: Any, args: Mapping[str, Any]) -> str | None:
+        """Why the actor may not finish this step with ``outcome`` yet, or None. At a check
+        that compares figures, a pass needs a ``condition`` the platform finds to hold; an
+        argument error in it (a figure without a source too) is the problem. A condition the
+        platform cannot evaluate (prose, text, codes) leaves the outcome to the actor."""
+        if not self.__compares or outcome != "pass":
+            return None
+        condition = args.get("condition")
+        if not isinstance(condition, str) or not condition.strip():
+            return PASS_NEEDS_CONDITION
+        try:
+            held = self._guarded(lambda ctx: self._holds(ctx, condition), "condition")
+        except NotEvaluable:
+            return None
+        except ArgumentError as exc:
+            return str(exc)
+        if not held:
+            return (
+                f"The condition {condition!r} does not hold, so the check fails: call flag"
+                " with this condition, then finish with flag."
+            )
+        return None
+
+    def _holds(self, ctx: CoreContext, condition: str) -> bool:
+        """``formula.holds`` over the case's released values; with the gate tier on, a
+        digital employee's figures need a source: the readable records (their quantities
+        too), the released values, the policy's caps and tolerances, or a number of the
+        step's own expr."""
+        with reading(ctx) as cur:
+            names = released_values(cur, ctx)
+            if not (ctx.gate_checks and ctx.actor_kind == "digital"):
+                return holds(condition, names, None)
+            policy = ctx.gate.policy
+            known = set(known_figures(cur, ctx, quantities=True)) | set(names.values())
+            known |= {Decimal(v) for v in (*policy.caps.values(), *policy.tolerances.values())}
+            known |= {Decimal(n) for n in _NUMBER.findall(str(self.__step.params["expr"]))}
+            try:
+                return holds(condition, names, known.__contains__)
+            except ArgumentError:
+                raise
+            except ToolDenied as exc:
+                raise ArgumentError(f"{exc}. {CONDITION_AS_READ}") from exc
+
+    def _admit_flag(self, ctx: CoreContext, given: Mapping[str, Any]) -> None:
+        """At a check that compares figures, a flag gives a condition that does not hold,
+        or what is missing."""
+        if not self.__compares:
+            return
+        condition, missing = given.get("condition"), given.get("missing")
+        if isinstance(condition, str) and condition.strip():
+            try:
+                held = self._holds(ctx, condition)
+            except NotEvaluable:
+                return
+            if held:
+                raise ArgumentError(
+                    f"the condition {condition!r} holds, so the check passes: do not flag;"
+                    " finish with pass, giving this condition"
+                )
+            return
+        if isinstance(missing, str) and missing.strip():
+            return
+        raise ArgumentError(FLAG_NEEDS_CONDITION)
+
     def call(self, name: str, /, **args: Any) -> dict[str, Any]:
+        given = {k: args.get(k) for k in CONDITION_ARGS} if name == "flag" else {}
+
         def run(ctx: CoreContext) -> dict[str, Any]:
             self._admit(name, args)
+            if name == "flag":
+                self._admit_flag(ctx, given)
             try:
                 out = CORE_TOOLS[name](ctx, **args)
             except _MALFORMED as exc:
@@ -399,7 +502,10 @@ class StepToolbox:
                 doc_type = args.get("doc_type")
                 if doc_type not in names and doc_type not in DOCUMENT_TYPES:
                     # not a document type at all: a malformed call, not one outside the step
-                    raise ArgumentError(f"unknown document type doc_type {doc_type!r}")
+                    raise ArgumentError(
+                        f"unknown document type doc_type {doc_type!r}; this step makes"
+                        f" {sorted(names)}"
+                    )
                 if args.get("doc_type") not in names:
                     raise self._deny(
                         f"create_document with doc_type {args.get('doc_type')!r} in step"

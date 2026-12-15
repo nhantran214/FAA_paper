@@ -118,7 +118,7 @@
     "doc_type": "advance_settlement"
    },
    "next": "S03",
-   "guidance": "Draft the advance_settlement (type advance_settlement) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the earlier_advance_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 4 line(s), without an item, priced at the price the records give. VAT rate the statutory rate VAT_8."
+   "guidance": "Draft the advance_settlement (type advance_settlement) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the earlier_advance_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 4 line(s), without an item, priced at the price the records give. Each line gives the description of what it covers, quantity 1. VAT rate the statutory rate VAT_8."
   },
   {
    "id": "S03",
@@ -165,7 +165,7 @@
     "doc_type": "advance_settlement"
    },
    "next": "S07",
-   "guidance": "Draft the advance_settlement_2 (type advance_settlement) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the earlier_advance_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 3 line(s), without an item, priced at the price the records give. VAT rate the statutory rate VAT_8."
+   "guidance": "Draft the advance_settlement_2 (type advance_settlement) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the earlier_advance_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 3 line(s), without an item, priced at the price the records give. Each line gives the description of what it covers, quantity 1. VAT rate the statutory rate VAT_8."
   },
   {
    "id": "S07",
@@ -232,7 +232,7 @@
     "doc_type": "payment_request"
    },
    "next": "S13",
-   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the advance_settlement_2: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the amount excess_over_advance computed earlier. VAT rate 0."
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the advance_settlement_2: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the amount excess_over_advance computed earlier. Each line gives the description of what it covers, quantity 1. VAT rate 0."
   },
   {
    "id": "S13",

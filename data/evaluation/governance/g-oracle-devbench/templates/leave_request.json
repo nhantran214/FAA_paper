@@ -90,7 +90,7 @@
     "doc_type": "leave_request"
    },
    "next": "S02",
-   "guidance": "Draft the leave_request (type leave_request); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced left blank."
+   "guidance": "Draft the leave_request (type leave_request); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced left blank. Each line gives the description of what it covers and its quantity, as the request states them."
   },
   {
    "id": "S02",

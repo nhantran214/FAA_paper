@@ -64,6 +64,12 @@ TEXT_COLUMNS: dict[str, frozenset[str]] = {
     table: frozenset(c.name for c in columns if c.type == "text")
     for table, columns in SCHEMA.tables.items()
 }
+# The key columns of each table (primary or foreign keys): a key names one record, so a
+# read never matches it as a part of a text (M5: "PO-1" must not find PO-10).
+KEY_COLUMNS: dict[str, frozenset[str]] = {
+    table: frozenset(c.name for c in columns if c.pk or c.fk)
+    for table, columns in SCHEMA.tables.items()
+}
 # The earlier, closed cases of the opening data: Completed, and never acted on (a run's
 # own case always has events; given data carries none). A read may return their rows.
 _HISTORY_CASES = sql.SQL(
@@ -284,7 +290,8 @@ def select_rows(
     ``with_history`` also returns the rows of the earlier, closed cases of the opening data
     (``_HISTORY_CASES``); only reads ask for it, so a write never reaches them.
     ``text_match`` compares a text value with a text column exactly, ignoring case, or as
-    a part of it ignoring case (``contains``); numbers and None stay exact.
+    a part of it ignoring case (``contains``; a key column is still matched whole, ignoring
+    case); numbers and None stay exact.
     """
     check_table(table)
     check_columns(table, where)
@@ -299,7 +306,7 @@ def select_rows(
         if value is None:
             conditions.append(sql.SQL("{} IS NULL").format(col))
         elif text_match != "exact" and isinstance(value, str) and column in TEXT_COLUMNS[table]:
-            if text_match == "contains":
+            if text_match == "contains" and column not in KEY_COLUMNS[table]:
                 escaped = (
                     value.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
                 )

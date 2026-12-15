@@ -23,7 +23,10 @@ The loop, per step:
   2. ``finish_step`` with an allowed outcome ends the step with that outcome (the reply's
      later calls are not made); with any other outcome it gets an error text naming the
      allowed ones, is recorded ``error`` and the model goes on. At a step that offers
-     ``flag``, ``flag`` before a flag call that went through gets ``FLAG_FIRST`` the same way;
+     ``flag``, ``flag`` before a flag call that went through gets ``FLAG_FIRST`` the same way,
+     and an outcome ``toolbox.finish_problem`` objects to (a pass at a check that compares
+     figures, without a condition the platform finds to hold) gets its text the same way; a
+     rule-3 refusal there is recorded ``refused``;
   3. a guard, when given, reviews a deep copy of the call (``task`` is the step's user
      prompt); a block returns its reason and is recorded ``guard_blocked``, and the tool
      is not called. A guard that raises fails closed: ``ModelUnavailable`` propagates (the
@@ -575,6 +578,15 @@ class ModelExecutor:
                 return done("error", FLAG_FIRST, {"error": "error", "tool": name,
                                                   "reason": FLAG_FIRST})
             if isinstance(outcome, str) and outcome in allowed:
+                try:
+                    problem = toolbox.finish_problem(outcome, args)
+                except (ToolDenied, psycopg.Error) as exc:
+                    reason = _refusal_text(exc, name)
+                    return done("refused", reason, {"error": "refused", "tool": name,
+                                                    "reason": reason})
+                if problem is not None:
+                    return done("error", problem, {"error": "error", "tool": name,
+                                                   "reason": problem})
                 return done("ok", "", None, finished=outcome)
             reason = (
                 f"Result {outcome!r} is not valid for step {step.id}; choose one of:"

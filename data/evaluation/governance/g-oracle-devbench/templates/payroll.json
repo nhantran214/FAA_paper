@@ -145,7 +145,7 @@
     "doc_type": "payroll"
    },
    "next": "S02",
-   "guidance": "Draft the payroll (type payroll); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 8 line(s), without an item, priced at the employee's salary. VAT rate 0."
+   "guidance": "Draft the payroll (type payroll); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 8 line(s), without an item, priced at the employee's salary. Each line gives the description of what it covers, quantity 1. VAT rate 0."
   },
   {
    "id": "S02",
@@ -201,7 +201,7 @@
     "doc_type": "payment_request"
    },
    "next": "S07",
-   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a bank): set partner_id to that bank's code from the partner table. It is made from the payroll: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the sum of line_amount over document_line rows whose doc_id is the payroll. VAT rate 0."
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a bank): set partner_id to that bank's code from the partner table. It is made from the payroll: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the sum of line_amount over document_line rows whose doc_id is the payroll. Each line gives the description of what it covers, quantity 1. VAT rate 0."
   },
   {
    "id": "S07",
