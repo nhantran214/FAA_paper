@@ -26,7 +26,10 @@ Steps played:
   person with an undecided approval and a decided one decides the decided one.
 - ``create_document`` (person) and ``record_external_fact`` (person or outside
   party): the case's next document not yet in the run, made by this role, of the
-  template step's ``params["doc_type"]`` (a text or a list; any type when absent),
+  template step's ``params["doc_type"]`` (a text or a list; any type when absent);
+  failing that, when the step declares a type, the case's next document of that type
+  that the case has another kind of actor make (the role plays the template, user
+  ruling 2026-12-15),
   with the case's own id and the values of ``expected/final_state`` (its source
   ``source_doc_id`` mapped to the run's document), recorded under the case step's
   ``event_kind`` (else the kind of the case's own event for it, else ``DRAFTED``).
@@ -260,6 +263,10 @@ def _kind_of(doc: Row, kinds: dict[str, str]) -> tuple[Any, Any]:
     return (doc.get("doc_type"), kinds.get(str(doc.get("created_by"))))
 
 
+# The actor kinds the environment plays: their documents carry the case's own ids.
+PLAYED_KINDS = frozenset({"human", "external"})
+
+
 def _map_documents(run_docs: list[Row], case: _Case) -> dict[str, str]:
     """Run doc_id -> case doc_id, for playing the case's people only (the scorer maps on its
     own, strictly). A run document maps by its role (``doc_key``) whenever it can; failing
@@ -310,6 +317,13 @@ def _map_documents(run_docs: list[Row], case: _Case) -> dict[str, str]:
                 return True
         return False
 
+    # A document the environment played carries the case document's own id; a person or an
+    # outside party made it, possibly where the case has another role make it (``_document``).
+    case_ids = {c["doc_id"] for c in case.docs}
+    for doc in run_docs:
+        if (doc["doc_id"] in case_ids and doc["doc_id"] not in claimed
+                and kinds.get(str(doc.get("created_by"))) in PLAYED_KINDS):
+            take(doc["doc_id"], doc["doc_id"])
     by_role()
     while one_loose():
         by_role()
@@ -572,16 +586,28 @@ class SimulatedEnvironment:
     ) -> StepOutcome:
         names = declared(step.params.get("doc_type"))
         taken = set(run.doc_map.values())
+        open_ = [d for d in self._case.docs if d["doc_id"] not in taken]
         doc = next(
             (
                 d
-                for d in self._case.docs
-                if d["doc_id"] not in taken
-                and d.get("created_by") == role_code
+                for d in open_
+                if d.get("created_by") == role_code
                 and (not names or d.get("doc_type") in names)
             ),
             None,
         )
+        if doc is None and names:
+            # The template has this role make a document the case gives to another kind of
+            # actor (often the digital employee drafting a request): the role makes the
+            # case's document of the step's type (user ruling 2026-12-15); the scorer still
+            # counts the maker's kind. One another actor of the same kind makes is left to
+            # that actor: a role bound to several people is handed to each in turn (R12a).
+            kinds = self._case.role_kinds
+            doc = next(
+                (d for d in open_ if d.get("doc_type") in names
+                 and kinds.get(str(d.get("created_by"))) != kinds.get(role_code)),
+                None,
+            )
         if doc is None:
             return "skipped"
         doc_id = doc["doc_id"]
