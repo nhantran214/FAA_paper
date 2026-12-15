@@ -1,0 +1,50 @@
+{
+  "approvals": [
+    {
+      "amount": "116700000",
+      "id": "APR-01",
+      "approval_type": "stock_transfer",
+      "approver": "HEAD-WH",
+      "status": "Approved"
+    },
+    {
+      "amount": "4200000",
+      "id": "APR-02",
+      "approval_type": "transfer_adjustment",
+      "approver": "HEAD-WH",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "GR-01 records 440 cartons of ITEM-01 against 400 on transfer slip GI-01: 40 cartons (one pallet) delivered over the slip",
+      "ref": "GR-01",
+      "step": "S06"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Transfer closed: Can Tho booked in 440 cartons of ITEM-01 and 150 cartons of ITEM-02 under GI-01 and the approved supplementary slip GI-02",
+    "step": "S13",
+    "type": "end"
+  },
+  "vars": {}
+}

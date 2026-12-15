@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-02,Tran Van Minh,Fixed Assets,Department Head,HEAD-FAST,15000000,Active
+EMP-03,Nguyen Thi Thu Ha,General Coordination,General Coordinator,COORD-03,20000000,Active
+EMP-04,Pham Van Hung,Director,Company Director,DIR,30000000,Active

@@ -1,0 +1,19 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "overdue_debt_handling",
+      "maker_checker": false,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC-01"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "overdue_days_max": "30"
+  },
+  "tolerances": {},
+  "statutory_refs": []
+}

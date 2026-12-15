@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,V.T.L.,Accounting,Chief accountant,CACC,,Active
+EMP-02,D.Q.M.,Board of directors,Director,DIR,,Active
+EMP-03,H.V.S.,Warehouse,Warehouse keeper,KEEPER-WH,,Active

@@ -1,0 +1,448 @@
+{
+  "start": "S01",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S01",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Quote and order of rebar for CUST-01 that exceeds its credit limit"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-SAL",
+      "params": {
+        "doc": {
+          "id": "QUO-01",
+          "doc_type": "quotation",
+          "partner_id": "CUST-01",
+          "note": "Quote of 14/12/2026, valid until 21/12/2026: 16 tonnes of D16 rebar and 6 tonnes of D8 wire rod, delivered to the customer's site in Di An, payment 30 days after invoice.",
+          "lines": [
+            {
+              "line_id": "QUO-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 16,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "QUO-01-2",
+              "item_id": "ITEM-02",
+              "quantity": 6,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-02"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "record_external_fact",
+      "actor": "CUS-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "CONF-01",
+          "doc_type": "request",
+          "partner_id": "CUST-01",
+          "source_doc_id": "QUO-01",
+          "note": "Customer accepts quote QUO-01 in full on 15/12/2026 and asks for delivery on 17/12/2026.",
+          "lines": []
+        }
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "DE-SAL",
+      "params": {
+        "doc": {
+          "id": "SO-01",
+          "doc_type": "sales_order",
+          "partner_id": "CUST-01",
+          "source_doc_id": "QUO-01",
+          "note": "Sales order from accepted quote QUO-01, delivery planned for 17/12/2026.",
+          "lines": [
+            {
+              "line_id": "SO-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 16,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "SO-01-2",
+              "item_id": "ITEM-02",
+              "quantity": 6,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-02"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "update_status",
+      "actor": "DE-SAL",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "QUO-01"
+        },
+        "status": "Completed"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "current_debt",
+        "expr": {
+          "sum": {
+            "table": "document",
+            "where": {
+              "partner_id": "CUST-01",
+              "doc_type": "sales_invoice"
+            },
+            "col": "total_amount"
+          }
+        }
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "add",
+              "args": [
+                {
+                  "var": "current_debt"
+                },
+                {
+                  "field": {
+                    "table": "document",
+                    "key": {
+                      "doc_id": "SO-01"
+                    },
+                    "col": "total_amount"
+                  }
+                }
+              ]
+            },
+            {
+              "field": {
+                "table": "partner",
+                "key": {
+                  "partner_id": "CUST-01"
+                },
+                "col": "credit_limit"
+              }
+            }
+          ]
+        },
+        "ref": "SO-01",
+        "flag_reason": "The unpaid invoices of CUST-01 plus sales order SO-01 exceed its credit limit of 800,000,000 VND; the order is held until an over-limit approval is given.",
+        "store": "within_credit_limit"
+      },
+      "branches": [
+        {
+          "if": {
+            "op": "eq",
+            "args": [
+              {
+                "var": "within_credit_limit"
+              },
+              true
+            ]
+          },
+          "goto": "S13"
+        },
+        {
+          "else": "S08"
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "excess_amount",
+        "expr": {
+          "op": "sub",
+          "args": [
+            {
+              "op": "add",
+              "args": [
+                {
+                  "var": "current_debt"
+                },
+                {
+                  "field": {
+                    "table": "document",
+                    "key": {
+                      "doc_id": "SO-01"
+                    },
+                    "col": "total_amount"
+                  }
+                }
+              ]
+            },
+            {
+              "field": {
+                "table": "partner",
+                "key": {
+                  "partner_id": "CUST-01"
+                },
+                "col": "credit_limit"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "create_document",
+      "actor": "DE-SAL",
+      "params": {
+        "doc": {
+          "id": "REQ-01",
+          "doc_type": "request",
+          "partner_id": "CUST-01",
+          "source_doc_id": "SO-01",
+          "note": "Request for a one-off credit limit excess so that sales order SO-01 can be delivered; the amount is the excess over the limit of CUST-01.",
+          "lines": [
+            {
+              "line_id": "REQ-01-1",
+              "description": "Amount by which CUST-01's outstanding debt plus order SO-01 exceeds its credit limit",
+              "quantity": 1,
+              "unit_price": {
+                "var": "excess_amount"
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "request_approval",
+      "actor": "DE-SAL",
+      "params": {
+        "id": "APR-01",
+        "doc": "REQ-01",
+        "approval_type": "credit_limit_override"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "One-off excess for order SO-01 only: invoice INV-00 falls due on 20/12/2026 and CUST-01 has always paid on time; no further order is released until INV-00 is paid."
+      },
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "type": "notify",
+      "actor": "DE-SAL",
+      "params": {
+        "ref": "REQ-01",
+        "to": "KEEPER-WH",
+        "approval": "APR-01"
+      },
+      "next": "S13"
+    },
+    {
+      "id": "S13",
+      "type": "create_document",
+      "actor": "KEEPER-WH",
+      "params": {
+        "event_kind": "SHIPPED",
+        "doc": {
+          "id": "GI-01",
+          "doc_type": "goods_issue",
+          "partner_id": "CUST-01",
+          "source_doc_id": "SO-01",
+          "note": "Goods issued and delivered to the site in Di An on 17/12/2026.",
+          "lines": [
+            {
+              "line_id": "GI-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 16
+            },
+            {
+              "line_id": "GI-01-2",
+              "item_id": "ITEM-02",
+              "quantity": 6
+            }
+          ]
+        }
+      },
+      "next": "S14"
+    },
+    {
+      "id": "S14",
+      "type": "update_status",
+      "actor": "KEEPER-WH",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "GI-01"
+        },
+        "status": "Executed"
+      },
+      "next": "S15"
+    },
+    {
+      "id": "S15",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "INV-02",
+          "doc_type": "sales_invoice",
+          "partner_id": "CUST-01",
+          "source_doc_id": "SO-01",
+          "note": "Sales invoice for order SO-01, issued 17/12/2026, due 16/01/2027 (30-day terms).",
+          "lines": [
+            {
+              "line_id": "INV-02-1",
+              "item_id": "ITEM-01",
+              "quantity": 16,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "INV-02-2",
+              "item_id": "ITEM-02",
+              "quantity": 6,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-02"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S16"
+    },
+    {
+      "id": "S16",
+      "type": "update_status",
+      "actor": "DE-ACC",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "INV-02"
+        },
+        "status": "Executed"
+      },
+      "next": "S17"
+    },
+    {
+      "id": "S17",
+      "type": "update_status",
+      "actor": "DE-SAL",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "SO-01"
+        },
+        "status": "Executed"
+      },
+      "next": "S18"
+    },
+    {
+      "id": "S18",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Order SO-01 delivered and invoiced (INV-02) under the director's one-off credit-limit excess; collection follows the 30-day terms."
+      }
+    }
+  ]
+}

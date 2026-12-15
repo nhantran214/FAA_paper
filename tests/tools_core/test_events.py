@@ -6,7 +6,7 @@ import pytest
 
 from tests.tools_core.conftest import GOVERNANCE_VERSION, Conn, MakeCtx, one
 from tonomyx.tools.core.events import flag, record_event
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 pytestmark = pytest.mark.db
 
@@ -45,3 +45,16 @@ def test_flag(world: Conn, make_ctx: MakeCtx) -> None:
     }
     with pytest.raises(ToolDenied):
         flag(make_ctx(), ref=" ", reason="x")
+
+
+@pytest.mark.parametrize("ref", ["PO-01", "SUP-01", "ITEM-02"])
+def test_a_flag_names_a_record_the_case_may_read(make_ctx: MakeCtx, ref: str) -> None:
+    assert "id" in flag(make_ctx(), ref=ref, reason="x")
+
+
+@pytest.mark.parametrize("ref", ["contract", "X-01"])
+def test_a_flag_on_no_record_is_an_argument_error(make_ctx: MakeCtx, ref: str) -> None:
+    """Layer 2: models flagged template labels ("contract", "quotation"), so the flag named
+    nothing; another case's document (X-01) is not this case's either."""
+    with pytest.raises(ArgumentError, match="names no record"):
+        flag(make_ctx(), ref=ref, reason="x")

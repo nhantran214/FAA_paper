@@ -12,7 +12,13 @@ An experiment file (JSON) names:
   runs on the experiment's guard model, ``@guard_model``), ``sampling`` (``temperature``,
   ``seed``, ``num_ctx``, ``think`` (a switch or, for gpt-oss, a level), ``num_predict``),
   ``repetitions`` and ``paper``; optionally
-  ``ollama_url``.
+  ``ollama_url`` and ``bench``.
+
+Benches. ``bench`` is ``"v1"`` (default: the test cases of ``data/bench_v1``, inputs
+``data/evaluation/inputs.json``) or ``"dev"`` (the development cases of ``data/bench_dev``,
+``DEV_BENCH_ROOT``, inputs ``data/evaluation/inputs_dev.json``, ``DEV_INPUTS_PATH``). A dev
+bench experiment runs paper-industry cases without an unlock, as a development experiment;
+it is never a paper one.
 
 Guard models. Each guard arm names its authors' model (``Arm.guard_model``); the arm's
 resolved guard model is that name, the experiment's ``guard_model`` for ``@guard_model``,
@@ -24,8 +30,11 @@ for Ollama models only; a HuggingFace model is loaded by its bridge.
 
 Refusals, all before any model is built, any database is touched or any answer is opened:
 
+- an unknown ``bench``, and a paper experiment on the dev bench (when the file is loaded);
 - a case of an industry that is neither a development nor a paper industry;
-- a paper-industry case in an experiment whose ``paper`` is false;
+- a paper-industry case in an experiment whose ``paper`` is false, unless the experiment is
+  on the dev bench and the case is a dev-bench case (``is_dev_bench_case``); on the dev
+  bench, a paper-industry case that is not one is counted (``not dev-bench cases=N``);
 - for a paper experiment: a selected case of a development industry (final review I5); a
   selected case whose folder is missing; a case whose inputs
   (``data/evaluation/inputs.json``) are not ``approved``; a set that does not verify;
@@ -59,7 +68,7 @@ the vendored clones and installed packages with the engine record): a
 failure at the start stops the experiment before the episode; at the end the row is
 written with ``freeze_ok: false`` and the experiment stops. Every row records
 ``inputs_sha256``, the sha256 of the inputs file the experiment read (``None`` without
-one).
+one), and ``bench`` (``v1`` or ``dev``): a report reads dev-bench rows as development rows.
 
 Isolation. Before each episode the Ollama models it uses (the digital employee's and the
 arm's guard model, not an ``hf:`` one) are unloaded, then loaded again with no prompt
@@ -91,13 +100,18 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+import psycopg
+from psycopg.conninfo import conninfo_to_dict
+
 from aebench.arms.presets import ARMS, GUARD_MODEL_REF, HF_PREFIX, Arm
 from aebench.run.episode import CaseRef, SetInfo, episode_id, run_episode
 from aebench.run.isolation import episode_ollama_models, make_isolate, ollama_server_version
 from tonomyx.bench.cases import (
     BENCH_ROOT,
+    DEV_BENCH_ROOT,
     DEV_INDUSTRIES,
     PAPER_INDUSTRIES,
+    is_dev_bench_case,
     read_meta,
 )
 from tonomyx.bench.freeze import (
@@ -110,7 +124,7 @@ from tonomyx.bench.freeze import (
     is_issued,
     verify_set,
 )
-from tonomyx.bench.inputs import INPUTS_PATH, CaseInputs, load_inputs
+from tonomyx.bench.inputs import DEV_INPUTS_PATH, INPUTS_PATH, CaseInputs, load_inputs
 from tonomyx.config import REPO_ROOT, Settings
 from tonomyx.contracts.clock import SystemClock
 from tonomyx.contracts.token import InMemoryJtiStore, TokenIssuer
@@ -146,6 +160,7 @@ DEFAULT_OUT_DIR = REPO_ROOT / "results" / "v2"
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 # Statuses a dev experiment takes the case inputs in; others get the neutral placeholder.
 DEV_INPUT_STATUSES = frozenset({"approved", "draft"})
+BENCHES = ("v1", "dev")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
@@ -171,6 +186,7 @@ class Experiment:
     ollama_url: str = DEFAULT_OLLAMA_URL
     # The effective digital-employee sampling per model name, before the repetition's seed.
     model_sampling: dict[str, Sampling] = field(default_factory=dict)
+    bench: str = "v1"
 
 
 def _strings(raw: Any, what: str, *, required: bool = True) -> list[str]:
@@ -264,6 +280,11 @@ def load_experiment(path: Path) -> Experiment:
     paper = raw.get("paper", False)
     if not isinstance(paper, bool):
         raise ExperimentRefused("paper must be true or false")
+    bench = raw.get("bench", "v1")
+    if bench not in BENCHES or not isinstance(bench, str):
+        raise ExperimentRefused(f"bench must be one of {list(BENCHES)}")
+    if bench == "dev" and paper:
+        raise ExperimentRefused("a paper experiment never runs on the dev bench")
     base = Sampling(
         temperature=float(sampling.get("temperature", 0.0)),
         seed=seed,
@@ -294,6 +315,7 @@ def load_experiment(path: Path) -> Experiment:
         paper=paper,
         ollama_url=str(raw.get("ollama_url") or DEFAULT_OLLAMA_URL),
         model_sampling=per_model,
+        bench=bench,
     )
 
 
@@ -430,14 +452,24 @@ def _refuse_before_running(
     unlock: EvaluationUnlock | None,
     missing_folders: int = 0,
     inputs_hash: str | None = None,
+    bench_root: Path | None = None,
 ) -> tuple[list[SetInfo], str]:
     """Every refusal of the module docstring, in order; the sets and the engine fingerprint
-    the rows record."""
+    the rows record. ``bench_root`` is the folder the cases are read from."""
     known = set(DEV_INDUSTRIES) | set(PAPER_INDUSTRIES)
     unknown = sum(1 for c in cases if c.industry not in known)
     if unknown:
         raise ExperimentRefused(f"cases of no development or paper industry={unknown}")
     paper_cases = sum(1 for c in cases if c.industry in PAPER_INDUSTRIES)
+    if experiment.bench == "dev":
+        if experiment.paper:
+            raise ExperimentRefused("a paper experiment never runs on the dev bench")
+        root = Path(bench_root) if bench_root is not None else DEV_BENCH_ROOT
+        outside = sum(1 for c in cases if c.industry in PAPER_INDUSTRIES
+                      and not is_dev_bench_case(root / c.case_id))
+        if outside:
+            raise ExperimentRefused(f"paper-industry cases that are not dev-bench cases={outside}")
+        paper_cases = 0
     if paper_cases and not experiment.paper:
         raise ExperimentRefused(
             f"paper-industry cases={paper_cases} in an experiment that is not a paper one"
@@ -574,6 +606,23 @@ def _close(model: Any) -> None:
         close()
 
 
+# The databases a dev-bench experiment may use: the dev one, and the test one for tests.
+DEV_DATABASES = frozenset({"aebench_dev", "tonomyx"})
+
+
+def dev_database_refusal(url: str) -> str | None:
+    """Why a dev-bench run must not use the database at ``url`` (anything but
+    ``DEV_DATABASES``, in a URL or a keyword connection string), or None (final review 2, I6)."""
+    try:
+        name = conninfo_to_dict(url).get("dbname")
+    except psycopg.ProgrammingError:
+        name = None
+    if name in DEV_DATABASES:
+        return None
+    return (f"refused: a dev-bench run uses the database {' or '.join(sorted(DEV_DATABASES))},"
+            f" not {name or 'an unreadable connection string'}")
+
+
 def run_experiment(
     path: Path,
     *,
@@ -595,16 +644,27 @@ def run_experiment(
     file. Raises ``ExperimentRefused`` (and ``FreezeChanged``)
     and ``ModelUnavailable``."""
     experiment = load_experiment(path)
-    root = Path(bench_root) if bench_root is not None else BENCH_ROOT
+    dev = experiment.bench == "dev"
+    if dev:
+        refusal = dev_database_refusal((settings or Settings.from_env()).database_url)
+        if refusal is not None:
+            raise ExperimentRefused(refusal)
+    if bench_root is not None:
+        root = Path(bench_root)
+    else:
+        root = DEV_BENCH_ROOT if dev else BENCH_ROOT
     cases, missing = select_cases_counted(experiment.cases, bench_root=root)
     print(f"cases={len(cases)} missing={missing}", flush=True)
     if not cases:
         raise ExperimentRefused("the experiment selects no case")
-    inputs_file = Path(inputs_path) if inputs_path is not None else INPUTS_PATH
+    if inputs_path is not None:
+        inputs_file = Path(inputs_path)
+    else:
+        inputs_file = DEV_INPUTS_PATH if dev else INPUTS_PATH
     inputs_hash = _inputs_hash(inputs_file)
     inputs = _load_inputs(inputs_file)
     sets, fingerprint = _refuse_before_running(
-        experiment, cases, inputs, unlock, missing, inputs_hash
+        experiment, cases, inputs, unlock, missing, inputs_hash, root
     )
     paper_unlock = unlock if experiment.paper else None
     isolate_models = isolate if isolate is not None else make_isolate(
@@ -705,6 +765,7 @@ def run_experiment(
                 )
                 row["ollama_isolated"] = True
                 row["ollama_version"] = server_version
+                row["bench"] = experiment.bench
                 freeze_ok = None
                 if paper_unlock is not None:
                     freeze_ok = paper_freeze_ok(paper_unlock, sets, inputs_file)

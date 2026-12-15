@@ -1,0 +1,185 @@
+{
+  "id": "recruitment_offer",
+  "name": "Recruitment and offer",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hiring_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      }
+    },
+    {
+      "id": "hr_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "document",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "hr_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "job_offer"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Recruitment and offer"
+      },
+      "next": "submit_hiring_request"
+    },
+    {
+      "id": "submit_hiring_request",
+      "type": "create_document",
+      "role": "hiring_manager",
+      "params": {
+        "doc": "hiring_request",
+        "doc_type": "hiring_request"
+      },
+      "guidance": "Submit the hiring request containing the candidate details, position title, department, and proposed compensation package.",
+      "next": "verify_salary_band"
+    },
+    {
+      "id": "verify_salary_band",
+      "type": "check",
+      "role": "hr_specialist",
+      "params": {
+        "expr": "proposed_salary <= max_budgeted_salary",
+        "ref": "hiring_request",
+        "flag_reason": "Proposed salary exceeds approved salary band for this position"
+      },
+      "guidance": "Check the proposed salary in the hiring request against the approved pay band and department budget. Flag if the amount exceeds the limit.",
+      "next": "draft_offer_letter",
+      "on": {
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "draft_offer_letter",
+      "type": "create_document",
+      "role": "hr_specialist",
+      "params": {
+        "doc": "offer_letter",
+        "doc_type": "offer_letter"
+      },
+      "guidance": "Draft the formal offer letter using the verified hiring request as its source, including the candidate name, role, salary, and start date.",
+      "next": "request_offer_approval"
+    },
+    {
+      "id": "request_offer_approval",
+      "type": "request_approval",
+      "role": "hr_specialist",
+      "params": {
+        "id": "appr_job_offer",
+        "doc": "offer_letter",
+        "approval_type": [
+          "job_offer"
+        ]
+      },
+      "guidance": "Submit the drafted offer letter to HR management for formal authorization before sending it to the candidate.",
+      "next": "decide_offer"
+    },
+    {
+      "id": "decide_offer",
+      "type": "decide_approval",
+      "role": "hr_director",
+      "params": {
+        "approval": "appr_job_offer",
+        "decision": "offer_decision"
+      },
+      "guidance": "Review the drafted offer letter alongside the hiring request, then approve or reject extending the offer.",
+      "next": "send_offer_letter",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_offer",
+        "approval": "appr_job_offer"
+      }
+    },
+    {
+      "id": "send_offer_letter",
+      "type": "notify",
+      "role": "hr_specialist",
+      "params": {
+        "ref": "offer_letter",
+        "to": "candidate",
+        "approval": "appr_job_offer"
+      },
+      "guidance": "Notify the candidate with the approved offer letter once the required management approval has been granted.",
+      "next": "complete_recruitment"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Job offer was rejected by management"
+      }
+    },
+    {
+      "id": "stop_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Recruitment process flagged because proposed compensation exceeds policy limits"
+      }
+    },
+    {
+      "id": "complete_recruitment",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Offer letter successfully approved and transmitted to candidate"
+      }
+    }
+  ]
+}

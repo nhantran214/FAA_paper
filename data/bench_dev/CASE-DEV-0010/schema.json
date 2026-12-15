@@ -1,0 +1,15 @@
+{
+  "core_tables": [
+    "partner",
+    "item",
+    "employee",
+    "kb_article",
+    "case_file",
+    "document",
+    "document_line",
+    "approval",
+    "payment",
+    "event"
+  ],
+  "extensions": {}
+}

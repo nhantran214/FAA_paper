@@ -1,0 +1,19 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "software_renewal",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-IT"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "renewal_cost_max": "100000000"
+  },
+  "tolerances": {},
+  "statutory_refs": []
+}

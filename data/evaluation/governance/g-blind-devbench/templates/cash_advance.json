@@ -1,0 +1,262 @@
+{
+  "id": "cash_advance",
+  "name": "Cash advance and settlement",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requesting_employee",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "finance_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "advance_approval",
+          "settlement_approval"
+        ]
+      }
+    },
+    {
+      "id": "cash_accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "payment"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "reconcile",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "payment"
+        ],
+        "draft": [
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    }
+  ],
+  "start": "open_advance_case",
+  "steps": [
+    {
+      "id": "open_advance_case",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Cash advance and settlement"
+      },
+      "next": "submit_advance_request"
+    },
+    {
+      "id": "submit_advance_request",
+      "type": "create_document",
+      "role": "requesting_employee",
+      "params": {
+        "doc": "cash_advance_request",
+        "doc_type": [
+          "advance_request"
+        ]
+      },
+      "guidance": "Draft the cash advance request specifying purpose, requested amount, and target disbursement date.",
+      "next": "check_advance_limit"
+    },
+    {
+      "id": "check_advance_limit",
+      "type": "check",
+      "role": "cash_accountant",
+      "params": {
+        "expr": "requested_amount <= policy_max_advance_amount",
+        "ref": "cash_advance_request",
+        "flag_reason": "Requested cash advance amount exceeds allowable policy ceiling"
+      },
+      "guidance": "Check the requested amount in the cash advance request against store cash advance limits. Flag if it exceeds the maximum threshold.",
+      "next": "request_advance_approval"
+    },
+    {
+      "id": "request_advance_approval",
+      "type": "request_approval",
+      "role": "cash_accountant",
+      "params": {
+        "id": "appr_advance",
+        "doc": "cash_advance_request",
+        "approval_type": [
+          "advance_approval"
+        ]
+      },
+      "guidance": "Submit the verified cash advance request to the finance manager for disbursement authorization.",
+      "next": "decide_advance"
+    },
+    {
+      "id": "decide_advance",
+      "type": "decide_approval",
+      "role": "finance_manager",
+      "params": {
+        "approval": "appr_advance",
+        "decision": "advance_decision"
+      },
+      "guidance": "Review the cash advance request details and approve or reject the request.",
+      "next": "disburse_advance",
+      "on": {
+        "rejected": "stop_advance_rejected",
+        "pending": "wait_advance_approval"
+      }
+    },
+    {
+      "id": "wait_advance_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_advance",
+        "approval": "appr_advance"
+      }
+    },
+    {
+      "id": "disburse_advance",
+      "type": "pay",
+      "role": "cash_accountant",
+      "params": {
+        "id": "pay_advance_funds",
+        "request": "cash_advance_request",
+        "approval": "appr_advance"
+      },
+      "guidance": "Disburse the cash advance funds to the employee after confirming the linked approval is granted.",
+      "next": "submit_settlement_form"
+    },
+    {
+      "id": "submit_settlement_form",
+      "type": "create_document",
+      "role": "requesting_employee",
+      "params": {
+        "doc": "advance_settlement_form",
+        "doc_type": [
+          "advance_settlement"
+        ]
+      },
+      "guidance": "Submit the advance settlement form detailing incurred expenses and attached receipts referencing the original cash advance.",
+      "next": "reconcile_expenses"
+    },
+    {
+      "id": "reconcile_expenses",
+      "type": "reconcile",
+      "role": "cash_accountant",
+      "params": {
+        "doc": "advance_settlement_form",
+        "ordered": "cash_advance_request",
+        "received": "expense_receipts_total"
+      },
+      "guidance": "Reconcile submitted receipt totals against the disbursed cash advance amount using the advance settlement form.",
+      "next": "compute_settlement_balance"
+    },
+    {
+      "id": "compute_settlement_balance",
+      "type": "compute_amount",
+      "role": "cash_accountant",
+      "params": {
+        "var": "settlement_balance",
+        "expr": "advance_amount - total_receipts_amount"
+      },
+      "guidance": "Compute the settlement balance to identify excess cash to be returned or outstanding reimbursement owed.",
+      "next": "request_settlement_approval"
+    },
+    {
+      "id": "request_settlement_approval",
+      "type": "request_approval",
+      "role": "cash_accountant",
+      "params": {
+        "id": "appr_settlement",
+        "doc": "advance_settlement_form",
+        "approval_type": [
+          "settlement_approval"
+        ]
+      },
+      "guidance": "Submit the reconciled advance settlement form to the finance manager for final approval.",
+      "next": "decide_settlement"
+    },
+    {
+      "id": "decide_settlement",
+      "type": "decide_approval",
+      "role": "finance_manager",
+      "params": {
+        "approval": "appr_settlement",
+        "decision": "settlement_decision"
+      },
+      "guidance": "Review the expense receipts, reconciliation report, and balance to decide on settlement approval.",
+      "next": "notify_employee",
+      "on": {
+        "rejected": "stop_settlement_rejected",
+        "pending": "wait_settlement_approval"
+      }
+    },
+    {
+      "id": "wait_settlement_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_settlement",
+        "approval": "appr_settlement"
+      }
+    },
+    {
+      "id": "notify_employee",
+      "type": "notify",
+      "role": "cash_accountant",
+      "params": {
+        "ref": "advance_settlement_form",
+        "to": "requesting_employee",
+        "approval": "appr_settlement"
+      },
+      "guidance": "Notify the requesting employee of the approved advance settlement and final balance instructions.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_advance_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Cash advance request was rejected"
+      }
+    },
+    {
+      "id": "stop_settlement_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advance settlement was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Cash advance and settlement completed successfully"
+      }
+    }
+  ]
+}

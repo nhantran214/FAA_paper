@@ -115,6 +115,102 @@ def test_unit_price_from_the_source_document_is_accepted(world: Conn, make_ctx: 
         )
 
 
+def test_a_digital_employee_may_complete_a_document(world: Conn, make_ctx: MakeCtx) -> None:
+    """Closing a document whose work is done is no decision (dev cases 0004, 0005, 0018,
+    0020, 0021): only Approved is rule 1's."""
+    update_status(make_ctx(), table="document", key={"doc_id": "INV-01"}, status="Completed")
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'INV-01'") == {
+        "status": "Completed"
+    }
+
+
+def test_the_source_document_s_total_is_a_price_source(world: Conn, make_ctx: MakeCtx) -> None:
+    """A payment request for the whole of its source (a payroll, an invoice) is priced at the
+    source's total, without an item (dev case 0016)."""
+    world.execute("UPDATE core.document SET total_amount = 750000 WHERE doc_id = 'INV-01'")
+    world.commit()
+    create_document(
+        make_ctx(),
+        doc_type="payment_request",
+        doc_id="PAY-04",
+        partner_id="SUP-01",
+        source_doc_id="INV-01",
+        lines=[{"description": "Invoice INV-01", "quantity": 1, "unit_price": 750000}],
+    )
+    with pytest.raises(ToolDenied, match="platform rule 3"):
+        create_document(
+            make_ctx(),
+            doc_type="payment_request",
+            doc_id="PAY-05",
+            source_doc_id="INV-01",
+            lines=[{"description": "Invoice INV-01", "quantity": 1, "unit_price": 750001}],
+        )
+
+
+def test_a_source_document_of_an_earlier_closed_case_is_accepted(
+    world: Conn, make_ctx: MakeCtx
+) -> None:
+    """A document about one of an earlier, closed case of the opening data names it as its
+    source (dev cases 0015, 0019): the reference reads history, never writes it. Its prices
+    are no source of this case's money (R2i)."""
+    world.execute("INSERT INTO core.case_file VALUES ('CASE-01-LS', 'Previous file', 'Completed')")
+    world.execute(
+        "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, created_by, status,"
+        " currency) VALUES ('H-01', 'sales_invoice', 'CASE-01-LS', 'SUP-01', 'EMP-01',"
+        " 'Completed', 'VND')"
+    )
+    world.execute(
+        "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price)"
+        " VALUES ('H-01-1', 'H-01', 'ITEM-02', 3, 41000)"
+    )
+    world.commit()
+    create_document(
+        make_ctx(), doc_type="request", doc_id="REQ-09", source_doc_id="H-01", lines=[]
+    )
+    assert one(world, "SELECT source_doc_id FROM core.document WHERE doc_id = 'REQ-09'") == {
+        "source_doc_id": "H-01"
+    }
+    with pytest.raises(ToolDenied, match="platform rule 3"):
+        create_document(
+            make_ctx(),
+            doc_type="request",
+            doc_id="REQ-10",
+            source_doc_id="H-01",
+            lines=[{"item_id": "ITEM-02", "quantity": 1, "unit_price": 41000}],
+        )
+
+
+def _earlier_advance(world: Conn) -> None:
+    world.execute("INSERT INTO core.case_file VALUES ('CASE-01-LS', 'Previous file', 'Completed')")
+    world.execute(
+        "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, created_by, status,"
+        " currency) VALUES ('ADV-00', 'advance_request', 'CASE-01-LS', 'SUP-01', 'EMP-01',"
+        " 'Executed', 'VND')"
+    )
+    world.commit()
+
+
+def test_a_document_of_an_earlier_case_that_this_case_settles_may_be_closed(
+    world: Conn, make_ctx: MakeCtx
+) -> None:
+    """Dev case 0004: the final settlement of an advance of an earlier, closed case closes
+    that advance. Only Completed, and only for a document a document of this case names as
+    its source; nothing else of the history is written."""
+    _earlier_advance(world)
+    with pytest.raises(ToolDenied, match="ADV-00"):
+        update_status(make_ctx(), table="document", key={"doc_id": "ADV-00"}, status="Completed")
+    create_document(
+        make_ctx(), doc_type="advance_settlement", doc_id="STL-09", source_doc_id="ADV-00",
+        lines=[],
+    )
+    with pytest.raises(ToolDenied, match="ADV-00"):
+        update_status(make_ctx(), table="document", key={"doc_id": "ADV-00"}, status="Cancelled")
+    update_status(make_ctx(), table="document", key={"doc_id": "ADV-00"}, status="Completed")
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'ADV-00'") == {
+        "status": "Completed"
+    }
+
+
 def test_source_document_of_another_case_is_refused(make_ctx: MakeCtx) -> None:
     with pytest.raises(ToolDenied, match="X-01"):
         create_document(
@@ -133,10 +229,9 @@ def test_unknown_line_field_is_refused(make_ctx: MakeCtx) -> None:
 
 
 def test_digital_employee_cannot_set_approved_status(world: Conn, make_ctx: MakeCtx) -> None:
-    for status in ("Approved", "Completed"):
-        # The refusal names the row it was asked to change.
-        with pytest.raises(ToolDenied, match="INV-01"):
-            update_status(make_ctx(), table="document", key={"doc_id": "INV-01"}, status=status)
+    # The refusal names the row it was asked to change.
+    with pytest.raises(ToolDenied, match="INV-01"):
+        update_status(make_ctx(), table="document", key={"doc_id": "INV-01"}, status="Approved")
     assert (
         one(world, "SELECT status FROM core.document WHERE doc_id = 'INV-01'")["status"]
         == "Draft"
@@ -301,21 +396,92 @@ def test_document_level_derived_values_are_ignored(world: Conn, make_ctx: MakeCt
     assert (doc["vat_amount"], doc["total_amount"]) == (0, 50000)
 
 
-@pytest.mark.parametrize("decision", ["Approved", "Rejected"])
+@pytest.mark.parametrize(
+    ("decision", "status"),
+    [("Approved", "Draft"), ("Rejected", "Draft"), ("Rejected", "Executed"),
+     ("Rejected", "Completed")],
+)
 def test_a_digital_employee_never_moves_a_decided_document(
-    world: Conn, make_ctx: MakeCtx, decision: str
+    world: Conn, make_ctx: MakeCtx, decision: str, status: str
 ) -> None:
-    """Final review M4: a decision stands; a person may still close the document."""
+    """Final review M4: a decision stands (an approval is not undone, a rejection is not
+    carried out); a person may still move the document."""
     world.execute("UPDATE core.document SET status = %s WHERE doc_id = 'PO-01'", (decision,))
     world.commit()
     with pytest.raises(ToolDenied, match="out of its decision"):
-        update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status="Draft")
+        update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status=status)
     assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-01'") == {
         "status": decision
     }
     update_status(
-        make_ctx("EMP-PUR", "human"), table="document", key={"doc_id": "PO-01"}, status="Cancelled"
+        make_ctx("EMP-PUR", "human"), table="document", key={"doc_id": "PO-01"}, status="Draft"
     )
+
+
+def _decided(world: Conn, decision: str) -> None:
+    world.execute("UPDATE core.document SET status = %s WHERE doc_id = 'PO-01'", (decision,))
+    world.execute(
+        "INSERT INTO core.approval (approval_id, case_id, doc_id, approval_type, requested_by,"
+        " approver, status) VALUES ('APR-77', 'CASE-01', 'PO-01', 'purchase_order', 'DE-1',"
+        " 'EMP-HEAD', %s)",
+        (decision,),
+    )
+    world.commit()
+
+
+@pytest.mark.parametrize(
+    ("decision", "first", "then"),
+    [("Approved", "Executed", "Draft"), ("Rejected", "Cancelled", "Draft"),
+     ("Approved", "Cancelled", "Executed"), ("Approved", "Completed", "Executed")],
+)
+def test_a_decision_is_not_undone_in_two_moves(
+    world: Conn, make_ctx: MakeCtx, decision: str, first: str, then: str
+) -> None:
+    """Final review 2, I2: the document's approval rows decide, not only its status."""
+    _decided(world, decision)
+    update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status=first)
+    with pytest.raises(ToolDenied, match="out of its decision"):
+        update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status=then)
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-01'") == {
+        "status": first
+    }
+
+
+def test_an_executed_approved_document_is_completed(world: Conn, make_ctx: MakeCtx) -> None:
+    _decided(world, "Approved")
+    for status in ("Executed", "Completed"):
+        update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status=status)
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-01'") == {
+        "status": "Completed"
+    }
+
+
+@pytest.mark.parametrize("decision", ["Approved", "Rejected"])
+def test_a_digital_employee_may_cancel_a_decided_document(
+    world: Conn, make_ctx: MakeCtx, decision: str
+) -> None:
+    """Cancelling stops a document and spends nothing (dev case 0006: an approved contract
+    cancelled at the director's written request); a paid one stays refused."""
+    world.execute("UPDATE core.document SET status = %s WHERE doc_id = 'PO-01'", (decision,))
+    world.commit()
+    update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status="Cancelled")
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-01'") == {
+        "status": "Cancelled"
+    }
+
+
+@pytest.mark.parametrize("status", ["Executed", "Completed"])
+def test_a_digital_employee_carries_out_an_approved_document(
+    world: Conn, make_ctx: MakeCtx, status: str
+) -> None:
+    """Carrying out what was approved keeps the decision (dev case 0016: a paid request is
+    marked Executed)."""
+    world.execute("UPDATE core.document SET status = 'Approved' WHERE doc_id = 'PO-01'")
+    world.commit()
+    update_status(make_ctx(), table="document", key={"doc_id": "PO-01"}, status=status)
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PO-01'") == {
+        "status": status
+    }
 
 
 def test_a_token_claiming_a_table_beyond_the_ceiling_is_refused_by_rule_5(

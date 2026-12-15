@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-FIN,coordinator,,,
+DE-ACC,digital,document,t,
+CACC-01,human,,,overdue_debt_handling
+OPS-SAL-01,human,,,
+CUS-001,external,,,

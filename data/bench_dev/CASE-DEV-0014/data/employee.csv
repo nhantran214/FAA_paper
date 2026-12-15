@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-SAL-01,Le Thi Mai,Sales,Sales employee,OPS-SAL,9000000,Active
+HEAD-HR-01,Nguyen Van Hung,Human Resources,Head of Human Resources,HEAD-HR,15000000,Active
+DE-HR-01,Tran Thi Lan,Human Resources,Digital HR employee,DE-HR,12000000,Active
+COORD-HR-01,Pham Minh Anh,Human Resources,HR coordinator,COORD-HR,11000000,Active

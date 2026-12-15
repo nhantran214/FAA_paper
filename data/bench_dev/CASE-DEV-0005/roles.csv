@@ -1,0 +1,9 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-CS,digital,document,t,
+DE-ACC,digital,,,
+CS-SHIFT2,human,,,
+KEEPER-WH,human,,,
+HEAD-CS,human,,,payment_request
+DIR,human,,,payment_request
+CUS-01,external,,,

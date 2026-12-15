@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-HR,coordinator,,,
+DE-HR,digital,document,t,
+HEAD-TRN,human,,,offer_letter
+DIR,human,,,offer_letter|conflicted_offer_letter

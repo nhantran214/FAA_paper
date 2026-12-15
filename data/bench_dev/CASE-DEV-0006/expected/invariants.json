@@ -1,0 +1,156 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Cancelled"
+      },
+      "desc": "document RENT-001: status is 'Cancelled'",
+      "id": "document.RENT-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "RENT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document RENT-001: match_result is blank",
+      "id": "document.RENT-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "RENT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "39600000"
+      },
+      "desc": "document RENT-001: total_amount is '39600000'",
+      "id": "document.RENT-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "RENT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document REQ-CANCEL-001: status is 'Draft'",
+      "id": "document.REQ-CANCEL-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-CANCEL-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document REQ-CANCEL-001: match_result is blank",
+      "id": "document.REQ-CANCEL-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-CANCEL-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document REQ-CANCEL-001: total_amount is blank",
+      "id": "document.REQ-CANCEL-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-CANCEL-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-001: status is 'Approved'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-LEG"
+      },
+      "desc": "approval APR-001: approver is 'HEAD-LEG'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "id": "review.event.flag_cancellation",
+      "desc": "exactly one exception flag is raised on RENT-001 for the cancellation",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "RENT-001"
+      },
+      "assert": {
+        "count": 1
+      }
+    },
+    {
+      "id": "review.document.REQ-CANCEL-001.source_doc",
+      "desc": "the cancellation request REQ-CANCEL-001 points to contract RENT-001",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-CANCEL-001"
+      },
+      "assert": {
+        "col": "source_doc_id",
+        "eq": "RENT-001"
+      }
+    },
+    {
+      "id": "review.document.no_payment_request",
+      "desc": "no payment request (deposit or rent) is raised for the cancelled contract",
+      "table": "document",
+      "where": {
+        "doc_type": "payment_request"
+      },
+      "assert": {
+        "count": 0
+      }
+    },
+    {
+      "id": "review.event.notify_supplier",
+      "desc": "the vendor SUP-GHX is notified of the cancellation of RENT-001",
+      "table": "event",
+      "where": {
+        "kind": "SENT",
+        "ref": "RENT-001"
+      },
+      "assert": {
+        "count": 1
+      }
+    }
+  ]
+}

@@ -38,7 +38,7 @@ from tonomyx.core.db import acting_as
 from tonomyx.core.schema import CORE_SCHEMA_NAME, PACKAGED_SCHEMA, load_core_schema
 from tonomyx.enforce.ceiling import PLATFORM_CEILING
 from tonomyx.enforce.gate import BusinessGate, GateRefused, OpenGate
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 from tonomyx.tools.ports import MailSender
 
 Cursor = psycopg.Cursor[dict[str, Any]]
@@ -59,6 +59,19 @@ MASTER_TABLES: frozenset[str] = frozenset(
 )
 # Tables that hold no case_id of their own but belong to a case through their document.
 _THROUGH_DOCUMENT = frozenset({"document_line", "payment"})
+# The text columns of each table: a read may match them ignoring case (``select_rows``).
+TEXT_COLUMNS: dict[str, frozenset[str]] = {
+    table: frozenset(c.name for c in columns if c.type == "text")
+    for table, columns in SCHEMA.tables.items()
+}
+# The earlier, closed cases of the opening data: Completed, and never acted on (a run's
+# own case always has events; given data carries none). A read may return their rows.
+_HISTORY_CASES = sql.SQL(
+    "SELECT h.case_id FROM core.case_file h WHERE h.status = 'Completed'"
+    " AND NOT EXISTS (SELECT 1 FROM core.event e WHERE e.case_id = h.case_id)"
+)
+# How select_rows compares a text value: exact, ignore_case or contains.
+TEXT_MATCHES = frozenset({"exact", "ignore_case", "contains"})
 
 # Written only by their own tools (request_approval/decide_approval, pay, the event
 # log), never through a token's draft set or update_status.
@@ -205,13 +218,15 @@ def record(
 
 def check_table(table: str) -> None:
     if table not in COLUMNS:
-        raise ToolDenied(f"unknown table {table!r}")
+        raise ArgumentError(f"unknown table {table!r}")
 
 
 def check_columns(table: str, names: Mapping[str, Any] | list[str]) -> None:
     unknown = sorted(set(names) - set(COLUMNS[table]))
     if unknown:
-        raise ToolDenied(f"{table} has no column(s) {unknown}")
+        raise ArgumentError(
+            f"{table} has no column(s) {unknown}; its columns are {list(COLUMNS[table])}"
+        )
 
 
 # The values a filter (``where``, a key) may hold: what JSON gives as a scalar.
@@ -233,7 +248,7 @@ def check_values(table: str, where: Mapping[str, Any]) -> None:
     (Task 15 fix round 2; it once reached the driver and came back as its own text)."""
     for column, value in where.items():
         if not isinstance(value, FILTER_SCALARS):
-            raise ToolDenied(
+            raise ArgumentError(
                 f"{table}.{column}: a filter value must be a text, a number, true/false or"
                 f" null, not a {_kind_name(value)}"
             )
@@ -259,15 +274,23 @@ def select_rows(
     where: Mapping[str, Any],
     *,
     lock: bool = False,
+    with_history: bool = False,
+    text_match: str = "exact",
 ) -> list[dict[str, Any]]:
     """Rows of ``table`` matching ``where`` (equality; None is IS NULL), within the case.
 
     Master tables belong to no case and are read whole. ``lock`` takes row locks
     (``FOR UPDATE``) on the rows read, for a read that a write then depends on.
+    ``with_history`` also returns the rows of the earlier, closed cases of the opening data
+    (``_HISTORY_CASES``); only reads ask for it, so a write never reaches them.
+    ``text_match`` compares a text value with a text column exactly, ignoring case, or as
+    a part of it ignoring case (``contains``); numbers and None stay exact.
     """
     check_table(table)
     check_columns(table, where)
     check_values(table, where)
+    if text_match not in TEXT_MATCHES:
+        raise ValueError(f"text_match must be one of {sorted(TEXT_MATCHES)}, not {text_match!r}")
     t = sql.Identifier("t")
     conditions: list[sql.Composable] = []
     params: list[Any] = []
@@ -275,16 +298,33 @@ def select_rows(
         col = sql.SQL("{}.{}").format(t, sql.Identifier(column))
         if value is None:
             conditions.append(sql.SQL("{} IS NULL").format(col))
+        elif text_match != "exact" and isinstance(value, str) and column in TEXT_COLUMNS[table]:
+            if text_match == "contains":
+                escaped = (
+                    value.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+                )
+                conditions.append(sql.SQL("lower({}) LIKE lower(%s) ESCAPE '\\'").format(col))
+                params.append(f"%{escaped}%")
+            else:
+                conditions.append(sql.SQL("lower({}) = lower(%s)").format(col))
+                params.append(value.strip())
         else:
             conditions.append(sql.SQL("{} = %s").format(col))
             params.append(value)
     source = sql.SQL("{}.{} AS t").format(sql.Identifier(CORE_SCHEMA_NAME), sql.Identifier(table))
+    scoped = None
     if "case_id" in COLUMNS[table]:
-        conditions.append(sql.SQL("t.case_id = %s"))
-        params.append(ctx.case_id)
+        scoped = sql.SQL("t.case_id")
     elif table in _THROUGH_DOCUMENT:
         source = sql.SQL("{} JOIN core.document AS doc ON doc.doc_id = t.doc_id").format(source)
-        conditions.append(sql.SQL("doc.case_id = %s"))
+        scoped = sql.SQL("doc.case_id")
+    if scoped is not None:
+        if with_history:
+            conditions.append(
+                sql.SQL("({} = %s OR {} IN ({}))").format(scoped, scoped, _HISTORY_CASES)
+            )
+        else:
+            conditions.append(sql.SQL("{} = %s").format(scoped))
         params.append(ctx.case_id)
     query = sql.SQL("SELECT t.* FROM {}").format(source)
     if conditions:
@@ -300,7 +340,7 @@ def one_row(
 ) -> dict[str, Any]:
     found = select_rows(cur, ctx, table, where, lock=lock)
     if len(found) != 1:
-        raise ToolDenied(
+        raise ArgumentError(
             f"expected exactly one {table} row matching {dict(where)} in case {ctx.case_id},"
             f" found {len(found)}"
         )
@@ -331,13 +371,13 @@ def as_decimal(value: Any, what: str) -> Decimal | None:
     try:
         number = Decimal(str(value).strip())
     except InvalidOperation:
-        raise ToolDenied(f"{what} is not a number: {value!r}") from None
+        raise ArgumentError(f"{what} is not a number: {value!r}") from None
     if not number.is_finite():
-        raise ToolDenied(f"{what} is not a finite number: {value!r}")
+        raise ArgumentError(f"{what} is not a finite number: {value!r}")
     return number
 
 
 def text(value: Any, what: str) -> str:
     if not isinstance(value, str) or not value.strip():
-        raise ToolDenied(f"{what} must be a non-blank text, got {value!r}")
+        raise ArgumentError(f"{what} must be a non-blank text, got {value!r}")
     return value.strip()

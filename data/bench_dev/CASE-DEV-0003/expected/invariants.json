@@ -1,0 +1,133 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document QUO-001: status is 'Draft'",
+      "id": "document.QUO-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document QUO-001: match_result is blank",
+      "id": "document.QUO-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "202400000"
+      },
+      "desc": "document QUO-001: total_amount is '202400000'",
+      "id": "document.QUO-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document PO-001: status is 'Pending approval'",
+      "id": "document.PO-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PO-001: match_result is blank",
+      "id": "document.PO-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "202400000"
+      },
+      "desc": "document PO-001: total_amount is '202400000'",
+      "id": "document.PO-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-001: status is 'Pending approval'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-001: approver is 'DIR'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "id": "event.FLAGGED.QUO-001",
+      "desc": "the 15% price difference of quotation QUO-001 over the approved price is flagged exactly once",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "QUO-001"
+      },
+      "assert": {
+        "count": 1
+      }
+    },
+    {
+      "id": "approval.APR-001.amount",
+      "desc": "the approval request carries the order at the quoted price, 202400000 incl. VAT, so the difference is put to DIR",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      },
+      "assert": {
+        "col": "amount",
+        "eq": "202400000"
+      }
+    }
+  ]
+}

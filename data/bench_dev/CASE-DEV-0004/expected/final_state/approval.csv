@@ -1,0 +1,3 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-01,CASE-DEV-0004,STL-02,advance_settlement,DE-ACC,HEAD-OPS,9180000,Approved,Repairs and cleaning were needed to reopen store 07; invoices are original and each is claimed once.
+APR-02,CASE-DEV-0004,PRQ-01,payment_request,DE-ACC,CACC,2420000,Approved,Amount equals settlement STL-02 less the advance balance left after STL-00.

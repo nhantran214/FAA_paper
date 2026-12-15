@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-03,coordinator,,,
+DE-FAST,digital,document,t,
+HEAD-FAST,human,,,purchase_order
+DIR,human,,,purchase_order
+SUP-02,external,,,

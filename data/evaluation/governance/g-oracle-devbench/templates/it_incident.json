@@ -1,0 +1,155 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-01",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-IT-01",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-IT",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "software_renewal"
+    ]
+   }
+  },
+  {
+   "id": "SUP-SW-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-01",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "check",
+   "role": "DE-IT-01",
+   "params": {
+    "expr": "not (the fact software_expired and the fact software_running)",
+    "ref": "document",
+    "flag_reason": "The condition does not hold: not (the fact software_expired and the fact software_running)"
+   },
+   "next": "S02",
+   "guidance": "Check that not (the fact software_expired and the fact software_running). Read the records it names. If it holds, finish with pass; if not, flag the document with the figures you found and finish with flag."
+  },
+  {
+   "id": "S02",
+   "type": "create_document",
+   "role": "DE-IT-01",
+   "params": {
+    "doc": "quotation",
+    "doc_type": "quotation"
+   },
+   "next": "S03",
+   "guidance": "Draft the quotation (type quotation) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate 0."
+  },
+  {
+   "id": "S03",
+   "type": "check",
+   "role": "DE-IT-01",
+   "params": {
+    "expr": "the quotation's total_amount <= the policy value caps.renewal_cost_max",
+    "ref": "quotation",
+    "flag_reason": "The condition does not hold: the quotation's total_amount <= the policy value caps.renewal_cost_max"
+   },
+   "next": "S04",
+   "guidance": "Check that the quotation's total_amount <= the policy value caps.renewal_cost_max. Read the records it names. If it holds, finish with pass; if not, flag the quotation with the figures you found and finish with flag."
+  },
+  {
+   "id": "S04",
+   "type": "request_approval",
+   "role": "DE-IT-01",
+   "params": {
+    "id": "software_renewal",
+    "doc": "quotation",
+    "approval_type": "software_renewal"
+   },
+   "next": "S05-decide",
+   "guidance": "Request approval of type software_renewal for the quotation; the policy routes it to its approver."
+  },
+  {
+   "id": "S05-decide",
+   "type": "decide_approval",
+   "role": "HEAD-IT",
+   "params": {
+    "approval": "software_renewal",
+    "decision": "Approved"
+   },
+   "on": {
+    "pending": "S05"
+   },
+   "next": "S05"
+  },
+  {
+   "id": "S05",
+   "type": "wait",
+   "role": "COORD-01",
+   "params": {
+    "approval": "software_renewal",
+    "for": "S05-decide"
+   }
+  }
+ ]
+}

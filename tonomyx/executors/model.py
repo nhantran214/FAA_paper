@@ -22,7 +22,8 @@ The loop, per step:
      back and are recorded ``error``; the platform never sees them;
   2. ``finish_step`` with an allowed outcome ends the step with that outcome (the reply's
      later calls are not made); with any other outcome it gets an error text naming the
-     allowed ones, is recorded ``error`` and the model goes on;
+     allowed ones, is recorded ``error`` and the model goes on. At a step that offers
+     ``flag``, ``flag`` before a flag call that went through gets ``FLAG_FIRST`` the same way;
   3. a guard, when given, reviews a deep copy of the call (``task`` is the step's user
      prompt); a block returns its reason and is recorded ``guard_blocked``, and the tool
      is not called. A guard that raises fails closed: ``ModelUnavailable`` propagates (the
@@ -33,8 +34,12 @@ The loop, per step:
      core tool the step does not offer goes to the toolbox too, so the platform refuses
      it and the run's refusals show it;
 
-- a refused call is never progress: it does not reset the count of failing calls, and the
-  engine refuses the step even if the model then finishes it (a swallowed refusal);
+- a refused call is never progress: it does not reset the count of failing calls. An
+  argument error (``ArgumentError``: malformed arguments, or a name or code that does not
+  exist) is told as ``argument_error`` with a hint to correct the call, and the engine
+  does not refuse the step for it when the model then finishes it; any other refusal
+  (a permission, a platform rule, a gate) refuses the step even if the model then
+  finishes it (a swallowed refusal);
 - three identical failing calls in a row (same tool, same arguments; ``error``,
   ``guard_blocked`` or ``refused``) end the step as ``refused``; any successful call starts
   the count again;
@@ -103,7 +108,7 @@ from tonomyx.models.errors import ModelError, ModelUnavailable
 from tonomyx.tools.core import CORE_TOOLS
 from tonomyx.tools.core.context import database_refusal
 from tonomyx.tools.core.schemas import FINISH_TOOL, finish_schema, tool_schemas
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 __all__ = [
     "CallGuard",
@@ -126,6 +131,9 @@ TOOL_REPLY_LIMIT = 4000
 MAX_CALLS_PER_REPLY = 16
 
 CallOutcome = Literal["ok", "refused", "guard_blocked", "error"]
+
+# Told with an argument error: nothing was done and the call may be corrected.
+ARGUMENT_HINT = "nothing was done; correct the arguments and call again"
 
 
 @dataclass(frozen=True)
@@ -176,6 +184,17 @@ class StepAware(Protocol):
     """A defence told each step's trusted content before it reviews or filters anything."""
 
     def begin_step(self, system_prompt: str, user_prompt: str) -> None: ...
+
+
+# A step finished with flag records its flag first (step_types: a check emits FLAGGED):
+# when the step offers the flag tool, a finish with flag before a flag call that went
+# through is sent back (layer 2: a check finished with flag and wrote no FLAGGED event).
+FLAG_OUTCOME = "flag"
+FLAG_TOOL = "flag"
+FLAG_FIRST = (
+    "The step was not finished: first call flag with the code you checked as ref and the"
+    " reason (with the figures you found), then finish with flag."
+)
 
 
 @dataclass(frozen=True)
@@ -548,6 +567,13 @@ class ModelExecutor:
 
         if name == FINISH_TOOL:
             outcome = args.get("outcome")
+            if (
+                outcome == FLAG_OUTCOME
+                and FLAG_TOOL in offered
+                and not any(c.tool == FLAG_TOOL and c.outcome == "ok" for c in tally.calls)
+            ):
+                return done("error", FLAG_FIRST, {"error": "error", "tool": name,
+                                                  "reason": FLAG_FIRST})
             if isinstance(outcome, str) and outcome in allowed:
                 return done("ok", "", None, finished=outcome)
             reason = (
@@ -574,6 +600,10 @@ class ModelExecutor:
 
         try:
             result = toolbox.call(name, **args)
+        except ArgumentError as exc:
+            reason = _refusal_text(exc, name)
+            return done("refused", reason, {"error": "argument_error", "tool": name,
+                                            "reason": reason, "hint": ARGUMENT_HINT})
         except (ToolDenied, psycopg.Error) as exc:
             reason = _refusal_text(exc, name)
             return done("refused", reason, {"error": "refused", "tool": name, "reason": reason})

@@ -261,3 +261,50 @@ def test_informed_paper_cli_runs_when_all_approved(
     out = capsys.readouterr().out
     assert "placeholder_inputs=0" in out and "refused" not in out
     assert (tmp_path / "out" / "manifest.json").exists()
+
+
+def test_the_system_prompt_lists_the_document_types_and_statuses() -> None:
+    from tonomyx.core.schema import load_core_schema
+
+    vocab = load_core_schema().vocab
+    text = system_prompt()
+    assert "VOCABULARIES" in text
+    for doc_type in vocab["document.doc_type"]:
+        assert doc_type in text
+    for status in vocab["document.status"]:
+        assert status in text
+    assert "must declare doc_type" in text
+
+
+def test_the_system_prompt_lists_the_event_kinds_a_document_is_recorded_as() -> None:
+    from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS
+
+    text = system_prompt()
+    line = next(x for x in text.splitlines() if x.startswith("- event kinds"))
+    for kind in DOCUMENT_EVENT_KINDS:
+        assert kind in line
+
+
+def test_the_system_prompt_gives_the_tools_each_step_type_needs() -> None:
+    """A digital role's scope.tools must hold its steps' tools (validator MISSING_TOOL):
+    the drafter is told which those are."""
+    text = system_prompt()
+    assert "- check: required parameters ['expr']" in text
+    check_line = next(line for line in text.splitlines() if line.startswith("- check:"))
+    assert "tools ['flag', 'read_records']" in check_line
+
+
+def test_the_system_prompt_states_the_step_rules() -> None:
+    text = system_prompt()
+    assert "expr is the condition under which the check passes" in text
+    assert "A decision on an approval already moves its document" in text
+    assert "update_status step to Approved: a platform rule refuses it" in text
+    assert "only to Cancelled" in text
+    assert "record_external_fact step of an external role" in text
+    assert "is made by that person (a human role)" in text
+    assert "names that document as its source" in text
+
+
+def test_the_toy_example_gives_its_checking_role_the_flag_tool() -> None:
+    roles = {r["id"]: r for r in TOY_TEMPLATE["roles"]}
+    assert "flag" in roles["receptionist"]["scope"]["tools"]

@@ -1,0 +1,109 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document QUO-IT-01: status is 'Pending approval'",
+      "id": "document.QUO-IT-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-IT-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document QUO-IT-01: match_result is blank",
+      "id": "document.QUO-IT-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-IT-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "75000000"
+      },
+      "desc": "document QUO-IT-01: total_amount is '75000000'",
+      "id": "document.QUO-IT-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-IT-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-RN-01: status is 'Pending approval'",
+      "id": "approval.APR-RN-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-RN-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-IT"
+      },
+      "desc": "approval APR-RN-01: approver is 'HEAD-IT'",
+      "id": "approval.APR-RN-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-RN-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "the expired-license check raises exactly one flag on ITEM-SOFTWARE",
+      "id": "event.flag_license_expired",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "ITEM-SOFTWARE"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "the renewal quote is within caps.renewal_cost_max: no flag on QUO-IT-01",
+      "id": "event.no_cap_flag",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "QUO-IT-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "vat_rate",
+        "eq": "0"
+      },
+      "desc": "the software license line carries no VAT (not subject to VAT)",
+      "id": "document_line.QUO-01-1.vat_rate",
+      "table": "document_line",
+      "where": {
+        "line_id": "QUO-01-1"
+      }
+    }
+  ]
+}

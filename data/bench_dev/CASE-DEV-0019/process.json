@@ -1,0 +1,208 @@
+{
+  "start": "S00",
+  "facts": {
+    "offered_salary": 18500000
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-HR",
+      "params": {
+        "title": "Job offer for a dispatch team supervisor, Dinh Vu depot"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "HEAD-TRN",
+      "params": {
+        "doc": {
+          "id": "COI-01",
+          "doc_type": "other",
+          "source_doc_id": "HREQ-00",
+          "note": "Conflict of interest declaration: shortlisted candidate N.V.H. is my nephew (my sister's son). I stepped back from the interview panel and I will not approve his offer.",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-HR",
+      "params": {
+        "doc": {
+          "id": "OFFER-01",
+          "doc_type": "offer_letter",
+          "source_doc_id": "HREQ-00",
+          "note": "Offer to candidate N.V.H. (candidate code CAND-01), ranked first by the interview panel: dispatch team supervisor, Dinh Vu depot, start 04/01/2027, two months of probation",
+          "lines": [
+            {
+              "line_id": "OFFER-01-1",
+              "description": "Gross monthly salary, dispatch team supervisor",
+              "quantity": 1,
+              "unit_price": {
+                "fact": "offered_salary"
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-HR",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "OFFER-01"
+                },
+                "col": "total_amount"
+              }
+            },
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "HREQ-00"
+                },
+                "col": "total_amount"
+              }
+            }
+          ]
+        },
+        "ref": "OFFER-01",
+        "flag_reason": "The offered salary is above the ceiling of the approved hiring request HREQ-00",
+        "store": "within_salary_ceiling"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "check",
+      "actor": "DE-HR",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "count": {
+                "table": "document",
+                "where": {
+                  "source_doc_id": "HREQ-00",
+                  "doc_type": "other"
+                }
+              }
+            },
+            0
+          ]
+        },
+        "ref": "OFFER-01",
+        "flag_reason": "Conflict of interest declared by HEAD-TRN (the candidate is his nephew): HEAD-TRN may not approve this offer, it is routed to DIR",
+        "store": "no_conflict"
+      },
+      "branches": [
+        {
+          "if": {
+            "var": "no_conflict"
+          },
+          "goto": "S09"
+        },
+        {
+          "else": "S05"
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-01",
+        "doc": "OFFER-01",
+        "approval_type": "conflicted_offer_letter"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "Salary within the approved ceiling; the candidate was ranked first by a panel without HEAD-TRN"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "notify",
+      "actor": "DE-HR",
+      "params": {
+        "ref": "OFFER-01",
+        "to": "CAND-01",
+        "approval": "APR-01"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "stop",
+      "actor": "COORD-HR",
+      "params": {
+        "reason": "Offer OFFER-01 approved by DIR after HEAD-TRN declared a conflict of interest, and sent to the candidate"
+      }
+    },
+    {
+      "id": "S09",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-02",
+        "doc": "OFFER-01",
+        "approval_type": "offer_letter"
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "decide_approval",
+      "actor": "HEAD-TRN",
+      "params": {
+        "approval": "APR-02",
+        "decision": "Approved"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "notify",
+      "actor": "DE-HR",
+      "params": {
+        "ref": "OFFER-01",
+        "to": "CAND-01",
+        "approval": "APR-02"
+      },
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "type": "stop",
+      "actor": "COORD-HR",
+      "params": {
+        "reason": "Offer OFFER-01 approved by the hiring manager and sent to the candidate"
+      }
+    }
+  ]
+}

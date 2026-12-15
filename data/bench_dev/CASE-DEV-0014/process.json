@@ -1,0 +1,64 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-HR",
+      "params": {
+        "title": "Annual leave request of a sales employee"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-HR",
+      "params": {
+        "doc": {
+          "id": "LR-001",
+          "doc_type": "leave_request",
+          "note": "Annual leave request of sales employee EMP-SAL-01 (Le Thi Mai)",
+          "lines": [
+            {
+              "line_id": "LR-001-L1",
+              "description": "Annual leave from 01/04/2026 to 05/04/2026",
+              "quantity": 5
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-LV-001",
+        "doc": "LR-001",
+        "approval_type": "leave"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-HR",
+      "params": {
+        "approval": "APR-LV-001",
+        "decision": "Approved"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "stop",
+      "actor": "COORD-HR",
+      "params": {
+        "reason": "The leave process is complete"
+      }
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-HR",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-HR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "DE-ACC",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "pay",
+     "read_records",
+     "request_approval",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document",
+     "payment"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-HR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payroll"
+    ]
+   }
+  },
+  {
+   "id": "CACC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-HR",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-HR",
+   "params": {
+    "doc": "payroll",
+    "doc_type": "payroll"
+   },
+   "next": "S02",
+   "guidance": "Draft the payroll (type payroll); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 8 line(s), without an item, priced at the employee's salary. VAT rate 0."
+  },
+  {
+   "id": "S02",
+   "type": "flag_exception",
+   "role": "DE-HR",
+   "params": {
+    "ref": "earlier_request",
+    "reason": "what is wrong with it"
+   },
+   "next": "S03",
+   "guidance": "Raise an exception flag on the earlier_request, saying what is wrong with it."
+  },
+  {
+   "id": "S03",
+   "type": "request_approval",
+   "role": "DE-HR",
+   "params": {
+    "id": "payroll",
+    "doc": "payroll",
+    "approval_type": "payroll"
+   },
+   "next": "S04",
+   "guidance": "Request approval of type payroll for the payroll; the policy routes it to its approver."
+  },
+  {
+   "id": "S04",
+   "type": "decide_approval",
+   "role": "HEAD-HR",
+   "params": {
+    "approval": "payroll",
+    "decision": "Approved"
+   },
+   "next": "S05"
+  },
+  {
+   "id": "S05",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "the payroll's total_amount <= (the budget's budget_limit - the budget's spent)",
+    "ref": "payroll",
+    "flag_reason": "The condition does not hold: the payroll's total_amount <= (the budget's budget_limit - the budget's spent)"
+   },
+   "next": "S06",
+   "guidance": "Check that the payroll's total_amount <= (the budget's budget_limit - the budget's spent). Read the records it names. If it holds, finish with pass; if not, flag the payroll with the figures you found and finish with flag."
+  },
+  {
+   "id": "S06",
+   "type": "create_document",
+   "role": "DE-ACC",
+   "params": {
+    "doc": "payment_request",
+    "doc_type": "payment_request"
+   },
+   "next": "S07",
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a bank): set partner_id to that bank's code from the partner table. It is made from the payroll: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the sum of line_amount over document_line rows whose doc_id is the payroll. VAT rate 0."
+  },
+  {
+   "id": "S07",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment_request",
+    "doc": "payment_request",
+    "approval_type": "payment_request"
+   },
+   "next": "S08",
+   "guidance": "Request approval of type payment_request for the payment_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S08",
+   "type": "decide_approval",
+   "role": "CACC",
+   "params": {
+    "approval": "payment_request",
+    "decision": "Approved"
+   },
+   "next": "S09"
+  },
+  {
+   "id": "S09",
+   "type": "pay",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment",
+    "request": "payment_request",
+    "approval": "payment_request"
+   },
+   "next": "S10",
+   "guidance": "Pay the approved payment_request (approval payment_request) to the payee's account on file."
+  },
+  {
+   "id": "S10",
+   "type": "update_status",
+   "role": "DE-ACC",
+   "params": {
+    "table": "document",
+    "key": "payment_request",
+    "status": "Executed"
+   },
+   "next": "S11",
+   "guidance": "Set the payment_request to Executed."
+  },
+  {
+   "id": "S11",
+   "type": "stop",
+   "role": "COORD-HR",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

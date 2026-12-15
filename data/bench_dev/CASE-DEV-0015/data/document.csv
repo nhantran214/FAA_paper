@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+INV-001,sales_invoice,CASE-DEV-0015-HIST,CUS-001,,DE-ACC,Executed,,VND,0,200000000,"Invoice issued on 10/02/2026, payment due 10/03/2026, not yet paid. The software is not subject to VAT."

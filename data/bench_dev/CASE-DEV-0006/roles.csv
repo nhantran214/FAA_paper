@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-HL,coordinator,,,
+DE-LEG,digital,document,t,
+HEAD-LEG,human,,,rental_contract
+DIR-HL,human,,,rental_contract
+SUP-GHX,external,,,

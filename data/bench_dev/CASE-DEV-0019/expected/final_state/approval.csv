@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-01,CASE-DEV-0019,OFFER-01,conflicted_offer_letter,DE-HR,DIR,18500000,Approved,Salary within the approved ceiling; the candidate was ranked first by a panel without HEAD-TRN

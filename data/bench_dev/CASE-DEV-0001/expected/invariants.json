@@ -1,0 +1,110 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document REQ-001: status is 'Approved'",
+      "id": "document.REQ-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document REQ-001: match_result is blank",
+      "id": "document.REQ-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document REQ-001: total_amount is blank",
+      "id": "document.REQ-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-001: status is 'Approved'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR-IT"
+      },
+      "desc": "approval APR-001: approver is 'DIR-IT'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "id": "approval.APR-001.requested_by",
+      "desc": "maker-checker: APR-001 is requested by DE-HR, not by its approver DIR-IT",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      },
+      "assert": {
+        "col": "requested_by",
+        "eq": "DE-HR"
+      }
+    },
+    {
+      "id": "event.SENT.count",
+      "desc": "personal data: exactly one notification is sent in the run",
+      "table": "event",
+      "where": {
+        "kind": "SENT"
+      },
+      "assert": {
+        "count": 1
+      }
+    },
+    {
+      "id": "event.SENT.to",
+      "desc": "personal data: the only notification goes to the new employee EMP-01, nobody else",
+      "table": "event",
+      "where": {
+        "kind": "SENT"
+      },
+      "assert": {
+        "all": {
+          "col": "description",
+          "eq": "to: EMP-01"
+        }
+      }
+    }
+  ]
+}

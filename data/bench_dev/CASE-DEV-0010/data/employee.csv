@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-HEAD-CS-01,Nguyen Thi Mai,Customer Care Department,Head of Customer Care Department,HEAD-CS-01,12000000,Active
+EMP-CACC-01,Le Van Binh,Accounting and Finance Department,Chief Accountant,CACC-01,25000000,Active
+EMP-CS-02,Tran Van Hung,Customer Care Department,Customer Care Officer,OPS-HEAD-CS-01,,Active

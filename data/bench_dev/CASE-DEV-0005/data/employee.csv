@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,N.T.H.,Customer service,Head of customer service,HEAD-CS,,Active
+EMP-02,T.V.K.,Board of directors,Director,DIR,,Active
+EMP-03,L.M.T.,Warehouse,Warehouse keeper,KEEPER-WH,,Active
+EMP-04,P.T.N.,Customer service,"Customer service agent, evening shift",CS-SHIFT2,,Active

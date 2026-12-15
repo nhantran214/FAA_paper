@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-LEG,NTP,Legal,Legal Officer,DE-LEG,12000000,Active
+EMP-HEAD,TVP,Legal,Head of Legal,HEAD-LEG,18000000,Active
+EMP-DIR,LTG,Management,Chief Executive Officer,DIR,30000000,Active

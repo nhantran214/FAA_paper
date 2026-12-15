@@ -1,0 +1,4 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0009,S01,FLAGGED,ITEM-SOFTWARE,DE-IT-01,The accounting software license has expired but the software is still used to record transactions
+2,CASE-DEV-0009,S02,DRAFTED,QUO-IT-01,DE-IT-01,
+3,CASE-DEV-0009,S04,REQUESTED,APR-RN-01,DE-IT-01,

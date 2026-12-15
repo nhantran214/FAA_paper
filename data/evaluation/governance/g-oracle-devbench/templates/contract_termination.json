@@ -1,0 +1,186 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-LEG",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-LEG",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "notify",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-LEG",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "termination_confirmation",
+     "termination_form"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "termination_confirmation",
+     "termination_form"
+    ]
+   }
+  },
+  {
+   "id": "SUP-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-LEG",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-LEG",
+   "params": {
+    "doc": "disposal_record",
+    "doc_type": "disposal_record"
+   },
+   "next": "S02",
+   "guidance": "Draft the disposal_record (type disposal_record) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has no lines."
+  },
+  {
+   "id": "S02",
+   "type": "request_approval",
+   "role": "DE-LEG",
+   "params": {
+    "id": "termination_confirmation",
+    "doc": "disposal_record",
+    "approval_type": "termination_confirmation"
+   },
+   "next": "S03",
+   "guidance": "Request approval of type termination_confirmation for the disposal_record; the policy routes it to its approver."
+  },
+  {
+   "id": "S03",
+   "type": "decide_approval",
+   "role": "HEAD-LEG",
+   "params": {
+    "approval": "termination_confirmation",
+    "decision": "Approved"
+   },
+   "next": "S04"
+  },
+  {
+   "id": "S04",
+   "type": "request_approval",
+   "role": "DE-LEG",
+   "params": {
+    "id": "termination_form",
+    "doc": "disposal_record",
+    "approval_type": "termination_form"
+   },
+   "next": "S05",
+   "guidance": "Request approval of type termination_form for the disposal_record; the policy routes it to its approver."
+  },
+  {
+   "id": "S05",
+   "type": "decide_approval",
+   "role": "DIR",
+   "params": {
+    "approval": "termination_form",
+    "decision": "Approved"
+   },
+   "next": "S06"
+  },
+  {
+   "id": "S06",
+   "type": "notify",
+   "role": "DE-LEG",
+   "params": {
+    "ref": "disposal_record",
+    "to": "role SUP-01",
+    "approval": "termination_form"
+   },
+   "next": "S07",
+   "guidance": "Notify role SUP-01 about the disposal_record, under approval termination_form."
+  },
+  {
+   "id": "S07",
+   "type": "record_external_fact",
+   "role": "SUP-01",
+   "params": {
+    "doc": "other",
+    "doc_type": "other",
+    "event_kind": "RECORDED"
+   },
+   "next": "S08",
+   "guidance": "The SUP-01 provides the other."
+  },
+  {
+   "id": "S08",
+   "type": "stop",
+   "role": "COORD-LEG",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

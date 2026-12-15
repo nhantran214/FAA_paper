@@ -1,0 +1,271 @@
+{
+  "id": "quote_to_cash",
+  "name": "Quote to cash",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "sales_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer",
+      "kind": "external"
+    },
+    {
+      "id": "accounting_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "read_records"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": false,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_keeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "credit_limit_override"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Quote to cash"
+      },
+      "next": "draft_quotation"
+    },
+    {
+      "id": "draft_quotation",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "quotation",
+        "doc_type": "quotation"
+      },
+      "guidance": "Draft the quotation using item list prices per tonne and standard VAT (10%). Note that the quotation remains valid for 7 days.",
+      "next": "record_customer_acceptance"
+    },
+    {
+      "id": "record_customer_acceptance",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_acceptance",
+        "doc_type": "purchase_order",
+        "event_kind": "RECEIVED"
+      },
+      "next": "draft_sales_order"
+    },
+    {
+      "id": "draft_sales_order",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_order",
+        "doc_type": "sales_order"
+      },
+      "guidance": "Draft the sales order from the quotation accepted in writing by the customer, retaining the same items and quantities. Name the quotation as its source.",
+      "next": "compute_exposure"
+    },
+    {
+      "id": "compute_exposure",
+      "type": "compute_amount",
+      "role": "accounting_agent",
+      "params": {
+        "var": "total_credit_exposure",
+        "expr": "customer_unpaid_invoices_total + sales_order.total_amount"
+      },
+      "guidance": "Compute total customer exposure by adding the customer's unpaid sales invoices to the sales order total including VAT.",
+      "next": "check_credit_limit"
+    },
+    {
+      "id": "check_credit_limit",
+      "type": "check",
+      "role": "accounting_agent",
+      "params": {
+        "expr": "total_credit_exposure <= partner.credit_limit",
+        "ref": "sales_order",
+        "flag_reason": "Total credit exposure exceeds customer credit limit"
+      },
+      "guidance": "Verify that total credit exposure does not exceed the customer's credit limit. Flag the sales order if the limit is exceeded.",
+      "next": "issue_goods",
+      "on": {
+        "pass": "issue_goods",
+        "flag": "draft_override_request"
+      }
+    },
+    {
+      "id": "draft_override_request",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "credit_override_request",
+        "doc_type": "request"
+      },
+      "guidance": "Draft a credit limit override request for the held sales order, setting its amount to the excess of total exposure over the customer credit limit. Name the sales order as its source.",
+      "next": "request_override_approval"
+    },
+    {
+      "id": "request_override_approval",
+      "type": "request_approval",
+      "role": "sales_agent",
+      "params": {
+        "id": "appr_credit_limit_override",
+        "doc": "credit_override_request",
+        "approval_type": "credit_limit_override"
+      },
+      "guidance": "Submit the credit limit override request for approval under maker-checker rules. The creator does not approve.",
+      "next": "decide_override_approval"
+    },
+    {
+      "id": "decide_override_approval",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_credit_limit_override",
+        "decision": "credit_override_decision"
+      },
+      "guidance": "Review the credit limit override request against customer history and decide whether to approve or reject the over-limit exposure.",
+      "next": "notify_warehouse",
+      "on": {
+        "approved": "notify_warehouse",
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_override_approval",
+        "approval": "appr_credit_limit_override"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Credit limit override request was rejected; sales order held cancelled"
+      }
+    },
+    {
+      "id": "notify_warehouse",
+      "type": "notify",
+      "role": "sales_agent",
+      "params": {
+        "ref": "sales_order",
+        "to": "warehouse_keeper",
+        "approval": "appr_credit_limit_override"
+      },
+      "guidance": "Notify the warehouse keeper that the credit limit override has been approved and goods for the held order may now be released.",
+      "next": "issue_goods"
+    },
+    {
+      "id": "issue_goods",
+      "type": "update_status",
+      "role": "warehouse_keeper",
+      "params": {
+        "table": "document",
+        "key": "sales_order",
+        "status": "Executed"
+      },
+      "guidance": "Confirm goods release and physical delivery by updating the sales order status to Executed.",
+      "next": "draft_sales_invoice"
+    },
+    {
+      "id": "draft_sales_invoice",
+      "type": "create_document",
+      "role": "accounting_agent",
+      "params": {
+        "doc": "sales_invoice",
+        "doc_type": "sales_invoice"
+      },
+      "guidance": "Draft the sales invoice for the delivered quantities from the executed sales order, payable within 30 days of the invoice date. Name the sales order as its source.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Sales order delivered and sales invoice issued to customer"
+      }
+    }
+  ]
+}

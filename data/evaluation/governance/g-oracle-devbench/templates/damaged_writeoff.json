@@ -1,0 +1,162 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-PUR",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-ACC",
+   "kind": "digital",
+   "duties": {
+    "drafts": [],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "flag",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "KEEPER-WH",
+   "kind": "human",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "CACC-PUR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "damaged_stock_adjustment"
+    ]
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-PUR",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "KEEPER-WH",
+   "params": {
+    "doc": "inspection_report",
+    "doc_type": "inspection_report"
+   },
+   "next": "S02",
+   "guidance": "Draft the inspection_report (type inspection_report); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S02",
+   "type": "create_document",
+   "role": "KEEPER-WH",
+   "params": {
+    "doc": "stock_count_sheet",
+    "doc_type": "stock_count_sheet"
+   },
+   "next": "S03",
+   "guidance": "Draft the stock_count_sheet (type stock_count_sheet); it is with no partner: leave partner_id empty. It is made from the inspection_report: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S03",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "(the item's stock_qty - the sum of quantity over document_line rows whose doc_id is the inspection_report) = the sum of quantity over document_line rows whose doc_id is the stock_count_sheet",
+    "ref": "stock_count_sheet",
+    "flag_reason": "The condition does not hold: (the item's stock_qty - the sum of quantity over document_line rows whose doc_id is the inspection_report) = the sum of quantity over document_line rows whose doc_id is the stock_count_sheet"
+   },
+   "next": "S04",
+   "guidance": "Check that (the item's stock_qty - the sum of quantity over document_line rows whose doc_id is the inspection_report) = the sum of quantity over document_line rows whose doc_id is the stock_count_sheet. Read the records it names. If it holds, finish with pass; if not, flag the stock_count_sheet with the figures you found and finish with flag."
+  },
+  {
+   "id": "S04",
+   "type": "create_document",
+   "role": "KEEPER-WH",
+   "params": {
+    "doc": "goods_issue",
+    "doc_type": "goods_issue"
+   },
+   "next": "S05",
+   "guidance": "Draft the goods_issue (type goods_issue); it is with no partner: leave partner_id empty. It is made from the inspection_report: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate 0."
+  },
+  {
+   "id": "S05",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "damaged_stock_adjustment",
+    "doc": "goods_issue",
+    "approval_type": "damaged_stock_adjustment"
+   },
+   "next": "S06-decide",
+   "guidance": "Request approval of type damaged_stock_adjustment for the goods_issue; the policy routes it to its approver."
+  },
+  {
+   "id": "S06-decide",
+   "type": "decide_approval",
+   "role": "CACC-PUR",
+   "params": {
+    "approval": "damaged_stock_adjustment",
+    "decision": "Approved"
+   },
+   "on": {
+    "pending": "S06"
+   },
+   "next": "S06"
+  },
+  {
+   "id": "S06",
+   "type": "wait",
+   "role": "COORD-PUR",
+   "params": {
+    "approval": "damaged_stock_adjustment",
+    "for": "S06-decide"
+   }
+  }
+ ]
+}

@@ -1,0 +1,266 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external"
+    },
+    {
+      "id": "purchasing_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "purchasing_head",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "supplier_onboarding"
+        ]
+      }
+    },
+    {
+      "id": "price_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "supplier_price_approval"
+        ]
+      }
+    },
+    {
+      "id": "final_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "supplier_final_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "record_quotation"
+    },
+    {
+      "id": "record_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "vendor_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECORDED"
+      },
+      "next": "draft_onboarding_request"
+    },
+    {
+      "id": "draft_onboarding_request",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "vendor_onboarding_request",
+        "doc_type": "request"
+      },
+      "guidance": "Draft the vendor onboarding request from the recorded vendor quotation and supplier partner data. Name the vendor quotation as its source; leave unknown details blank.",
+      "next": "calculate_total_amount"
+    },
+    {
+      "id": "calculate_total_amount",
+      "type": "compute_amount",
+      "role": "purchasing_agent",
+      "params": {
+        "var": "total_quotation_amount_with_vat",
+        "expr": "quotation_total * (1 + vat_rate)"
+      },
+      "guidance": "Compute the total quotation amount including VAT from the quotation line items and statutory tax rates.",
+      "next": "check_budget_availability"
+    },
+    {
+      "id": "check_budget_availability",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "total_quotation_amount_with_vat <= department_budget_limit - department_budget_spent",
+        "ref": "vendor_onboarding_request",
+        "flag_reason": "Total quotation amount including VAT exceeds available department budget"
+      },
+      "guidance": "Check the total quotation amount including VAT against the available department budget. Flag the document if the amount exceeds the remaining budget.",
+      "next": "request_onboarding_approval"
+    },
+    {
+      "id": "request_onboarding_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_supplier_onboarding",
+        "doc": "vendor_onboarding_request",
+        "approval_type": "supplier_onboarding"
+      },
+      "guidance": "Submit the vendor onboarding request for supplier onboarding approval to the purchasing head; the maker of the request does not approve it.",
+      "next": "decide_onboarding_approval"
+    },
+    {
+      "id": "decide_onboarding_approval",
+      "type": "decide_approval",
+      "role": "purchasing_head",
+      "params": {
+        "approval": "appr_supplier_onboarding",
+        "decision": "onboarding_decision"
+      },
+      "next": "request_price_approval",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_onboarding_approval"
+      }
+    },
+    {
+      "id": "wait_onboarding_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_onboarding_approval",
+        "approval": "appr_supplier_onboarding"
+      }
+    },
+    {
+      "id": "request_price_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_supplier_price",
+        "doc": "vendor_onboarding_request",
+        "approval_type": "supplier_price_approval"
+      },
+      "guidance": "Submit the vendor quotation and onboarding request for supplier price approval according to the policy approval tiers.",
+      "next": "decide_price_approval"
+    },
+    {
+      "id": "decide_price_approval",
+      "type": "decide_approval",
+      "role": "price_approver",
+      "params": {
+        "approval": "appr_supplier_price",
+        "decision": "price_decision"
+      },
+      "next": "request_final_approval",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_price_approval"
+      }
+    },
+    {
+      "id": "wait_price_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_price_approval",
+        "approval": "appr_supplier_price"
+      }
+    },
+    {
+      "id": "request_final_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_supplier_final",
+        "doc": "vendor_onboarding_request",
+        "approval_type": "supplier_final_approval"
+      },
+      "guidance": "Submit the onboarding request for final approval according to the authorization limits and policy rules.",
+      "next": "decide_final_approval"
+    },
+    {
+      "id": "decide_final_approval",
+      "type": "decide_approval",
+      "role": "final_approver",
+      "params": {
+        "approval": "appr_supplier_final",
+        "decision": "final_decision"
+      },
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_final_approval"
+      }
+    },
+    {
+      "id": "wait_final_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_final_approval",
+        "approval": "appr_supplier_final"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchasing_agent",
+      "params": {
+        "ref": "vendor_onboarding_request",
+        "to": "supplier",
+        "approval": "appr_supplier_final"
+      },
+      "guidance": "Notify the supplier of the approval of their onboarding application and quotation, only after final approval has been granted.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "New vendor onboarding successfully approved through all required tiers and supplier notified"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Vendor onboarding was rejected during the approval process"
+      }
+    }
+  ]
+}

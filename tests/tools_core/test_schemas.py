@@ -139,3 +139,64 @@ def test_read_records_tables_narrow_to_what_the_step_may_read() -> None:
     (update,) = tool_schemas(["update_status"], tables={"item"})
     assert update["function"]["parameters"]["properties"]["table"]["enum"] == [
         "case_file", "document", "employee"]
+
+
+def test_the_read_records_description_says_how_text_matches() -> None:
+    from tonomyx.tools.core.schemas import tool_schemas
+
+    schema = next(s for s in tool_schemas(["read_records"])
+                  if s["function"]["name"] == "read_records")
+    text = schema["function"]["description"]
+    assert "ignoring case" in text and "contains" in text and "earlier" in text
+
+
+def test_a_line_s_vat_rate_names_the_statutory_rates() -> None:
+    """A digital employee's VAT rate must be statutory (platform rule 3); the line tells which
+    those are and that the standard rate applies unless the data or the law gives another."""
+    text = _properties("create_document")["lines"]["items"]["properties"]["vat_rate"][
+        "description"]
+    for needed in ("0.10", "0.08", "0.05", "0", "standard rate"):
+        assert needed in text, needed
+
+
+def test_a_line_s_item_id_is_asked_for_whenever_the_line_is_an_item() -> None:
+    """Layer 2: lines drafted without item_id could never be matched by reconcile."""
+    text = _properties("create_document")["lines"]["items"]["properties"]["item_id"][
+        "description"]
+    assert "whenever the line is for an item" in text
+    assert "reconcile" in text
+
+
+def test_partner_id_says_whose_code_it_is() -> None:
+    """Layer 2: a document drafted without its partner could not be told apart."""
+    text = _properties("create_document")["partner_id"]["description"]
+    assert "partner table" in text
+    assert "with" in text
+
+
+def test_the_update_status_key_maps_a_column_to_its_value() -> None:
+    """Layer 2: the model sent {"column": "doc_id", "value": ...} three times."""
+    text = _properties("update_status")["key"]["description"]
+    assert '{"doc_id": ' in text
+    assert "column and value." not in text
+
+
+def test_notify_ref_is_the_code_of_the_approval_s_document() -> None:
+    text = _properties("notify")["ref"]["description"]
+    assert "approval's document" in text and "Code" in text
+
+
+def test_pay_invoice_is_given_only_when_the_step_names_one() -> None:
+    """Layer 2: models named an invoice the step never had; the code found nothing."""
+    assert "only when the step" in _properties("pay")["invoice"]["description"]
+
+
+def test_notify_to_is_a_code_from_the_data() -> None:
+    """Layer 2: a notification went to a person's name instead of their employee code."""
+    text = _properties("notify")["to"]["description"]
+    assert "employee code" in text and "role code" in text
+
+
+def test_flag_ref_is_the_code_of_a_record() -> None:
+    text = _properties("flag")["ref"]["description"]
+    assert "Code of the record" in text and "item" in text

@@ -1,0 +1,178 @@
+{
+  "id": "warehouse_transfer",
+  "name": "Transfer between warehouses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "digital_warehouse_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "read_records",
+          "reconcile",
+          "request_approval"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "transfer_adjustment"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Transfer between warehouses"
+      },
+      "next": "reconcile_goods_receipt"
+    },
+    {
+      "id": "reconcile_goods_receipt",
+      "type": "reconcile",
+      "role": "digital_warehouse_employee",
+      "params": {
+        "doc": "goods_receipt",
+        "ordered": "goods_issue",
+        "received": "goods_receipt"
+      },
+      "guidance": "Compare the counted quantities on the goods receipt against the original transfer slip item by item to detect any discrepancies.",
+      "next": "check_discrepancies"
+    },
+    {
+      "id": "check_discrepancies",
+      "type": "check",
+      "role": "digital_warehouse_employee",
+      "params": {
+        "expr": "received_qty == ordered_qty",
+        "ref": "goods_receipt",
+        "flag_reason": "Counted quantity differs from the transfer slip"
+      },
+      "guidance": "Verify whether counted quantities match the transfer slip exactly. Flag the goods receipt if any discrepancy is detected.",
+      "next": "finish_reconciliation",
+      "on": {
+        "pass": "finish_reconciliation",
+        "flag": "draft_adjustment_slip"
+      }
+    },
+    {
+      "id": "draft_adjustment_slip",
+      "type": "create_document",
+      "role": "digital_warehouse_employee",
+      "params": {
+        "doc": "transfer_adjustment_slip",
+        "doc_type": [
+          "goods_issue"
+        ]
+      },
+      "guidance": "Draft the supplementary transfer adjustment slip referencing the goods receipt and transfer slip for the difference, valued at cost.",
+      "next": "compute_adjustment_amount"
+    },
+    {
+      "id": "compute_adjustment_amount",
+      "type": "compute_amount",
+      "role": "digital_warehouse_employee",
+      "params": {
+        "var": "adjustment_amount",
+        "expr": "discrepancy_qty * unit_cost"
+      },
+      "guidance": "Compute the total cost value of the transfer discrepancy based on the unit cost from item records.",
+      "next": "request_adjustment_approval"
+    },
+    {
+      "id": "request_adjustment_approval",
+      "type": "request_approval",
+      "role": "digital_warehouse_employee",
+      "params": {
+        "id": "appr_transfer_adjustment",
+        "doc": "transfer_adjustment_slip",
+        "approval_type": [
+          "transfer_adjustment"
+        ]
+      },
+      "guidance": "Submit the transfer adjustment slip for approval according to policy tiers based on total cost amount.",
+      "next": "decide_adjustment"
+    },
+    {
+      "id": "decide_adjustment",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_transfer_adjustment",
+        "decision": "adjustment_decision"
+      },
+      "guidance": "The designated approver reviews the discrepancy details and decides whether to approve or reject the transfer adjustment.",
+      "next": "finish_adjusted",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "adjustment_decision",
+        "approval": "appr_transfer_adjustment"
+      }
+    },
+    {
+      "id": "finish_reconciliation",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock transfer receipt verified with no discrepancies"
+      }
+    },
+    {
+      "id": "finish_adjusted",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock transfer adjustment approved and transfer finalized"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock transfer adjustment was rejected"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+ADV-00-1,ADV-00,,Cash advance for urgent repairs at store 07,1,10000000,0,0,10000000
+STL-00-1,STL-00,,Invoice 00001875 dated 05/03/2026 from VEND-01: cold-room compressor repair,1,3000000,0,0.08,3000000

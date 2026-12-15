@@ -1,0 +1,51 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "supplier_onboarding",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-PUR"
+        }
+      ]
+    },
+    {
+      "approval_type": "supplier_price_approval",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 500000000,
+          "approver": "HEAD-PUR"
+        },
+        {
+          "max": null,
+          "approver": "CACC"
+        }
+      ]
+    },
+    {
+      "approval_type": "supplier_final_approval",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 1200000000,
+          "approver": "CACC"
+        },
+        {
+          "max": null,
+          "approver": "DIR-COMPANY"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "purchasing_approval_threshold": "500000000"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

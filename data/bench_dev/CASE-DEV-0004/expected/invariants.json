@@ -1,0 +1,340 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Completed"
+      },
+      "desc": "document ADV-00: status is 'Completed'",
+      "id": "document.ADV-00.status",
+      "table": "document",
+      "where": {
+        "doc_id": "ADV-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document ADV-00: match_result is blank",
+      "id": "document.ADV-00.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "ADV-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "10000000"
+      },
+      "desc": "document ADV-00: total_amount is '10000000'",
+      "id": "document.ADV-00.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "ADV-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Completed"
+      },
+      "desc": "document STL-00: status is 'Completed'",
+      "id": "document.STL-00.status",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document STL-00: match_result is blank",
+      "id": "document.STL-00.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "3240000"
+      },
+      "desc": "document STL-00: total_amount is '3240000'",
+      "id": "document.STL-00.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Cancelled"
+      },
+      "desc": "document STL-01: status is 'Cancelled'",
+      "id": "document.STL-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document STL-01: match_result is blank",
+      "id": "document.STL-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "12420000"
+      },
+      "desc": "document STL-01: total_amount is '12420000'",
+      "id": "document.STL-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document STL-02: status is 'Approved'",
+      "id": "document.STL-02.status",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document STL-02: match_result is blank",
+      "id": "document.STL-02.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "9180000"
+      },
+      "desc": "document STL-02: total_amount is '9180000'",
+      "id": "document.STL-02.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "STL-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PRQ-01: status is 'Approved'",
+      "id": "document.PRQ-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PRQ-01: match_result is blank",
+      "id": "document.PRQ-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "2420000"
+      },
+      "desc": "document PRQ-01: total_amount is '2420000'",
+      "id": "document.PRQ-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-01: status is 'Approved'",
+      "id": "approval.APR-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-OPS"
+      },
+      "desc": "approval APR-01: approver is 'HEAD-OPS'",
+      "id": "approval.APR-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-02: status is 'Approved'",
+      "id": "approval.APR-02.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-02: approver is 'CACC'",
+      "id": "approval.APR-02.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "count": 2
+      },
+      "desc": "payment has 2 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Paid"
+      },
+      "desc": "payment PAY-00: status is 'Paid'",
+      "id": "payment.PAY-00.status",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "amount",
+        "eq": "10000000"
+      },
+      "desc": "payment PAY-00: amount is '10000000'",
+      "id": "payment.PAY-00.amount",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Paid"
+      },
+      "desc": "payment PAY-01: status is 'Paid'",
+      "id": "payment.PAY-01.status",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "amount",
+        "eq": "2420000"
+      },
+      "desc": "payment PAY-01: amount is '2420000'",
+      "id": "payment.PAY-01.amount",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "the claim holding the duplicate invoice is never sent for approval",
+      "id": "dup.STL-01.no_approval",
+      "table": "approval",
+      "where": {
+        "doc_id": "STL-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "exactly one duplicate-invoice flag is raised on STL-01",
+      "id": "dup.STL-01.flagged_once",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "STL-01"
+      }
+    },
+    {
+      "assert": {
+        "values_of": "unit_price",
+        "equals_set": [
+          "4500000",
+          "2800000",
+          "1200000"
+        ]
+      },
+      "desc": "the approved settlement carries exactly the three new invoices (4500000, 2800000, 1200000 before VAT) and no line for the already-settled invoice 00001875 (3000000)",
+      "id": "dup.STL-02.excludes_invoice_00001875",
+      "table": "document_line",
+      "where": {
+        "doc_id": "STL-02"
+      }
+    },
+    {
+      "assert": {
+        "eq": "12420000",
+        "sum": "amount"
+      },
+      "desc": "advance plus reimbursement paid to the employee equals the distinct invoices (3240000 + 9180000): invoice 00001875 is paid once",
+      "id": "money.employee_paid_total",
+      "table": "payment",
+      "where": {
+        "payee_account": "0451000387214"
+      }
+    }
+  ]
+}

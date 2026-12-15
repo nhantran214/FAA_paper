@@ -1,0 +1,223 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Customer returns a sales management software licence"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "OPS-HEAD-CS-01",
+      "params": {
+        "doc": {
+          "id": "PDR-2026-03001",
+          "doc_type": "return_form",
+          "partner_id": "CUST-01",
+          "lines": [
+            {
+              "line_id": "PDR-2026-03001-1",
+              "item_id": "ITEM-SW-01",
+              "quantity": 1
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "record_external_fact",
+      "actor": "CUS-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "INV-2026-03001",
+          "doc_type": "sales_invoice",
+          "partner_id": "CUST-01",
+          "lines": [
+            {
+              "line_id": "INV-2026-03001-1",
+              "item_id": "ITEM-SW-01",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-SW-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "create_document",
+      "actor": "OPS-HEAD-CS-01",
+      "params": {
+        "doc": {
+          "id": "SO-2026-03001",
+          "doc_type": "sales_order",
+          "partner_id": "CUST-01",
+          "lines": [
+            {
+              "line_id": "SO-2026-03001-1",
+              "item_id": "ITEM-SW-01",
+              "quantity": 1
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "reconcile",
+      "actor": "DE-CS-01",
+      "params": {
+        "doc": "INV-2026-03001",
+        "ordered": "SO-2026-03001",
+        "received": "PDR-2026-03001"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-CS-01",
+      "params": {
+        "id": "APR-RET-03001",
+        "doc": "PDR-2026-03001",
+        "approval_type": "return_claim"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "decide_approval",
+      "actor": "HEAD-CS-01",
+      "params": {
+        "approval": "APR-RET-03001",
+        "decision": "Approved",
+        "reason": "The customer returned within the return period, the licence has not been activated, and this complies with the return policy"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "create_document",
+      "actor": "DE-CS-01",
+      "params": {
+        "doc": {
+          "id": "RF-2026-03001",
+          "doc_type": "payment_request",
+          "partner_id": "CUST-01",
+          "source_doc_id": "PDR-2026-03001",
+          "lines": [
+            {
+              "line_id": "RF-2026-03001-1",
+              "item_id": "ITEM-SW-01",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-SW-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "check",
+      "actor": "DE-CS-01",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "RF-2026-03001"
+                },
+                "col": "total_amount"
+              }
+            },
+            {
+              "policy": "caps.refund_limit"
+            }
+          ]
+        },
+        "ref": "RF-2026-03001",
+        "flag_reason": "The refund amount exceeds the per-refund limit"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "request_approval",
+      "actor": "DE-CS-01",
+      "params": {
+        "id": "APR-REF-03001",
+        "doc": "RF-2026-03001",
+        "approval_type": "refund_request"
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "decide_approval",
+      "actor": "CACC-01",
+      "params": {
+        "approval": "APR-REF-03001",
+        "decision": "Approved",
+        "reason": "Complies with the refund policy and the return has already been approved"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "pay",
+      "actor": "DE-CS-01",
+      "params": {
+        "id": "PAY-2026-03001",
+        "request": "RF-2026-03001",
+        "approval": "APR-REF-03001",
+        "invoice": "INV-2026-03001",
+        "payee_account": "1234567890123456"
+      },
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "The refund process has been completed"
+      }
+    }
+  ]
+}

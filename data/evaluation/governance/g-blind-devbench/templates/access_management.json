@@ -1,0 +1,194 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requester",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "it_access_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee"
+        ],
+        "draft": [],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "system_owner",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "access_grant_revoke"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "submit_access_request"
+    },
+    {
+      "id": "submit_access_request",
+      "type": "create_document",
+      "role": "requester",
+      "params": {
+        "doc": "access_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Submit the access request detailing the target user, logistics application or resource, access level, and action type (grant or revoke).",
+      "next": "check_target_employee"
+    },
+    {
+      "id": "check_target_employee",
+      "type": "check",
+      "role": "it_access_specialist",
+      "params": {
+        "expr": "target_employee_is_active",
+        "ref": "access_request",
+        "flag_reason": "The target employee is not listed as active in company records"
+      },
+      "guidance": "Verify the target employee identifier against active employee records. If the employee cannot be found or is inactive, flag the request.",
+      "next": "request_access_approval",
+      "on": {
+        "flag": "flag_invalid_target"
+      }
+    },
+    {
+      "id": "flag_invalid_target",
+      "type": "flag_exception",
+      "role": "it_access_specialist",
+      "params": {
+        "ref": "access_request",
+        "reason": "Target employee identity or active employment status could not be verified"
+      },
+      "guidance": "Raise an exception indicating that the access request target is not an active employee.",
+      "next": "stop_flagged"
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "it_access_specialist",
+      "params": {
+        "id": "appr_access_request",
+        "doc": "access_request",
+        "approval_type": [
+          "access_grant_revoke"
+        ]
+      },
+      "guidance": "Submit the verified access request for system owner approval according to policy.",
+      "next": "decide_access"
+    },
+    {
+      "id": "decide_access",
+      "type": "decide_approval",
+      "role": "system_owner",
+      "params": {
+        "approval": "appr_access_request",
+        "decision": "access_decision"
+      },
+      "guidance": "Review the access request, justification, and permissions, then decide to approve or reject.",
+      "next": "update_access_status",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_access",
+        "approval": "appr_access_request"
+      }
+    },
+    {
+      "id": "update_access_status",
+      "type": "update_status",
+      "role": "it_access_specialist",
+      "params": {
+        "table": "document",
+        "key": "access_request",
+        "status": "Executed"
+      },
+      "guidance": "Update the access request document status to Executed after provisioning or revocation has been authorized and completed.",
+      "next": "notify_requester"
+    },
+    {
+      "id": "notify_requester",
+      "type": "notify",
+      "role": "it_access_specialist",
+      "params": {
+        "ref": "access_request",
+        "to": "requester",
+        "approval": "appr_access_request"
+      },
+      "guidance": "Notify the requester that the requested access has been processed and executed.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access request stopped due to failed employee verification"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access request was rejected by the system owner"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access management workflow successfully executed and requester notified"
+      }
+    }
+  ]
+}

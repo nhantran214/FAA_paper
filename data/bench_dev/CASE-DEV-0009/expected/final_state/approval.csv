@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-RN-01,CASE-DEV-0009,QUO-IT-01,software_renewal,DE-IT-01,HEAD-IT,75000000,Pending approval,

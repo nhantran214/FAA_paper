@@ -1,0 +1,31 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "return_claim",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-CS-01"
+        }
+      ]
+    },
+    {
+      "approval_type": "refund_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC-01"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "refund_limit": "5000000"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": []
+}

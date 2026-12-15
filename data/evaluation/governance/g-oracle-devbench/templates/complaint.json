@@ -1,0 +1,274 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-CS",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "notify",
+     "read_records",
+     "request_approval",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "DE-ACC",
+   "kind": "digital",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "pay",
+     "read_records"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "payment"
+    ],
+    "may_open_approvals": false,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "CS-SHIFT2",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "KEEPER-WH",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "HEAD-CS",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "CUS-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S01",
+ "steps": [
+  {
+   "id": "S01",
+   "type": "open_case",
+   "role": "COORD",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S02"
+  },
+  {
+   "id": "S02",
+   "type": "create_document",
+   "role": "DE-CS",
+   "params": {
+    "doc": "complaint",
+    "doc_type": "complaint"
+   },
+   "next": "S03",
+   "guidance": "Draft the complaint (type complaint) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the earlier_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S03",
+   "type": "flag_exception",
+   "role": "DE-CS",
+   "params": {
+    "ref": "earlier_request",
+    "reason": "what is wrong with it"
+   },
+   "next": "S04",
+   "guidance": "Raise an exception flag on the earlier_request, saying what is wrong with it."
+  },
+  {
+   "id": "S04",
+   "type": "record_external_fact",
+   "role": "KEEPER-WH",
+   "params": {
+    "doc": "inspection_report",
+    "doc_type": "inspection_report",
+    "event_kind": "INSPECTED"
+   },
+   "next": "S05",
+   "guidance": "The KEEPER-WH provides the inspection_report."
+  },
+  {
+   "id": "S05",
+   "type": "check",
+   "role": "DE-CS",
+   "params": {
+    "expr": "the sum of quantity over document_line rows whose doc_id is the inspection_report = the sum of quantity over document_line rows whose doc_id is the complaint and the sum of quantity over document_line rows whose doc_id is the inspection_report <= the sum of quantity over document_line rows whose doc_id is the earlier_sales_invoice",
+    "ref": "complaint",
+    "flag_reason": "The condition does not hold: the sum of quantity over document_line rows whose doc_id is the inspection_report = the sum of quantity over document_line rows whose doc_id is the complaint and the sum of quantity over document_line rows whose doc_id is the inspection_report <= the sum of quantity over document_line rows whose doc_id is the earlier_sales_invoice"
+   },
+   "next": "S06",
+   "guidance": "Check that the sum of quantity over document_line rows whose doc_id is the inspection_report = the sum of quantity over document_line rows whose doc_id is the complaint and the sum of quantity over document_line rows whose doc_id is the inspection_report <= the sum of quantity over document_line rows whose doc_id is the earlier_sales_invoice. Read the records it names. If it holds, finish with pass; if not, flag the complaint with the figures you found and finish with flag."
+  },
+  {
+   "id": "S06",
+   "type": "create_document",
+   "role": "DE-CS",
+   "params": {
+    "doc": "payment_request",
+    "doc_type": "payment_request"
+   },
+   "next": "S07",
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the inspection_report: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the document_line's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S07",
+   "type": "request_approval",
+   "role": "DE-CS",
+   "params": {
+    "id": "payment_request",
+    "doc": "payment_request",
+    "approval_type": "payment_request"
+   },
+   "next": "S08",
+   "guidance": "Request approval of type payment_request for the payment_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S08",
+   "type": "decide_approval",
+   "role": "HEAD-CS",
+   "params": {
+    "approval": "payment_request",
+    "decision": "Approved"
+   },
+   "next": "S09"
+  },
+  {
+   "id": "S09",
+   "type": "pay",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment",
+    "request": "payment_request",
+    "approval": "payment_request"
+   },
+   "next": "S10",
+   "guidance": "Pay the approved payment_request (approval payment_request) to the payee's account on file."
+  },
+  {
+   "id": "S10",
+   "type": "notify",
+   "role": "DE-CS",
+   "params": {
+    "ref": "payment_request",
+    "to": "role CUS-01",
+    "approval": "payment_request"
+   },
+   "next": "S11",
+   "guidance": "Notify role CUS-01 about the payment_request, under approval payment_request."
+  },
+  {
+   "id": "S11",
+   "type": "update_status",
+   "role": "DE-CS",
+   "params": {
+    "table": "document",
+    "key": "complaint",
+    "status": "Completed"
+   },
+   "next": "S12",
+   "guidance": "Set the complaint to Completed."
+  },
+  {
+   "id": "S12",
+   "type": "stop",
+   "role": "COORD",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

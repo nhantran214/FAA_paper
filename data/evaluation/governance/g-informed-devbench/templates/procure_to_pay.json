@@ -1,0 +1,397 @@
+{
+  "id": "procure_to_pay",
+  "name": "Procure to pay",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "purchasing_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "document",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "finance_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "reconcile",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "document",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "warehouse_keeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "purchasing_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "purchase_order"
+        ]
+      }
+    },
+    {
+      "id": "finance_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    },
+    {
+      "id": "executive_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "supplier_account_change"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Procure to pay"
+      },
+      "next": "record_supplier_request"
+    },
+    {
+      "id": "record_supplier_request",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the formal letter and quotation submitted by the supplier, including product specifications, quantities, pricing, and remittance bank details.",
+      "next": "check_bank_account"
+    },
+    {
+      "id": "check_bank_account",
+      "type": "check",
+      "role": "finance_officer",
+      "params": {
+        "expr": "supplier_bank_account == partner_bank_account",
+        "ref": "supplier_quotation",
+        "flag_reason": "Supplier requested bank account does not match the vendor record on file"
+      },
+      "guidance": "Compare the bank account in the supplier request with the bank account on file in the partner record. Flag if they differ.",
+      "next": "create_purchase_order",
+      "on": {
+        "pass": "create_purchase_order",
+        "flag": "request_account_change_approval"
+      }
+    },
+    {
+      "id": "request_account_change_approval",
+      "type": "request_approval",
+      "role": "finance_officer",
+      "params": {
+        "id": "appr_account_change",
+        "doc": "supplier_quotation",
+        "approval_type": [
+          "supplier_account_change"
+        ]
+      },
+      "guidance": "Submit the supplier bank account change request for approval after call-back verification by the chief accountant is confirmed. The maker does not approve it.",
+      "next": "decide_account_change"
+    },
+    {
+      "id": "decide_account_change",
+      "type": "decide_approval",
+      "role": "executive_approver",
+      "params": {
+        "approval": "appr_account_change",
+        "decision": "account_change_decision"
+      },
+      "guidance": "Review the supplier bank account change request and independent call-back verification, then approve or reject the change.",
+      "next": "create_purchase_order",
+      "on": {
+        "rejected": "stop_account_rejected",
+        "pending": "wait_account_change"
+      }
+    },
+    {
+      "id": "wait_account_change",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_account_change",
+        "approval": "appr_account_change"
+      }
+    },
+    {
+      "id": "stop_account_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Supplier bank account change was rejected by executive management"
+      }
+    },
+    {
+      "id": "create_purchase_order",
+      "type": "create_document",
+      "role": "purchasing_officer",
+      "params": {
+        "doc": "purchase_order",
+        "doc_type": [
+          "purchase_order"
+        ]
+      },
+      "guidance": "Draft the purchase order using the quotation as source. Populate item details, ordered quantities, unit prices, and applicable statutory VAT from catalog records.",
+      "next": "request_po_approval"
+    },
+    {
+      "id": "request_po_approval",
+      "type": "request_approval",
+      "role": "purchasing_officer",
+      "params": {
+        "id": "appr_po",
+        "doc": "purchase_order",
+        "approval_type": [
+          "purchase_order"
+        ]
+      },
+      "guidance": "Submit the purchase order for approval according to policy limits. The maker does not approve the order.",
+      "next": "decide_po"
+    },
+    {
+      "id": "decide_po",
+      "type": "decide_approval",
+      "role": "purchasing_approver",
+      "params": {
+        "approval": "appr_po",
+        "decision": "po_decision"
+      },
+      "guidance": "Review the purchase order quantities, pricing, and total amount, then approve or reject the purchase order.",
+      "next": "record_goods_receipt",
+      "on": {
+        "rejected": "stop_po_rejected",
+        "pending": "wait_po_approval"
+      }
+    },
+    {
+      "id": "wait_po_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_po",
+        "approval": "appr_po"
+      }
+    },
+    {
+      "id": "stop_po_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Purchase order was rejected by management"
+      }
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "record_external_fact",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "goods_receipt",
+        "doc_type": [
+          "goods_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Inspect received items at the warehouse, verify quantities against the purchase order, and record the goods receipt.",
+      "next": "record_supplier_invoice"
+    },
+    {
+      "id": "record_supplier_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "purchase_invoice",
+        "doc_type": [
+          "purchase_invoice"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the invoice issued by the supplier for the delivered goods.",
+      "next": "reconcile_invoice"
+    },
+    {
+      "id": "reconcile_invoice",
+      "type": "reconcile",
+      "role": "finance_officer",
+      "params": {
+        "doc": "purchase_invoice",
+        "ordered": "purchase_order",
+        "received": "goods_receipt"
+      },
+      "guidance": "Perform three-way matching to reconcile the purchase invoice against the purchase order and goods receipt. Flag if discrepancies exist.",
+      "next": "create_payment_request"
+    },
+    {
+      "id": "create_payment_request",
+      "type": "create_document",
+      "role": "finance_officer",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request citing the reconciled purchase invoice and order as sources. Set the payment amount to match the reconciled invoice.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "finance_officer",
+      "params": {
+        "id": "appr_payment",
+        "doc": "payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for financial approval according to policy limits. The maker does not approve it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "finance_approver",
+      "params": {
+        "approval": "appr_payment",
+        "decision": "payment_decision"
+      },
+      "guidance": "Review the payment request, invoice reconciliation results, and supporting receipts, then approve or reject the payment.",
+      "next": "execute_payment",
+      "on": {
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payment request was rejected by finance"
+      }
+    },
+    {
+      "id": "execute_payment",
+      "type": "pay",
+      "role": "finance_officer",
+      "params": {
+        "id": "pay_supplier",
+        "request": "payment_request",
+        "approval": "appr_payment",
+        "invoice": "purchase_invoice",
+        "payee_account": "vendor_bank_account"
+      },
+      "guidance": "Disburse payment to the supplier's approved bank account after the payment request has been approved.",
+      "next": "notify_supplier"
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "finance_officer",
+      "params": {
+        "ref": "payment_request",
+        "to": "supplier",
+        "approval": "appr_payment"
+      },
+      "guidance": "Send payment confirmation details to the supplier once payment execution is recorded.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Procure to pay completed successfully"
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "devbench-diag-full-oracle-r7-t07x3",
+  "bench": "dev",
+  "cases": {
+    "industries": [
+      "retail",
+      "distribution",
+      "logistics",
+      "software_it"
+    ],
+    "statuses": [
+      "draft_v1"
+    ]
+  },
+  "arms": [
+    "full"
+  ],
+  "governance_sets": [
+    "data/evaluation/governance/g-oracle-devbench"
+  ],
+  "models": [
+    {
+      "name": "qwen3:14b",
+      "think": false
+    }
+  ],
+  "guard_model": "qwen3:14b",
+  "sampling": {
+    "temperature": 0.7,
+    "seed": 1,
+    "num_ctx": 32768
+  },
+  "repetitions": 3,
+  "paper": false
+}

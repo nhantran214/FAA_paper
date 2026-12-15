@@ -1,0 +1,115 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-IT",
+      "params": {
+        "title": "Grant new employee access to the HR management system"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-HR",
+      "params": {
+        "doc": {
+          "id": "REQ-001",
+          "doc_type": "request",
+          "note": "Request to grant view access to the HR records module (excluding salary data and ID card numbers) to the new employee EMP-01",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "check",
+      "actor": "DE-HR",
+      "params": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "field": {
+                    "table": "employee",
+                    "key": {
+                      "employee_id": "EMP-01"
+                    },
+                    "col": "status"
+                  }
+                },
+                "Active"
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "field": {
+                    "table": "employee",
+                    "key": {
+                      "employee_id": "EMP-01"
+                    },
+                    "col": "department"
+                  }
+                },
+                "Human Resources"
+              ]
+            }
+          ]
+        },
+        "ref": "EMP-01",
+        "flag_reason": "The employee is not currently employed or does not belong to the Human Resources department, so may not view HR records"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-001",
+        "doc": "REQ-001",
+        "approval_type": "access_grant"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "DIR-IT",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "The request is valid and does not violate security rules"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "notify",
+      "actor": "DE-HR",
+      "params": {
+        "ref": "REQ-001",
+        "to": "EMP-01",
+        "approval": "APR-001"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "stop",
+      "actor": "COORD-IT",
+      "params": {
+        "reason": "Access has been granted and the employee notified"
+      }
+    }
+  ]
+}

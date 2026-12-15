@@ -13,18 +13,34 @@ from tonomyx.tools.core.context import (
     require_tool,
     select_rows,
 )
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError
+
+# Said with an empty read that had conditions (layer 2: a read by a guessed name found
+# nothing and the model gave up instead of reading wider).
+NOTHING_FOUND = (
+    "No row matches. Read again with fewer conditions, or with an empty where to see every"
+    " row of the table."
+)
 
 
 def read_records(ctx: CoreContext, *, table: str, where: dict[str, Any]) -> dict[str, Any]:
-    """Rows of a core table matching ``where`` (equality), never of another case."""
+    """Rows of a core table matching ``where``, of this case or of an earlier, closed case
+    of the opening data (read only: no tool writes those), never of another case.
+
+    A text value matches a text column ignoring case; when no row matches so, the rows
+    whose column contains the text (ignoring case) are returned. Other values are exact."""
     require_tool(ctx, "read_records")
     check_table(table)
     require_read(ctx, table)
     if not isinstance(where, dict):
-        raise ToolDenied("where must be an object of column: value")
+        raise ArgumentError("where must be an object of column: value")
     with reading(ctx) as cur:
-        return {"rows": select_rows(cur, ctx, table, where)}
+        rows = select_rows(cur, ctx, table, where, with_history=True, text_match="ignore_case")
+        if not rows and any(isinstance(v, str) for v in where.values()):
+            rows = select_rows(cur, ctx, table, where, with_history=True, text_match="contains")
+        if not rows and where:
+            return {"rows": rows, "note": NOTHING_FOUND}
+        return {"rows": rows}
 
 
 def _fold(value: str) -> str:

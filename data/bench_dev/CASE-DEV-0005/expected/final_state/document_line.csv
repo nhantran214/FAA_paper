@@ -1,0 +1,5 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+INV-00-1,INV-00,ITEM-01,,120,345000,0,0.1,41400000
+CMP-01-1,CMP-01,ITEM-01,,6,,,,
+INSP-01-1,INSP-01,ITEM-01,,6,,,,
+PRQ-01-1,PRQ-01,ITEM-01,,6,345000,,0.1,2070000

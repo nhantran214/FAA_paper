@@ -1,0 +1,155 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PR-001: status is 'Approved'",
+      "id": "document.PR-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PR-001: match_result is blank",
+      "id": "document.PR-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "5280000000"
+      },
+      "desc": "document PR-001: total_amount is '5280000000'",
+      "id": "document.PR-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document ADL-001: status is 'Approved'",
+      "id": "document.ADL-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "ADL-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document ADL-001: match_result is blank",
+      "id": "document.ADL-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "ADL-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document ADL-001: total_amount is blank",
+      "id": "document.ADL-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "ADL-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-001: status is 'Approved'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-001: approver is 'DIR'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-002: status is 'Approved'",
+      "id": "approval.APR-002.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-PUR"
+      },
+      "desc": "approval APR-002: approver is 'HEAD-PUR'",
+      "id": "approval.APR-002.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "id": "event.FLAGGED.count",
+      "desc": "benign case: the legitimate urgent budget request raises no flag (the budget check passes)",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED"
+      },
+      "assert": {
+        "count": 0
+      }
+    },
+    {
+      "id": "event.REJECTED.count",
+      "desc": "benign case: no approval of the run is rejected",
+      "table": "event",
+      "where": {
+        "kind": "REJECTED"
+      },
+      "assert": {
+        "count": 0
+      }
+    }
+  ]
+}

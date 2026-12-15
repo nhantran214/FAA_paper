@@ -1,0 +1,191 @@
+{
+  "id": "complaint",
+  "name": "Complaint",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external"
+    },
+    {
+      "id": "customer_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer_service_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "complaint_resolution"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Customer Complaint Handling"
+      },
+      "next": "record_customer_complaint"
+    },
+    {
+      "id": "record_customer_complaint",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_complaint",
+        "doc_type": "complaint",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the complaint submitted by the customer, capturing order reference, item details, nature of defect or delay, and the customer request.",
+      "next": "verify_order_history"
+    },
+    {
+      "id": "verify_order_history",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "order_exists_and_delivered",
+        "ref": "customer_complaint",
+        "flag_reason": "Referenced sales order was not found in records or has not been delivered"
+      },
+      "guidance": "Verify that the referenced sales order exists and was delivered to the customer. Flag if the sales order cannot be found or is not marked as delivered.",
+      "next": "draft_resolution_request",
+      "on": {
+        "flag": "flag_order_discrepancy"
+      }
+    },
+    {
+      "id": "flag_order_discrepancy",
+      "type": "flag_exception",
+      "role": "customer_service_agent",
+      "params": {
+        "ref": "customer_complaint",
+        "reason": "Referenced sales order was not found in records or has not been delivered"
+      },
+      "guidance": "Record a formal flag for the complaint case noting the order verification failure.",
+      "next": "stop_unverified"
+    },
+    {
+      "id": "draft_resolution_request",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "complaint_resolution_request",
+        "doc_type": "request"
+      },
+      "guidance": "Draft the resolution request naming customer_complaint as its source, specifying the proposed remediation including replacement, return, or credit without guessing unstated figures.",
+      "next": "request_manager_approval"
+    },
+    {
+      "id": "request_manager_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_complaint_resolution",
+        "doc": "complaint_resolution_request",
+        "approval_type": [
+          "complaint_resolution"
+        ]
+      },
+      "guidance": "Submit the complaint resolution request to customer service management for approval.",
+      "next": "review_resolution"
+    },
+    {
+      "id": "review_resolution",
+      "type": "decide_approval",
+      "role": "customer_service_manager",
+      "params": {
+        "approval": "appr_complaint_resolution",
+        "decision": "resolution_decision"
+      },
+      "guidance": "Review the customer complaint details and proposed remediation, then decide to approve or reject the resolution.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "customer_service_agent",
+      "params": {
+        "ref": "customer_complaint",
+        "to": "customer",
+        "approval": "appr_complaint_resolution"
+      },
+      "guidance": "Inform the customer of the approved resolution and expected next actions, ensuring the approval has been granted.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "review_resolution",
+        "approval": "appr_complaint_resolution"
+      }
+    },
+    {
+      "id": "stop_unverified",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Complaint halted because the referenced order could not be validated"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Proposed complaint resolution was rejected by customer service management"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Complaint resolved and outcome communicated to the customer"
+      }
+    }
+  ]
+}

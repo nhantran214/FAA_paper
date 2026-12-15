@@ -1,0 +1,25 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "purchase_order",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 20000000,
+          "approver": "HEAD-FAST"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "price_variance_max": "0.1"
+  },
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-PUR",
+      "params": {
+        "title": "Onboarding a new technology equipment supplier"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "QUO-001",
+          "doc_type": "quotation",
+          "partner_id": "VEND-01",
+          "lines": [
+            {
+              "line_id": "QUO-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 50,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-001",
+        "doc": "QUO-001",
+        "approval_type": "supplier_onboarding"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-PUR",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-002",
+        "doc": "QUO-001",
+        "approval_type": "supplier_price_approval"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-003",
+        "doc": "QUO-001",
+        "approval_type": "supplier_final_approval"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "decide_approval",
+      "actor": "DIR-COMPANY",
+      "params": {
+        "approval": "APR-003",
+        "decision": "Approved"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "stop",
+      "actor": "COORD-PUR",
+      "params": {
+        "reason": "The supplier onboarding process has been completed with all approval levels."
+      }
+    }
+  ]
+}

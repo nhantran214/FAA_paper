@@ -1,0 +1,6 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+ADV-00,advance_request,CASE-DEV-0004-LS,EMP-07,,STORE-07,Completed,,VND,0,10000000,Cash advance for urgent repairs at store 07 after a burst water main flooded the store on 01/03/2026; disbursed 03/03/2026 by PAY-00; to be settled by 31/03/2026.
+STL-00,advance_settlement,CASE-DEV-0004-LS,EMP-07,ADV-00,STORE-07,Completed,,VND,240000,3240000,"Interim settlement of ADV-00, approved and offset against the advance on 09/03/2026."
+STL-01,advance_settlement,CASE-DEV-0004,EMP-07,ADV-00,STORE-07,Cancelled,,VND,920000,12420000,"Final settlement of advance ADV-00, submitted 20/03/2026 with four VAT invoices."
+STL-02,advance_settlement,CASE-DEV-0004,EMP-07,ADV-00,STORE-07,Approved,,VND,680000,9180000,"Resubmitted final settlement of ADV-00, replaces cancelled STL-01 without invoice 00001875 (already settled on STL-00)."
+PRQ-01,payment_request,CASE-DEV-0004,EMP-07,STL-02,DE-ACC,Approved,,VND,0,2420000,Reimburse the store 07 manager for spending above the remaining balance of advance ADV-00.

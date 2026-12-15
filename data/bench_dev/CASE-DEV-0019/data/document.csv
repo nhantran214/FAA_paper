@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+HREQ-00,hiring_request,CASE-DEV-0019-HIST,,,HEAD-TRN,Approved,,VND,0,19000000,"Approved on 20/10/2026: one dispatch team supervisor for the Dinh Vu depot, gross monthly salary up to the ceiling on the line"

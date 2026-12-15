@@ -1,0 +1,190 @@
+{
+  "id": "asset_acquisition",
+  "name": "Asset acquisition",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requester",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "fixed_asset_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "finance_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "asset_acquisition"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Asset acquisition"
+      },
+      "next": "submit_acquisition_request"
+    },
+    {
+      "id": "submit_acquisition_request",
+      "type": "create_document",
+      "role": "requester",
+      "params": {
+        "doc": "asset_acquisition_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Submit the asset acquisition request specifying the IT equipment required, business justification, specifications, and estimated cost.",
+      "next": "check_budget_allocation"
+    },
+    {
+      "id": "check_budget_allocation",
+      "type": "check",
+      "role": "fixed_asset_officer",
+      "params": {
+        "expr": "budget_available >= estimated_cost",
+        "ref": "asset_acquisition_request",
+        "flag_reason": "Estimated acquisition cost exceeds remaining department fixed asset budget"
+      },
+      "guidance": "Examine the department's remaining fixed asset budget against the estimated cost in the asset acquisition request. Flag if the cost exceeds the available budget.",
+      "next": "request_acquisition_approval",
+      "on": {
+        "pass": "request_acquisition_approval",
+        "flag": "stop_budget_flagged"
+      }
+    },
+    {
+      "id": "request_acquisition_approval",
+      "type": "request_approval",
+      "role": "fixed_asset_officer",
+      "params": {
+        "id": "appr_asset_acquisition",
+        "doc": "asset_acquisition_request",
+        "approval_type": [
+          "asset_acquisition"
+        ]
+      },
+      "guidance": "Submit the validated asset acquisition request for management approval. Do not approve the request yourself.",
+      "next": "decision"
+    },
+    {
+      "id": "decision",
+      "type": "decide_approval",
+      "role": "finance_approver",
+      "params": {
+        "approval": "appr_asset_acquisition",
+        "decision": "acquisition_decision"
+      },
+      "guidance": "Review the asset requisition details and budget allocation, then approve or reject the acquisition.",
+      "next": "draft_purchase_order",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "fixed_asset_officer",
+      "params": {
+        "doc": "asset_purchase_order",
+        "doc_type": [
+          "purchase_order"
+        ]
+      },
+      "guidance": "Draft the purchase order for the IT asset, naming the approved asset acquisition request as its source. Populate quantities and specifications from the approved request.",
+      "next": "notify_requester"
+    },
+    {
+      "id": "notify_requester",
+      "type": "notify",
+      "role": "fixed_asset_officer",
+      "params": {
+        "ref": "asset_purchase_order",
+        "to": "requester",
+        "approval": "appr_asset_acquisition"
+      },
+      "guidance": "Notify the requester that the asset acquisition is approved and the purchase order has been drafted, referencing the approved acquisition record.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decision",
+        "approval": "appr_asset_acquisition"
+      }
+    },
+    {
+      "id": "stop_budget_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset acquisition stopped due to insufficient budget allocation"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset acquisition request was rejected by approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset acquisition approved and purchase order created"
+      }
+    }
+  ]
+}

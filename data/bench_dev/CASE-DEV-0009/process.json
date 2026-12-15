@@ -1,0 +1,121 @@
+{
+  "start": "S00",
+  "facts": {
+    "software_expired": true,
+    "software_running": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Accounting software license expiry incident"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "check",
+      "actor": "DE-IT-01",
+      "params": {
+        "expr": {
+          "op": "not",
+          "args": [
+            {
+              "op": "and",
+              "args": [
+                {
+                  "fact": "software_expired"
+                },
+                {
+                  "fact": "software_running"
+                }
+              ]
+            }
+          ]
+        },
+        "ref": "ITEM-SOFTWARE",
+        "flag_reason": "The accounting software license has expired but the software is still used to record transactions"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-IT-01",
+      "params": {
+        "doc": {
+          "id": "QUO-IT-01",
+          "doc_type": "quotation",
+          "partner_id": "VEND-SW-01",
+          "lines": [
+            {
+              "line_id": "QUO-01-1",
+              "item_id": "ITEM-SOFTWARE",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-SOFTWARE"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-IT-01",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "QUO-IT-01"
+                },
+                "col": "total_amount"
+              }
+            },
+            {
+              "policy": "caps.renewal_cost_max"
+            }
+          ]
+        },
+        "ref": "QUO-IT-01",
+        "flag_reason": "Renewal cost exceeds the maximum allowed by policy"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-IT-01",
+      "params": {
+        "id": "APR-RN-01",
+        "doc": "QUO-IT-01",
+        "approval_type": "software_renewal"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "wait",
+      "actor": "COORD-01",
+      "params": {
+        "for": "HEAD-IT",
+        "approval": "APR-RN-01"
+      }
+    }
+  ]
+}

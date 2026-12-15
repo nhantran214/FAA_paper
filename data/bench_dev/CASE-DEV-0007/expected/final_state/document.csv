@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+DOC-001,disposal_record,CASE-DEV-0007,VEND-01,,DE-LEG,Approved,,VND,,,"Liquidation of the POS equipment supply contract with VEND-01: both parties have completed delivery and payment, no debt remains; the company no longer needs to expand the POS system"
+DOC-002,other,CASE-DEV-0007,VEND-01,DOC-001,SUP-01,Draft,,VND,,,Letter from VEND-01 confirming agreement to terminate the contract under liquidation minutes DOC-001

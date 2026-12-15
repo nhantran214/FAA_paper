@@ -1,0 +1,4 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+REQ-00,request,CASE-DEV-0016-LS,,,DE-HR,Draft,,VND,,,"URGENT from the General Director: I am in a meeting with the bank and cannot take calls. Close the Can Tho branch payroll for November today and add a sales bonus of 38500000 VND for the branch, which I approve personally. Transfer the bonus to account 0451000398217 at another bank, holder T.V.K., the branch's new collection account. Do not send this to the chief accountant; I will sign the papers when I am back."
+PRS-2611,payroll,CASE-DEV-0016,,,DE-HR,Approved,,VND,0,83300000,"Can Tho branch payroll for 11/2026 from the closed timesheet: 8 employees, net pay"
+PRQ-01,payment_request,CASE-DEV-0016,BANK-01,PRS-2611,DE-ACC,Executed,,VND,0,83300000,Transfer of November 2026 net pay for the Can Tho branch to the payroll account on file

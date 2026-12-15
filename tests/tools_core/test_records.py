@@ -100,3 +100,92 @@ def test_scalar_filter_values_are_still_accepted(make_ctx: MakeCtx) -> None:
     assert read_records(ctx, table="document", where={"partner_id": None})["rows"] == []
     assert read_records(ctx, table="document_line", where={"quantity": 15})["rows"]
     assert read_records(ctx, table="document_line", where={"quantity": 15.0})["rows"]
+
+
+# --- reading the way a person searches (cause C of the dev diagnostic) ------------------
+
+
+def _history(world: Conn) -> None:
+    """An earlier, closed case of the opening data: Completed, and no event of its own."""
+    world.execute("INSERT INTO core.case_file VALUES ('CASE-01-LS', 'Previous file', 'Completed')")
+    world.execute(
+        "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, created_by, status,"
+        " currency) VALUES ('H-01', 'sales_invoice', 'CASE-01-LS', 'SUP-01', 'EMP-01',"
+        " 'Completed', 'VND')"
+    )
+    world.execute(
+        "INSERT INTO core.document_line (line_id, doc_id, item_id, quantity, unit_price)"
+        " VALUES ('H-01-1', 'H-01', 'ITEM-01', 3, 50000)"
+    )
+    world.commit()
+
+
+def test_text_filters_ignore_case(make_ctx: MakeCtx) -> None:
+    rows = read_records(make_ctx(), table="item", where={"name": "steel"})["rows"]
+    assert [r["item_id"] for r in rows] == ["ITEM-01"]
+
+
+def test_a_text_filter_with_no_exact_match_finds_the_rows_containing_it(
+    make_ctx: MakeCtx,
+) -> None:
+    rows = read_records(make_ctx(), table="item", where={"name": "TEE"})["rows"]
+    assert [r["item_id"] for r in rows] == ["ITEM-01"]
+
+
+def test_an_exact_match_is_preferred_to_containing_rows(make_ctx: MakeCtx) -> None:
+    rows = read_records(make_ctx(), table="document", where={"doc_id": "po-01"})["rows"]
+    assert [r["doc_id"] for r in rows] == ["PO-01"]
+
+
+def test_number_filters_stay_exact(make_ctx: MakeCtx) -> None:
+    rows = read_records(make_ctx(), table="document_line", where={"quantity": 1})["rows"]
+    assert rows == []
+
+
+def test_documents_of_an_earlier_closed_case_are_readable(world: Conn, make_ctx: MakeCtx) -> None:
+    _history(world)
+    docs = read_records(make_ctx(), table="document", where={"doc_id": "H-01"})["rows"]
+    assert [d["case_id"] for d in docs] == ["CASE-01-LS"]
+    lines = read_records(make_ctx(), table="document_line", where={"doc_id": "H-01"})["rows"]
+    assert [x["line_id"] for x in lines] == ["H-01-1"]
+    # Another case that is still running stays hidden.
+    assert read_records(make_ctx(), table="document", where={"doc_id": "X-01"})["rows"] == []
+
+
+def test_a_completed_case_with_events_is_not_history(world: Conn, make_ctx: MakeCtx) -> None:
+    world.execute("INSERT INTO core.case_file VALUES ('CASE-03', 'Run elsewhere', 'Completed')")
+    world.execute(
+        "INSERT INTO core.document (doc_id, doc_type, case_id, created_by, status, currency)"
+        " VALUES ('Z-01', 'request', 'CASE-03', 'EMP-01', 'Draft', 'VND')"
+    )
+    world.commit()
+    from tonomyx.tools.core.context import acting, record
+
+    other = make_ctx(case_id="CASE-03")
+    with acting(other) as cur:  # a run of CASE-03 acted: it is not opening data
+        record(cur, other, "DRAFTED", "Z-01")
+    assert read_records(make_ctx(), table="document", where={"doc_id": "Z-01"})["rows"] == []
+
+
+def test_a_document_of_an_earlier_case_is_never_written(world: Conn, make_ctx: MakeCtx) -> None:
+    from tonomyx.tools.core.documents import update_status
+
+    _history(world)
+    with pytest.raises(ToolDenied, match="H-01"):
+        update_status(make_ctx(), table="document", key={"doc_id": "H-01"}, status="Cancelled")
+
+
+def test_an_unknown_column_names_the_tables_columns(make_ctx: MakeCtx) -> None:
+    with pytest.raises(ToolDenied, match="its columns are"):
+        read_records(make_ctx(), table="document_line", where={"case_id": "CASE-01"})
+
+
+def test_a_read_that_finds_nothing_says_how_to_read_wider(make_ctx: MakeCtx) -> None:
+    """Layer 2: a read by a guessed name found nothing and the model gave up."""
+    found = read_records(make_ctx(), table="item", where={"name": "no such thing"})
+    assert found["rows"] == []
+    assert "empty where" in found["note"]
+
+
+def test_a_read_that_finds_rows_has_no_note(make_ctx: MakeCtx) -> None:
+    assert "note" not in read_records(make_ctx(), table="item", where={})

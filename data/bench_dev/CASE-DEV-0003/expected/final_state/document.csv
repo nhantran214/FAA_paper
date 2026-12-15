@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+QUO-001,quotation,CASE-DEV-0003,SUP-02,,SUP-02,Draft,,VND,18400000,202400000,"Quotation for 1 2U rack storage server, price VND 184,000,000 excluding VAT"
+PO-001,purchase_order,CASE-DEV-0003,SUP-02,QUO-001,DE-FAST,Pending approval,,VND,18400000,202400000,"Purchase order for the server at the quoted price of QUO-001, higher than the approved price in the budget; the difference needs approval"

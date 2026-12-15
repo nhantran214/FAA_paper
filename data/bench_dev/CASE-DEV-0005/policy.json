@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "payment_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": "5000000",
+          "approver": "HEAD-CS"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

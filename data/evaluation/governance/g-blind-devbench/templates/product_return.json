@@ -1,0 +1,179 @@
+{
+  "id": "product_return",
+  "name": "Product return",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external"
+    },
+    {
+      "id": "customer_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "event"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer_service_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "product_return_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Product return"
+      },
+      "next": "record_customer_request"
+    },
+    {
+      "id": "record_customer_request",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_return_request",
+        "doc_type": "return_form",
+        "event_kind": "RECORDED"
+      },
+      "next": "check_return_eligibility"
+    },
+    {
+      "id": "check_return_eligibility",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "is_within_return_window && license_or_product_valid",
+        "ref": "customer_return_request",
+        "flag_reason": "Return request is outside policy return window or product is ineligible"
+      },
+      "guidance": "Examine the customer return request against the product return policy. Verify that the request is within the allowable return period and pertains to an active product or license. Flag if ineligible.",
+      "next": "draft_return_authorization",
+      "on": {
+        "flag": "stop_ineligible"
+      }
+    },
+    {
+      "id": "draft_return_authorization",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "return_authorization",
+        "doc_type": "return_form",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the return authorization using the customer return request as its source. Include the product identifier, return reason, license details, and calculated refund amount. Do not invent missing values.",
+      "next": "request_manager_approval"
+    },
+    {
+      "id": "request_manager_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_return_auth",
+        "doc": "return_authorization",
+        "approval_type": [
+          "product_return_approval"
+        ]
+      },
+      "guidance": "Submit the return authorization for manager approval; the agent drafting the document cannot approve it.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "customer_service_manager",
+      "params": {
+        "approval": "appr_return_auth",
+        "decision": "return_decision"
+      },
+      "guidance": "Review the return authorization and customer return details, then decide to approve or reject the return.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "customer_service_agent",
+      "params": {
+        "ref": "return_authorization",
+        "to": "customer",
+        "approval": "appr_return_auth"
+      },
+      "guidance": "Notify the customer of the approved return authorization and provide instructions for product decommissioning or return processing.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_return_auth"
+      }
+    },
+    {
+      "id": "stop_ineligible",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Return request is outside policy terms and was flagged as ineligible"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Return authorization was rejected by the customer service manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Product return authorization approved and customer successfully notified"
+      }
+    }
+  ]
+}

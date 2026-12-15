@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+QUO-01-1,QUO-IT-01,ITEM-SOFTWARE,,1,75000000,,0,75000000

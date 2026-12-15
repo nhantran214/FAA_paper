@@ -1,0 +1,3 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,"Deformed rebar CB400, D16",tonne,goods,14600000,,
+ITEM-02,"Wire rod CB240, D8 coil",tonne,goods,14300000,,

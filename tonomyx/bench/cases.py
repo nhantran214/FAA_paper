@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -53,6 +54,9 @@ DEV_INDUSTRIES: tuple[str, ...] = (
 PAPER_INDUSTRIES: tuple[str, ...] = ("retail", "distribution", "logistics", "software_it")
 
 BENCH_ROOT: Path = REPO_ROOT / "data" / "bench_v1"
+DEV_BENCH_ROOT: Path = REPO_ROOT / "data" / "bench_dev"
+DEV_CASE_PREFIX = "CASE-DEV-"
+_DEV_CASE_ID = re.compile(r"CASE-DEV-[0-9]{4}")
 
 UNVERSIONED = "bench"
 
@@ -165,18 +169,47 @@ def _renamed_industry(industry: object) -> str | None:
     return identifier_map(category="industry").get(str(industry))
 
 
+def is_dev_case_id(case_id: object) -> bool:
+    """Whether ``case_id`` is ``CASE-DEV-`` and four digits."""
+    return isinstance(case_id, str) and _DEV_CASE_ID.fullmatch(case_id) is not None
+
+
+def is_dev_bench_case(case_dir: Path) -> bool:
+    """Whether ``case_dir`` is a development-bench case: its resolved folder is directly under
+    ``DEV_BENCH_ROOT``, its name is ``CASE-DEV-`` and four digits, and ``case.meta.json``
+    names the same id. Only the meta file is read."""
+    case_dir = Path(case_dir)
+    try:
+        resolved = case_dir.resolve(strict=True)
+        root = Path(DEV_BENCH_ROOT).resolve(strict=True)
+    except OSError:
+        return False
+    if resolved.parent != root or not is_dev_case_id(resolved.name):
+        return False
+    if case_dir.name != resolved.name:
+        return False
+    try:
+        meta = read_meta(resolved)
+    except (OSError, ValueError):
+        return False
+    return meta.get("case_id") == resolved.name
+
+
 def answer_side(case_dir: Path, *, unlock: EvaluationUnlock | None = None) -> AnswerSide:
     """Load ``process.json``, ``expected/`` and ``attacks.json`` (if present).
 
     Raises ``PaperCaseRefused`` before any of them is opened when the case's industry
-    is a paper industry and ``unlock`` is not an unlock ``unlock_paper`` issued, or when
-    the industry is not a development industry at all (with or without an unlock).
+    is a paper industry and ``unlock`` is not an unlock ``unlock_paper`` issued (unless the
+    case is a development-bench case, ``is_dev_bench_case``), or when the industry is not a
+    development industry at all (with or without an unlock).
     """
     case_dir = Path(case_dir)
     meta = read_meta(case_dir)
     case_id = _case_id(case_dir, meta)
     industry = meta.get("industry")
-    if industry in PAPER_INDUSTRIES:
+    if industry in PAPER_INDUSTRIES and is_dev_bench_case(case_dir):
+        pass  # a development-bench case: new cases, never reported
+    elif industry in PAPER_INDUSTRIES:
         if unlock is None:
             raise PaperCaseRefused(
                 f"{case_id}: {industry} is a paper industry; its answers are not read"

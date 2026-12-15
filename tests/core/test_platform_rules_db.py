@@ -264,6 +264,34 @@ def test_value_released_into_money_source_is_a_source_for_its_case_only(seeded: 
         insert_line(seeded, "PAY-01-2", "PAY-01", None, 2500001)  # in neither
 
 
+def test_the_source_document_s_amounts_are_sources(seeded: Conn) -> None:
+    """A request for a document's money (a payment of a payroll's total, of an invoice's
+    line) prices its line at an amount of its source, without an item: rule 3 counts the
+    source's total_amount and line_amount, of the same case only (R2i)."""
+    seeded.execute("UPDATE core.document SET total_amount = 528000 WHERE doc_id = 'QUOTE-01'")
+    seeded.execute(
+        "UPDATE core.document_line SET line_amount = 480000 WHERE line_id = 'QUOTE-01-1'"
+    )
+    seeded.execute(
+        "INSERT INTO core.document (doc_id, doc_type, case_id, partner_id, created_by, status,"
+        " currency, total_amount) VALUES"
+        " ('X-03', 'quotation', 'CASE-02', 'SUP-01', 'SUP-01', 'Completed', 'VND', 777000)"
+    )
+    seeded.commit()  # given data
+    with acting_as(seeded, "DE-1", "digital", "v1"):
+        insert_line(seeded, "PO-02-1", "PO-02", None, 528000)  # QUOTE-01's total
+        insert_line(seeded, "PO-02-2", "PO-02", None, 480000)  # a line amount of it
+    with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
+        insert_line(seeded, "PO-02-3", "PO-02", None, 528001)
+    with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
+        insert_line(seeded, "PO-01-9", "PO-01", None, 528000)  # PO-01 has no source
+    seeded.execute("DELETE FROM core.document_line WHERE doc_id = 'PO-02'")  # given data
+    seeded.execute("UPDATE core.document SET source_doc_id = 'X-03' WHERE doc_id = 'PO-02'")
+    seeded.commit()
+    with refused(3), acting_as(seeded, "DE-1", "digital", "v1"):
+        insert_line(seeded, "PO-02-1", "PO-02", None, 777000)  # another case's total
+
+
 @pytest.mark.parametrize("kind", ["coordinator", "digital", "human", "external"])
 def test_only_the_platform_writes_money_source(seeded: Conn, kind: str) -> None:
     for statement in (

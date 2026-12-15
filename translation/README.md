@@ -80,7 +80,7 @@ never enters it), `paper/` (gitignored), the vendored baselines (`agentdojo`, `c
 Counts of the last scan: `code_strings.csv` 0 lines; `identifiers.csv` 286 names, 0
 occurrences in code, and 6 in one test file that states the old spelling of the
 context-dependent names on purpose (`tests/governance/test_sales_backorder_vocabulary.py`,
-allowed inline in the lock with its reason); `case_vocabulary.csv` 281 rows;
+allowed inline in the lock with its reason); `case_vocabulary.csv` 294 rows;
 `allow_listed.csv` 16 rows.
 
 ## Translating a case: what must follow the glossary

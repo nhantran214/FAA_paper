@@ -1,0 +1,167 @@
+{
+  "id": "asset_acquisition",
+  "name": "Asset acquisition",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external"
+    },
+    {
+      "id": "fixed_assets_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "document",
+          "item",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "asset_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "purchase_order"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Asset acquisition"
+      },
+      "next": "record_quotation"
+    },
+    {
+      "id": "record_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the formal quotation received from the supplier, detailing the asset specifications, quantity, and unit price.",
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "fixed_assets_specialist",
+      "params": {
+        "doc": "purchase_order",
+        "doc_type": "purchase_order"
+      },
+      "guidance": "Draft the purchase order using the quotation as the source document, referencing the catalog item details and calculating the total amount including VAT.",
+      "next": "check_price_variance"
+    },
+    {
+      "id": "check_price_variance",
+      "type": "check",
+      "role": "fixed_assets_specialist",
+      "params": {
+        "expr": "price_variance <= 0.1",
+        "ref": "purchase_order",
+        "flag_reason": "The quoted price exceeds the catalog approved price by more than 10%"
+      },
+      "guidance": "Compare the quoted price against the catalog unit price for the asset. If the variance exceeds 10%, flag the document with the variance reason.",
+      "next": "request_po_approval"
+    },
+    {
+      "id": "request_po_approval",
+      "type": "request_approval",
+      "role": "fixed_assets_specialist",
+      "params": {
+        "id": "appr_purchase_order",
+        "doc": "purchase_order",
+        "approval_type": "purchase_order"
+      },
+      "guidance": "Submit the purchase order for approval in accordance with the authorization tiers and policy rules, including any price variance flags.",
+      "next": "decide_po"
+    },
+    {
+      "id": "decide_po",
+      "type": "decide_approval",
+      "role": "asset_approver",
+      "params": {
+        "approval": "appr_purchase_order",
+        "decision": "po_decision"
+      },
+      "guidance": "Review the purchase order, VAT amount, and any flagged price variance, then decide whether to approve or reject the acquisition.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "fixed_assets_specialist",
+      "params": {
+        "ref": "purchase_order",
+        "to": "supplier",
+        "approval": "appr_purchase_order"
+      },
+      "guidance": "Send the officially approved purchase order to the supplier to place the order.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_po",
+        "approval": "appr_purchase_order"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The asset purchase order was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The asset purchase order has been approved and transmitted to the supplier"
+      }
+    }
+  ]
+}

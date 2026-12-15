@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+INV-00-1,INV-00,ITEM-01,,120,345000,0,0.1,41400000

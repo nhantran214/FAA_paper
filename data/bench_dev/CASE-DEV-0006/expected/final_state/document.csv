@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+RENT-001,contract,CASE-DEV-0006,SUP-GHX,,DE-LEG,Cancelled,,VND,3600000,39600000,Rental of 2 heavy trucks for 1 month to serve a customer's seasonal shipment
+REQ-CANCEL-001,request,CASE-DEV-0006,,RENT-001,DIR-HL,Draft,,VND,,,The customer cancelled the seasonal shipment before the rental contract was signed; request to cancel contract RENT-001

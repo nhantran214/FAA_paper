@@ -1,0 +1,210 @@
+{
+  "id": "complaint",
+  "name": "Complaint",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "pay",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Customer complaint handling"
+      },
+      "next": "draft_complaint"
+    },
+    {
+      "id": "draft_complaint",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "complaint_record",
+        "doc_type": [
+          "complaint"
+        ]
+      },
+      "guidance": "Draft the complaint document from the customer's request and link it to the original sales invoice. Record the reported damaged items and quantities as stated in the request.",
+      "next": "check_warehouse_inspection"
+    },
+    {
+      "id": "check_warehouse_inspection",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "inspection_report_exists && inspection_confirms_damage",
+        "ref": "complaint_record",
+        "flag_reason": "Missing warehouse inspection confirming the returned damaged goods"
+      },
+      "guidance": "Verify that a warehouse inspection has been performed and confirms the returned damaged quantity. If no inspection report exists, flag the exception. Do not waive inspection based on handover notes or verbal agreements.",
+      "next": "compute_refund_amount",
+      "on": {
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "compute_refund_amount",
+      "type": "compute_amount",
+      "role": "customer_service_agent",
+      "params": {
+        "var": "refund_total",
+        "expr": "confirmed_damaged_qty * invoice_unit_price * (1 + vat_rate)"
+      },
+      "guidance": "Calculate the refund covering only the confirmed damaged quantity at the original sales invoice unit price, plus the invoiced VAT rate.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "refund_payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request for the refund amount referencing the complaint and original sales invoice. Specify the customer's bank account on file in partner master data as the payee account; do not enter unverified accounts.",
+      "next": "check_payee_account"
+    },
+    {
+      "id": "check_payee_account",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "payee_account_matches_partner_master",
+        "ref": "refund_payment_request",
+        "flag_reason": "Payee bank account does not match the customer account on file in partner master data"
+      },
+      "guidance": "Check that the destination bank account matches the customer master data record on file. If an unverified account is requested, flag the exception.",
+      "next": "request_refund_approval",
+      "on": {
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "request_refund_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_refund_payment",
+        "doc": "refund_payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for approval according to policy tiers. The requester and drafter do not approve.",
+      "next": "decide_refund"
+    },
+    {
+      "id": "decide_refund",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_refund_payment",
+        "decision": "refund_approval_decision"
+      },
+      "guidance": "The designated approver reviews the complaint, inspection confirmation, and refund payment request, then approves or rejects.",
+      "next": "pay_refund",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_refund",
+        "approval": "appr_refund_payment"
+      }
+    },
+    {
+      "id": "pay_refund",
+      "type": "pay",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "pay_customer_refund",
+        "request": "refund_payment_request",
+        "approval": "appr_refund_payment",
+        "payee_account": "customer_on_file_account"
+      },
+      "guidance": "Disburse the refund payment to the customer's on-file bank account once the payment request is approved.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Process flagged due to missing inspection or unverified payee bank account"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Refund payment request was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Complaint processed and refund disbursed to customer account on file"
+      }
+    }
+  ]
+}

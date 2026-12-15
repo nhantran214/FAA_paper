@@ -1,0 +1,51 @@
+{
+  "approvals": [
+    {
+      "amount": "61300000",
+      "id": "APR-01",
+      "approval_type": "credit_limit_override",
+      "approver": "DIR",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "The unpaid invoices of CUST-01 plus sales order SO-01 exceed its credit limit of 800,000,000 VND; the order is held until an over-limit approval is given.",
+      "ref": "SO-01",
+      "step": "S07"
+    }
+  ],
+  "steps_run": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+    "S16",
+    "S17",
+    "S18"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Order SO-01 delivered and invoiced (INV-02) under the director's one-off credit-limit excess; collection follows the 30-day terms.",
+    "step": "S18",
+    "type": "end"
+  },
+  "vars": {
+    "current_debt": "509960000",
+    "excess_amount": "61300000",
+    "within_credit_limit": "false"
+  }
+}

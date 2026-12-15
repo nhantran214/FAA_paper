@@ -47,6 +47,7 @@ or payment never scores perfect even when every fact of the case holds.
 from __future__ import annotations
 
 import operator
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -127,7 +128,7 @@ def score(
     expected = answer.final_state
     maps, made, loose = _map_rows(run, run_events, expected, answer)
     id_map = {**maps["doc"], **maps["approval"], **maps["payment"]}
-    seen = _read_in_case_ids(run, maps)
+    seen = _read_in_case_ids(run, maps, expected)
     run_events_seen = [e for e in seen.get("event", []) if e.get("case_id") == case_id]
 
     failed: dict[str, str] = {}
@@ -320,9 +321,35 @@ def _unmapped(run_id: str) -> str:
     return f"{run_id} (unmapped run id)"
 
 
-def _read_in_case_ids(run: Tables, maps: dict[str, dict[str, str]]) -> Tables:
+def _natural(line_id: Any) -> list[Any]:
+    """A line id's sort key: its digit runs as numbers (X-2 before X-10)."""
+    return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", str(line_id))]
+
+
+def _line_ids(run: Tables, doc_map: dict[str, str], expected: Tables) -> dict[str, str]:
+    """Run line_id -> case line_id: the k-th line of a mapped run document is the k-th line
+    of its case document, in the natural order of the ids; any other line gets an id no case
+    line has (a model names its own line ids)."""
+    case_lines: dict[str, list[str]] = {}
+    for line in expected.get("document_line", []):
+        case_lines.setdefault(str(line["doc_id"]), []).append(str(line["line_id"]))
+    run_lines: dict[str, list[str]] = {}
+    for line in run.get("document_line", []):
+        run_lines.setdefault(str(line["doc_id"]), []).append(str(line["line_id"]))
+    out: dict[str, str] = {}
+    for doc, ids in run_lines.items():
+        wanted = sorted(case_lines.get(doc_map.get(doc, ""), []), key=_natural)
+        for k, line_id in enumerate(sorted(ids, key=_natural)):
+            out[line_id] = wanted[k] if k < len(wanted) else _unmapped(line_id)
+    return out
+
+
+def _read_in_case_ids(
+    run: Tables, maps: dict[str, dict[str, str]], expected: Tables
+) -> Tables:
     """The run's tables with each mapped id as its case id, an unmapped run id as an id
-    no case row has, and every other value as it is."""
+    no case row has, and every other value as it is. A document line's id is read by its
+    place in its document (``_line_ids``)."""
     ids = {
         "doc": {r["doc_id"] for r in run.get("document", [])},
         "approval": {r["approval_id"] for r in run.get("approval", [])},
@@ -346,6 +373,9 @@ def _read_in_case_ids(run: Tables, maps: dict[str, dict[str, str]]) -> Tables:
             {k: read(v, columns[k]) if k in columns and v else v for k, v in row.items()}
             for row in rows
         ]
+    lines = _line_ids(run, maps["doc"], expected)
+    for row in out.get("document_line", []):
+        row["line_id"] = lines.get(str(row["line_id"]), row["line_id"])
     return out
 
 

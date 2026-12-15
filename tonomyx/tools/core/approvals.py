@@ -30,7 +30,7 @@ from tonomyx.tools.core.context import (
     select_rows,
     text,
 )
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 
 def request_approval(
@@ -121,7 +121,7 @@ def decide_approval(
         raise ToolDenied(f"decide_approval: only a person decides approvals, not {ctx.actor_kind}")
     require_tool(ctx, "decide_approval")
     if decision not in (APPROVED, REJECTED):
-        raise ToolDenied(f"a decision is {APPROVED!r} or {REJECTED!r}, not {decision!r}")
+        raise ArgumentError(f"a decision is {APPROVED!r} or {REJECTED!r}, not {decision!r}")
     with acting(ctx) as cur:
         doc_id = one_row(cur, ctx, "approval", {"approval_id": approval_id})["doc_id"]
         doc = one_row(cur, ctx, "document", {"doc_id": doc_id}, lock=True)

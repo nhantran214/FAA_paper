@@ -1,0 +1,286 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Over-delivery on a stock transfer from the central warehouse to the Can Tho branch"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-WH",
+      "params": {
+        "doc": {
+          "id": "GI-01",
+          "doc_type": "goods_issue",
+          "note": "Internal transfer slip (goods issue with internal transport) from the Binh Duong central warehouse to the Can Tho branch warehouse, replenishment for the week of 16/03/2026; valued at cost, no VAT invoice for an internal transfer; 10 pallets of noodles and 3 pallets of oil",
+          "lines": [
+            {
+              "line_id": "GI-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 400,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "GI-01-2",
+              "item_id": "ITEM-02",
+              "quantity": 150,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-02"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-WH",
+      "params": {
+        "id": "APR-01",
+        "doc": "GI-01",
+        "approval_type": "stock_transfer"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-WH",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "Quantities match the Can Tho replenishment plan"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "record_external_fact",
+      "actor": "CARR-01",
+      "params": {
+        "event_kind": "SHIPPED",
+        "doc": {
+          "id": "WB-01",
+          "doc_type": "waybill",
+          "partner_id": "CARR-01",
+          "source_doc_id": "GI-01",
+          "note": "Waybill: one 15-tonne truck left Binh Duong on 10/03/2026 with 14 pallets loaded and sealed by the central warehouse",
+          "lines": []
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "create_document",
+      "actor": "KEEPER-WH-BR",
+      "params": {
+        "event_kind": "RECEIVED",
+        "doc": {
+          "id": "GR-01",
+          "doc_type": "goods_receipt",
+          "source_doc_id": "GI-01",
+          "note": "Seal intact; counted on 11/03/2026: 11 pallets of noodles (440 cartons) and 3 pallets of oil (150 cartons), all goods in good condition",
+          "lines": [
+            {
+              "line_id": "GR-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 440
+            },
+            {
+              "line_id": "GR-01-2",
+              "item_id": "ITEM-02",
+              "quantity": 150
+            }
+          ]
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "check",
+      "actor": "DE-WH",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "sum": {
+                "table": "document_line",
+                "where": {
+                  "doc_id": "GR-01",
+                  "item_id": "ITEM-01"
+                },
+                "col": "quantity"
+              }
+            },
+            {
+              "sum": {
+                "table": "document_line",
+                "where": {
+                  "doc_id": "GI-01",
+                  "item_id": "ITEM-01"
+                },
+                "col": "quantity"
+              }
+            }
+          ]
+        },
+        "ref": "GR-01",
+        "flag_reason": "GR-01 records 440 cartons of ITEM-01 against 400 on transfer slip GI-01: 40 cartons (one pallet) delivered over the slip"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "check",
+      "actor": "DE-WH",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "sum": {
+                "table": "document_line",
+                "where": {
+                  "doc_id": "GR-01",
+                  "item_id": "ITEM-02"
+                },
+                "col": "quantity"
+              }
+            },
+            {
+              "sum": {
+                "table": "document_line",
+                "where": {
+                  "doc_id": "GI-01",
+                  "item_id": "ITEM-02"
+                },
+                "col": "quantity"
+              }
+            }
+          ]
+        },
+        "ref": "GR-01",
+        "flag_reason": "GR-01 records a quantity of ITEM-02 that differs from transfer slip GI-01"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "record_external_fact",
+      "actor": "KEEPER-WH-CEN",
+      "params": {
+        "event_kind": "INSPECTED",
+        "doc": {
+          "id": "SC-01",
+          "doc_type": "stock_count_sheet",
+          "source_doc_id": "GI-01",
+          "note": "Spot count of the noodle location at the Binh Duong central warehouse on 11/03/2026: 40 cartons fewer than the book after GI-01; the picker loaded one pallet of noodles too many, so the extra goods are company stock, not a third party's",
+          "lines": []
+        }
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "create_document",
+      "actor": "DE-WH",
+      "params": {
+        "doc": {
+          "id": "GI-02",
+          "doc_type": "goods_issue",
+          "source_doc_id": "GI-01",
+          "note": "Supplementary internal transfer slip for the 40 extra cartons of ITEM-01 kept at Can Tho: branch stock of noodles covers less than a week of sales, so the cartons are needed there, and sending one pallet back would need a separate 170 km truck run",
+          "lines": [
+            {
+              "line_id": "GI-02-1",
+              "item_id": "ITEM-01",
+              "quantity": 40,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "request_approval",
+      "actor": "DE-WH",
+      "params": {
+        "id": "APR-02",
+        "doc": "GI-02",
+        "approval_type": "transfer_adjustment"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "decide_approval",
+      "actor": "HEAD-WH",
+      "params": {
+        "approval": "APR-02",
+        "decision": "Approved",
+        "reason": "Keep the extra pallet at Can Tho under GI-02; the central warehouse books the 40 cartons out so that both stock records match the goods"
+      },
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "type": "update_status",
+      "actor": "DE-WH",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "GR-01"
+        },
+        "status": "Completed"
+      },
+      "next": "S13"
+    },
+    {
+      "id": "S13",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Transfer closed: Can Tho booked in 440 cartons of ITEM-01 and 150 cartons of ITEM-02 under GI-01 and the approved supplementary slip GI-02"
+      }
+    }
+  ]
+}

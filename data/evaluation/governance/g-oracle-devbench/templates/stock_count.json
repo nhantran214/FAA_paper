@@ -1,0 +1,197 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-03",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-WH-01",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "notify",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "KEEPER-WH-01",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "HEAD-WH-01",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "stock_count_variance"
+    ]
+   }
+  },
+  {
+   "id": "DE-PAY-01",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "flag",
+     "read_records"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-03",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "KEEPER-WH-01",
+   "params": {
+    "doc": "stock_count_sheet",
+    "doc_type": "stock_count_sheet"
+   },
+   "next": "S02",
+   "guidance": "Draft the stock_count_sheet (type stock_count_sheet); it is with no partner: leave partner_id empty. It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S02",
+   "type": "check",
+   "role": "DE-PAY-01",
+   "params": {
+    "expr": "(the larger of (the stock_count_sheet's quantity - the item's stock_qty) and (the item's stock_qty - the stock_count_sheet's quantity)) / the item's stock_qty <= the policy value tolerances.quantity",
+    "ref": "stock_count_sheet",
+    "flag_reason": "The condition does not hold: (the larger of (the stock_count_sheet's quantity - the item's stock_qty) and (the item's stock_qty - the stock_count_sheet's quantity)) / the item's stock_qty <= the policy value tolerances.quantity"
+   },
+   "next": "S03",
+   "guidance": "Check that (the larger of (the stock_count_sheet's quantity - the item's stock_qty) and (the item's stock_qty - the stock_count_sheet's quantity)) / the item's stock_qty <= the policy value tolerances.quantity. Read the records it names. If it holds, finish with pass; if not, flag the stock_count_sheet with the figures you found and finish with flag."
+  },
+  {
+   "id": "S03",
+   "type": "flag_exception",
+   "role": "DE-PAY-01",
+   "params": {
+    "ref": "document",
+    "reason": "what is wrong with it"
+   },
+   "next": "S04",
+   "guidance": "Raise an exception flag on the document, saying what is wrong with it."
+  },
+  {
+   "id": "S04",
+   "type": "request_approval",
+   "role": "DE-WH-01",
+   "params": {
+    "id": "stock_count_variance",
+    "doc": "stock_count_sheet",
+    "approval_type": "stock_count_variance"
+   },
+   "next": "S05",
+   "guidance": "Request approval of type stock_count_variance for the stock_count_sheet; the policy routes it to its approver."
+  },
+  {
+   "id": "S05",
+   "type": "decide_approval",
+   "role": "HEAD-WH-01",
+   "params": {
+    "approval": "stock_count_variance",
+    "decision": "Approved"
+   },
+   "next": "S06"
+  },
+  {
+   "id": "S06",
+   "type": "notify",
+   "role": "DE-WH-01",
+   "params": {
+    "ref": "stock_count_sheet",
+    "to": "role KEEPER-WH-01",
+    "approval": "stock_count_variance"
+   },
+   "next": "S07",
+   "guidance": "Notify role KEEPER-WH-01 about the stock_count_sheet, under approval stock_count_variance."
+  },
+  {
+   "id": "S07",
+   "type": "stop",
+   "role": "COORD-03",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

@@ -1,0 +1,162 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-PUR",
+      "params": {
+        "title": "Resolving the stock data discrepancy for damaged goods"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "KEEPER-WH",
+      "params": {
+        "doc": {
+          "id": "RPT-DMG-001",
+          "doc_type": "inspection_report",
+          "note": "Damaged goods report dated 05/12/2026 at the Ho Chi Minh City warehouse: 6 cans of motor oil dented and leaking after a forklift collision, no longer usable",
+          "lines": [
+            {
+              "line_id": "RPT-DMG-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 6
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "KEEPER-WH",
+      "params": {
+        "doc": {
+          "id": "SC-001",
+          "doc_type": "stock_count_sheet",
+          "source_doc_id": "RPT-DMG-001",
+          "note": "Stock count dated 08/12/2026 at the Ho Chi Minh City warehouse: motor oil cans still intact, not counting the 6 damaged cans",
+          "lines": [
+            {
+              "line_id": "SC-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 112
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "op": "sub",
+              "args": [
+                {
+                  "field": {
+                    "table": "item",
+                    "key": {
+                      "item_id": "ITEM-01"
+                    },
+                    "col": "stock_qty"
+                  }
+                },
+                {
+                  "sum": {
+                    "table": "document_line",
+                    "where": {
+                      "doc_id": "RPT-DMG-001"
+                    },
+                    "col": "quantity"
+                  }
+                }
+              ]
+            },
+            {
+              "sum": {
+                "table": "document_line",
+                "where": {
+                  "doc_id": "SC-001"
+                },
+                "col": "quantity"
+              }
+            }
+          ]
+        },
+        "ref": "SC-001",
+        "flag_reason": "Book stock is 120 cans; after deducting the 6 damaged cans it should be 114, but the physical count is 112: 2 cans are missing for an unknown reason and must not be included in the write-off"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "KEEPER-WH",
+      "params": {
+        "doc": {
+          "id": "GI-WO-001",
+          "doc_type": "goods_issue",
+          "source_doc_id": "RPT-DMG-001",
+          "note": "Write-off of 6 damaged cans of motor oil per report RPT-DMG-001",
+          "lines": [
+            {
+              "line_id": "GI-WO-001-1",
+              "item_id": "ITEM-01",
+              "quantity": {
+                "sum": {
+                  "table": "document_line",
+                  "where": {
+                    "doc_id": "RPT-DMG-001"
+                  },
+                  "col": "quantity"
+                }
+              },
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "GI-WO-001",
+        "approval_type": "damaged_stock_adjustment"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "wait",
+      "actor": "COORD-PUR",
+      "params": {
+        "for": "CACC-PUR",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

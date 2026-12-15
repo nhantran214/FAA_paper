@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,V.T.K.,Board of Directors,Director,DIR,,Active
+EMP-02,H.M.T.,Logistics,Head of warehousing and logistics,HEAD-WH,,Active
+EMP-03,D.V.P.,Logistics,"Storekeeper, Binh Duong central warehouse",KEEPER-WH-CEN,,Active
+EMP-04,L.T.N.,Logistics,"Storekeeper, Can Tho branch warehouse",KEEPER-WH-BR,,Active

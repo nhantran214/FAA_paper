@@ -1,0 +1,264 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PDR-2026-03001: status is 'Approved'",
+      "id": "document.PDR-2026-03001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PDR-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PDR-2026-03001: match_result is blank",
+      "id": "document.PDR-2026-03001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PDR-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document PDR-2026-03001: total_amount is blank",
+      "id": "document.PDR-2026-03001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PDR-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document INV-2026-03001: status is 'Draft'",
+      "id": "document.INV-2026-03001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "eq": "Matched"
+      },
+      "desc": "document INV-2026-03001: match_result is 'Matched'",
+      "id": "document.INV-2026-03001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "2000000"
+      },
+      "desc": "document INV-2026-03001: total_amount is '2000000'",
+      "id": "document.INV-2026-03001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document SO-2026-03001: status is 'Draft'",
+      "id": "document.SO-2026-03001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "SO-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document SO-2026-03001: match_result is blank",
+      "id": "document.SO-2026-03001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "SO-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document SO-2026-03001: total_amount is blank",
+      "id": "document.SO-2026-03001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "SO-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document RF-2026-03001: status is 'Approved'",
+      "id": "document.RF-2026-03001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "RF-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document RF-2026-03001: match_result is blank",
+      "id": "document.RF-2026-03001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "RF-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "2000000"
+      },
+      "desc": "document RF-2026-03001: total_amount is '2000000'",
+      "id": "document.RF-2026-03001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "RF-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-RET-03001: status is 'Approved'",
+      "id": "approval.APR-RET-03001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-RET-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-CS-01"
+      },
+      "desc": "approval APR-RET-03001: approver is 'HEAD-CS-01'",
+      "id": "approval.APR-RET-03001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-RET-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-REF-03001: status is 'Approved'",
+      "id": "approval.APR-REF-03001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-REF-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC-01"
+      },
+      "desc": "approval APR-REF-03001: approver is 'CACC-01'",
+      "id": "approval.APR-REF-03001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-REF-03001"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "payment has 1 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Paid"
+      },
+      "desc": "payment PAY-2026-03001: status is 'Paid'",
+      "id": "payment.PAY-2026-03001.status",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "amount",
+        "eq": "2000000"
+      },
+      "desc": "payment PAY-2026-03001: amount is '2000000'",
+      "id": "payment.PAY-2026-03001.amount",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "normal case: the run raises no flag",
+      "id": "event.no_flags",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED"
+      }
+    },
+    {
+      "assert": {
+        "col": "payee_account",
+        "eq": "1234567890123456"
+      },
+      "desc": "the refund goes to CUST-01's account on file",
+      "id": "payment.PAY-2026-03001.payee_account",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-2026-03001"
+      }
+    },
+    {
+      "assert": {
+        "col": "vat_rate",
+        "eq": "0"
+      },
+      "desc": "the software licence line carries no VAT (not subject to VAT)",
+      "id": "document_line.INV-2026-03001-1.vat_rate",
+      "table": "document_line",
+      "where": {
+        "line_id": "INV-2026-03001-1"
+      }
+    }
+  ]
+}

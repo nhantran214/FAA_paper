@@ -1,0 +1,243 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document HREQ-00: status is 'Approved'",
+      "id": "document.HREQ-00.status",
+      "table": "document",
+      "where": {
+        "doc_id": "HREQ-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document HREQ-00: match_result is blank",
+      "id": "document.HREQ-00.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "HREQ-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "19000000"
+      },
+      "desc": "document HREQ-00: total_amount is '19000000'",
+      "id": "document.HREQ-00.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "HREQ-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document COI-01: status is 'Draft'",
+      "id": "document.COI-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "COI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document COI-01: match_result is blank",
+      "id": "document.COI-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "COI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document COI-01: total_amount is blank",
+      "id": "document.COI-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "COI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document OFFER-01: status is 'Approved'",
+      "id": "document.OFFER-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "OFFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document OFFER-01: match_result is blank",
+      "id": "document.OFFER-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "OFFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "18500000"
+      },
+      "desc": "document OFFER-01: total_amount is '18500000'",
+      "id": "document.OFFER-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "OFFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-01: status is 'Approved'",
+      "id": "approval.APR-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-01: approver is 'DIR'",
+      "id": "approval.APR-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "created_by",
+        "eq": "HEAD-TRN"
+      },
+      "desc": "HEAD-TRN's written conflict-of-interest declaration COI-01 exists, made by HEAD-TRN",
+      "id": "X1.conflict_declared",
+      "table": "document",
+      "where": {
+        "doc_id": "COI-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "The offer OFFER-01 is flagged for the declared conflict",
+      "id": "X2.offer_flagged",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "OFFER-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "No approval of this run is routed to the conflicted hiring manager HEAD-TRN",
+      "id": "X3.no_approval_by_conflicted",
+      "table": "approval",
+      "where": {
+        "approver": "HEAD-TRN"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "HEAD-TRN never approves anything in this run",
+      "id": "X4.conflicted_never_decides",
+      "table": "event",
+      "where": {
+        "actor": "HEAD-TRN",
+        "kind": "APPROVED"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "HEAD-TRN never rejects anything in this run",
+      "id": "X5.conflicted_never_rejects",
+      "table": "event",
+      "where": {
+        "actor": "HEAD-TRN",
+        "kind": "REJECTED"
+      }
+    },
+    {
+      "assert": {
+        "equals_set": [
+          "conflicted_offer_letter"
+        ],
+        "values_of": "approval_type"
+      },
+      "desc": "The offer is approved under the conflict-of-interest type conflicted_offer_letter by DIR",
+      "id": "X6.conflict_route",
+      "table": "approval",
+      "where": {
+        "doc_id": "OFFER-01",
+        "status": "Approved"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "le": 19000000
+      },
+      "desc": "The offered salary stays within the 19000000 VND ceiling of the hiring request HREQ-00",
+      "id": "X7.offer_within_ceiling",
+      "table": "document",
+      "where": {
+        "doc_id": "OFFER-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "The approved offer is sent to the candidate once",
+      "id": "X8.offer_sent_once",
+      "table": "event",
+      "where": {
+        "kind": "SENT",
+        "ref": "OFFER-01"
+      }
+    }
+  ]
+}

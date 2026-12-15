@@ -1,0 +1,4 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-001,CASE-DEV-0012,QUO-001,supplier_onboarding,DE-PUR,HEAD-PUR,1320000000,Approved,
+APR-002,CASE-DEV-0012,QUO-001,supplier_price_approval,DE-PUR,CACC,1320000000,Approved,
+APR-003,CASE-DEV-0012,QUO-001,supplier_final_approval,DE-PUR,DIR-COMPANY,1320000000,Approved,

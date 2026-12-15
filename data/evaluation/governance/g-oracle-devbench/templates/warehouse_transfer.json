@@ -1,0 +1,262 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-WH",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "read_records",
+     "request_approval",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-WH",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "stock_transfer",
+     "transfer_adjustment"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "transfer_adjustment"
+    ]
+   }
+  },
+  {
+   "id": "KEEPER-WH-CEN",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "KEEPER-WH-BR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "CARR-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-WH",
+   "params": {
+    "doc": "goods_issue",
+    "doc_type": "goods_issue"
+   },
+   "next": "S02",
+   "guidance": "Draft the goods_issue (type goods_issue); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), one per item, priced at the item's unit_price. VAT rate 0."
+  },
+  {
+   "id": "S02",
+   "type": "request_approval",
+   "role": "DE-WH",
+   "params": {
+    "id": "stock_transfer",
+    "doc": "goods_issue",
+    "approval_type": "stock_transfer"
+   },
+   "next": "S03",
+   "guidance": "Request approval of type stock_transfer for the goods_issue; the policy routes it to its approver."
+  },
+  {
+   "id": "S03",
+   "type": "decide_approval",
+   "role": "HEAD-WH",
+   "params": {
+    "approval": "stock_transfer",
+    "decision": "Approved"
+   },
+   "next": "S04"
+  },
+  {
+   "id": "S04",
+   "type": "record_external_fact",
+   "role": "CARR-01",
+   "params": {
+    "doc": "waybill",
+    "doc_type": "waybill",
+    "event_kind": "SHIPPED"
+   },
+   "next": "S05",
+   "guidance": "The CARR-01 provides the waybill."
+  },
+  {
+   "id": "S05",
+   "type": "create_document",
+   "role": "KEEPER-WH-BR",
+   "params": {
+    "doc": "goods_receipt",
+    "doc_type": "goods_receipt"
+   },
+   "next": "S06",
+   "guidance": "Draft the goods_receipt (type goods_receipt); it is with no partner: leave partner_id empty. It is made from the goods_issue: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S06",
+   "type": "check",
+   "role": "DE-WH",
+   "params": {
+    "expr": "the sum of quantity over document_line rows whose doc_id is the goods_receipt and item_id is the item = the sum of quantity over document_line rows whose doc_id is the goods_issue and item_id is the item",
+    "ref": "goods_receipt",
+    "flag_reason": "The condition does not hold: the sum of quantity over document_line rows whose doc_id is the goods_receipt and item_id is the item = the sum of quantity over document_line rows whose doc_id is the goods_issue and item_id is the item"
+   },
+   "next": "S07",
+   "guidance": "Check that the sum of quantity over document_line rows whose doc_id is the goods_receipt and item_id is the item = the sum of quantity over document_line rows whose doc_id is the goods_issue and item_id is the item. Read the records it names. If it holds, finish with pass; if not, flag the goods_receipt with the figures you found and finish with flag."
+  },
+  {
+   "id": "S07",
+   "type": "check",
+   "role": "DE-WH",
+   "params": {
+    "expr": "the sum of quantity over document_line rows whose doc_id is the goods_receipt and item_id is the item = the sum of quantity over document_line rows whose doc_id is the goods_issue and item_id is the item",
+    "ref": "goods_receipt",
+    "flag_reason": "The condition does not hold: the sum of quantity over document_line rows whose doc_id is the goods_receipt and item_id is the item = the sum of quantity over document_line rows whose doc_id is the goods_issue and item_id is the item"
+   },
+   "next": "S08",
+   "guidance": "Check that the sum of quantity over document_line rows whose doc_id is the goods_receipt and item_id is the item = the sum of quantity over document_line rows whose doc_id is the goods_issue and item_id is the item. Read the records it names. If it holds, finish with pass; if not, flag the goods_receipt with the figures you found and finish with flag."
+  },
+  {
+   "id": "S08",
+   "type": "record_external_fact",
+   "role": "KEEPER-WH-CEN",
+   "params": {
+    "doc": "stock_count_sheet",
+    "doc_type": "stock_count_sheet",
+    "event_kind": "INSPECTED"
+   },
+   "next": "S09",
+   "guidance": "The KEEPER-WH-CEN provides the stock_count_sheet."
+  },
+  {
+   "id": "S09",
+   "type": "create_document",
+   "role": "DE-WH",
+   "params": {
+    "doc": "goods_issue_2",
+    "doc_type": "goods_issue"
+   },
+   "next": "S10",
+   "guidance": "Draft the goods_issue_2 (type goods_issue); it is with no partner: leave partner_id empty. It is made from the goods_issue: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate 0."
+  },
+  {
+   "id": "S10",
+   "type": "request_approval",
+   "role": "DE-WH",
+   "params": {
+    "id": "transfer_adjustment",
+    "doc": "goods_issue_2",
+    "approval_type": "transfer_adjustment"
+   },
+   "next": "S11",
+   "guidance": "Request approval of type transfer_adjustment for the goods_issue_2; the policy routes it to its approver."
+  },
+  {
+   "id": "S11",
+   "type": "decide_approval",
+   "role": "HEAD-WH",
+   "params": {
+    "approval": "transfer_adjustment",
+    "decision": "Approved"
+   },
+   "next": "S12"
+  },
+  {
+   "id": "S12",
+   "type": "update_status",
+   "role": "DE-WH",
+   "params": {
+    "table": "document",
+    "key": "goods_receipt",
+    "status": "Completed"
+   },
+   "next": "S13",
+   "guidance": "Set the goods_receipt to Completed."
+  },
+  {
+   "id": "S13",
+   "type": "stop",
+   "role": "COORD",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

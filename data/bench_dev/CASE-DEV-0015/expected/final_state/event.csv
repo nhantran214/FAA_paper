@@ -1,0 +1,4 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0015,S01,FLAGGED,CUS-001,DE-ACC,"Invoice INV-001 of customer CUS-001 is 51 days past due (due date 10/03/2026, period close 30/04/2026); from 30 days onward it must be submitted to the chief accountant for handling under the receivables policy"
+2,CASE-DEV-0015,S02,DRAFTED,DEBT-001,DE-ACC,
+3,CASE-DEV-0015,S03,REQUESTED,APR-001,DE-ACC,

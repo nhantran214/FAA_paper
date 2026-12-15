@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-03,coordinator,,,
+DE-WH-01,digital,document,t,
+KEEPER-WH-01,human,,,
+HEAD-WH-01,human,,,stock_count_variance
+DE-PAY-01,digital,document,t,

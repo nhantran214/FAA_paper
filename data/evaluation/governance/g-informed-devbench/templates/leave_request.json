@@ -1,0 +1,151 @@
+{
+  "id": "leave_request",
+  "name": "Leave request",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "digital_hr",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_hr",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "leave"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Leave request"
+      },
+      "next": "draft_leave_request"
+    },
+    {
+      "id": "draft_leave_request",
+      "type": "create_document",
+      "role": "digital_hr",
+      "params": {
+        "doc": "leave_request_doc",
+        "doc_type": "leave_request"
+      },
+      "guidance": "Draft the leave request document using the employee details and requested leave dates from the application; do not invent missing details.",
+      "next": "check_employee_active"
+    },
+    {
+      "id": "check_employee_active",
+      "type": "check",
+      "role": "digital_hr",
+      "params": {
+        "expr": "employee_status == 'Active'",
+        "ref": "leave_request_doc",
+        "flag_reason": "Applicant employee is not currently in Active status"
+      },
+      "guidance": "Check employee records to ensure the applicant has Active employment status. Flag if the status is not Active.",
+      "next": "request_leave_approval"
+    },
+    {
+      "id": "request_leave_approval",
+      "type": "request_approval",
+      "role": "digital_hr",
+      "params": {
+        "id": "appr_leave",
+        "doc": "leave_request_doc",
+        "approval_type": "leave"
+      },
+      "guidance": "Submit the leave request document for approval by the Head of HR.",
+      "next": "decide_leave"
+    },
+    {
+      "id": "decide_leave",
+      "type": "decide_approval",
+      "role": "head_of_hr",
+      "params": {
+        "approval": "appr_leave",
+        "decision": "leave_decision"
+      },
+      "guidance": "The Head of HR reviews the leave request details and approves or rejects the application.",
+      "next": "notify_applicant",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_applicant",
+      "type": "notify",
+      "role": "digital_hr",
+      "params": {
+        "ref": "leave_request_doc",
+        "to": "employee",
+        "approval": "appr_leave"
+      },
+      "guidance": "Notify the applicant employee that their leave request has been approved.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_leave",
+        "approval": "appr_leave"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Leave request was rejected by the Head of HR"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Leave request approved and applicant notified"
+      }
+    }
+  ]
+}

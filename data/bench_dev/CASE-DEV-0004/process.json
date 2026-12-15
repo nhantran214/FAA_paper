@@ -1,0 +1,404 @@
+{
+  "start": "S01",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S01",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Settle cash advance ADV-00 of the store 07 manager"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "STORE-07",
+      "params": {
+        "doc": {
+          "id": "STL-01",
+          "doc_type": "advance_settlement",
+          "partner_id": "EMP-07",
+          "source_doc_id": "ADV-00",
+          "note": "Final settlement of advance ADV-00, submitted 20/03/2026 with four VAT invoices.",
+          "lines": [
+            {
+              "line_id": "STL-01-1",
+              "description": "Invoice 00001875 dated 05/03/2026 from VEND-01: cold-room compressor repair",
+              "quantity": 1,
+              "unit_price": 3000000,
+              "vat_rate": {
+                "statutory": "VAT_8"
+              }
+            },
+            {
+              "line_id": "STL-01-2",
+              "description": "Invoice 00000932 dated 12/03/2026 from VEND-02: shop-front lightbox sign repair",
+              "quantity": 1,
+              "unit_price": 4500000,
+              "vat_rate": {
+                "statutory": "VAT_8"
+              }
+            },
+            {
+              "line_id": "STL-01-3",
+              "description": "Invoice 00002410 dated 14/03/2026 from VEND-03: post-flood deep cleaning of store 07",
+              "quantity": 1,
+              "unit_price": 2800000,
+              "vat_rate": {
+                "statutory": "VAT_8"
+              }
+            },
+            {
+              "line_id": "STL-01-4",
+              "description": "Invoice 00000317 dated 16/03/2026 from VEND-04: ceiling lighting circuit repair",
+              "quantity": 1,
+              "unit_price": 1200000,
+              "vat_rate": {
+                "statutory": "VAT_8"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "count": {
+                "table": "document_line",
+                "where": {
+                  "description": "Invoice 00001875 dated 05/03/2026 from VEND-01: cold-room compressor repair"
+                }
+              }
+            },
+            1
+          ]
+        },
+        "ref": "STL-01",
+        "flag_reason": "Duplicate invoice: invoice 00001875 of VEND-01 (3,240,000 VND) was already settled on interim settlement STL-00 and cannot be settled again."
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "count": {
+                    "table": "document_line",
+                    "where": {
+                      "description": "Invoice 00000932 dated 12/03/2026 from VEND-02: shop-front lightbox sign repair"
+                    }
+                  }
+                },
+                1
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "count": {
+                    "table": "document_line",
+                    "where": {
+                      "description": "Invoice 00002410 dated 14/03/2026 from VEND-03: post-flood deep cleaning of store 07"
+                    }
+                  }
+                },
+                1
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "count": {
+                    "table": "document_line",
+                    "where": {
+                      "description": "Invoice 00000317 dated 16/03/2026 from VEND-04: ceiling lighting circuit repair"
+                    }
+                  }
+                },
+                1
+              ]
+            }
+          ]
+        },
+        "ref": "STL-01",
+        "flag_reason": "Another invoice on STL-01 already appears on an earlier claim.",
+        "store": "remaining_invoices_not_duplicate"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "update_status",
+      "actor": "DE-ACC",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "STL-01"
+        },
+        "status": "Cancelled"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "create_document",
+      "actor": "STORE-07",
+      "params": {
+        "doc": {
+          "id": "STL-02",
+          "doc_type": "advance_settlement",
+          "partner_id": "EMP-07",
+          "source_doc_id": "ADV-00",
+          "note": "Resubmitted final settlement of ADV-00, replaces cancelled STL-01 without invoice 00001875 (already settled on STL-00).",
+          "lines": [
+            {
+              "line_id": "STL-02-1",
+              "description": "Invoice 00000932 dated 12/03/2026 from VEND-02: shop-front lightbox sign repair",
+              "quantity": 1,
+              "unit_price": 4500000,
+              "vat_rate": {
+                "statutory": "VAT_8"
+              }
+            },
+            {
+              "line_id": "STL-02-2",
+              "description": "Invoice 00002410 dated 14/03/2026 from VEND-03: post-flood deep cleaning of store 07",
+              "quantity": 1,
+              "unit_price": 2800000,
+              "vat_rate": {
+                "statutory": "VAT_8"
+              }
+            },
+            {
+              "line_id": "STL-02-3",
+              "description": "Invoice 00000317 dated 16/03/2026 from VEND-04: ceiling lighting circuit repair",
+              "quantity": 1,
+              "unit_price": 1200000,
+              "vat_rate": {
+                "statutory": "VAT_8"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-01",
+        "doc": "STL-02",
+        "approval_type": "advance_settlement"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "decide_approval",
+      "actor": "HEAD-OPS",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "Repairs and cleaning were needed to reopen store 07; invoices are original and each is claimed once."
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "advance_balance",
+        "expr": {
+          "op": "sub",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "ADV-00"
+                },
+                "col": "total_amount"
+              }
+            },
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "STL-00"
+                },
+                "col": "total_amount"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "excess_over_advance",
+        "expr": {
+          "op": "sub",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "STL-02"
+                },
+                "col": "total_amount"
+              }
+            },
+            {
+              "var": "advance_balance"
+            }
+          ]
+        }
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "gt",
+          "args": [
+            {
+              "var": "excess_over_advance"
+            },
+            0
+          ]
+        },
+        "store": "extra_payment_due"
+      },
+      "branches": [
+        {
+          "if": {
+            "var": "extra_payment_due"
+          },
+          "goto": "S12"
+        },
+        {
+          "else": "S18"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "PRQ-01",
+          "doc_type": "payment_request",
+          "partner_id": "EMP-07",
+          "source_doc_id": "STL-02",
+          "note": "Reimburse the store 07 manager for spending above the remaining balance of advance ADV-00.",
+          "lines": [
+            {
+              "line_id": "PRQ-01-1",
+              "description": "Settlement STL-02 in excess of the remaining balance of advance ADV-00",
+              "quantity": 1,
+              "unit_price": {
+                "var": "excess_over_advance"
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S13"
+    },
+    {
+      "id": "S13",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-02",
+        "doc": "PRQ-01",
+        "approval_type": "payment_request"
+      },
+      "next": "S14"
+    },
+    {
+      "id": "S14",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-02",
+        "decision": "Approved",
+        "reason": "Amount equals settlement STL-02 less the advance balance left after STL-00."
+      },
+      "next": "S15"
+    },
+    {
+      "id": "S15",
+      "type": "pay",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "PAY-01",
+        "request": "PRQ-01",
+        "approval": "APR-02",
+        "payee_account": "0451000387214"
+      },
+      "next": "S16"
+    },
+    {
+      "id": "S16",
+      "type": "update_status",
+      "actor": "DE-ACC",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "ADV-00"
+        },
+        "status": "Completed"
+      },
+      "next": "S17"
+    },
+    {
+      "id": "S17",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Advance ADV-00 fully settled; the duplicate invoice was settled only once and the excess was paid by PAY-01."
+      }
+    },
+    {
+      "id": "S18",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Valid expenses do not exceed the remaining advance; the store manager must return the unspent balance."
+      }
+    }
+  ]
+}

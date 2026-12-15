@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-PUR-01,CASE-DEV-0013,PO-PUR-01,purchase_order,DE-PUR,HEAD-PUR,60000000,Approved,

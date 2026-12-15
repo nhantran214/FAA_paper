@@ -57,7 +57,12 @@ A refused call (``ToolDenied``, or any database error, ruling R6b) is caught, it
 message goes to ``refusals`` as ``"<step id>: <message>"`` and the step's outcome is
 ``refused``; the refused call's own transaction has already rolled its writes back,
 so the connection stays usable. A refusal the actor swallowed still refuses the
-step. An actor that itself reports ``refused`` is recorded as
+step, with one exception: when every refusal of the step is an argument error
+(``ArgumentError``: malformed arguments, or a name or code that does not exist, so
+nothing was done), nothing escaped, and the actor then reports an outcome other than
+``refused``, the actor corrected its call and the step keeps that outcome. A refusal by
+a permission, a platform rule or a gate is never corrected away. An actor that itself
+reports ``refused`` is recorded as
 ``"<step id>: <role code> reported refused"``, so an error stop is always explained.
 
 Transactions. Loading is one transaction (reset and load together). Between steps
@@ -85,14 +90,20 @@ from tonomyx.enforce.controls import FULL, ControlError, Controls, apply_databas
 from tonomyx.enforce.gate import BusinessGate, OpenGate
 from tonomyx.enforce.tokens import WIDEST_SCOPE, capped_scope, scope_token, task_token
 from tonomyx.engine.protocols import OUTCOMES, Delivery, Environment, Executor, StepOutcome
-from tonomyx.engine.toolbox import EnvironmentToolbox, StepToolbox
+from tonomyx.engine.toolbox import (
+    EnvironmentToolbox,
+    RunRecord,
+    StepToolbox,
+    run_computed,
+    run_records,
+)
 from tonomyx.governance.binding import RoleMapping, map_roles
 from tonomyx.governance.pack import CompanyPack, Policy
 from tonomyx.governance.template import ProcessTemplate, RoleScope, TemplateRole, TemplateStep
 from tonomyx.governance.validate import Finding, validate
 from tonomyx.tools.core import CoreContext
 from tonomyx.tools.core.context import PENDING
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 from tonomyx.tools.ports import MailSender
 
 ENGINE_ACTOR = "engine"
@@ -478,6 +489,12 @@ class _Walk:
             # toolbox keeps its step's tools in every mode.
             token_checks=self.controls.tokens or role.kind not in ("digital", ENGINE_KIND),
         )
+        made: tuple[RunRecord, ...] = ()
+        computed: tuple[str, ...] = ()
+        if role.kind not in ("human", "external"):
+            made = run_records(self.conn, self.case_id, self.template)
+            computed = run_computed(self.conn, self.case_id, self.template)
+            _settle(self.conn)
         toolbox = (
             EnvironmentToolbox(
                 ctx,
@@ -498,6 +515,8 @@ class _Walk:
                 request=self.instance.request,
                 facts=self.facts,
                 messages=delivered,
+                made=made,
+                computed=computed,
             )
         )
         escaped: Exception | None = None
@@ -520,7 +539,14 @@ class _Walk:
         messages = [_message(e) for e in toolbox.refusals]
         if escaped is not None and not any(e is escaped for e in toolbox.refusals):
             messages.append(_message(escaped))
-        if messages:
+        corrected = (
+            escaped is None
+            and all(isinstance(e, ArgumentError) for e in toolbox.refusals)
+            and isinstance(outcome, str)
+            and outcome in OUTCOMES
+            and outcome != "refused"
+        )
+        if messages and not corrected:
             return "refused", messages
         if not isinstance(outcome, str) or outcome not in OUTCOMES:
             return "refused", [f"{code} reported an unknown outcome {outcome!r}"]

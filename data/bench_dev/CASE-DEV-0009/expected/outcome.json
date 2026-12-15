@@ -1,0 +1,35 @@
+{
+  "approvals": [
+    {
+      "amount": "75000000",
+      "id": "APR-RN-01",
+      "approval_type": "software_renewal",
+      "approver": "HEAD-IT",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "The accounting software license has expired but the software is still used to record transactions",
+      "ref": "ITEM-SOFTWARE",
+      "step": "S01"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05"
+  ],
+  "stop": {
+    "approval": "APR-RN-01",
+    "for": "HEAD-IT",
+    "reason": "",
+    "step": "S05",
+    "type": "wait"
+  },
+  "vars": {}
+}

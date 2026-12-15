@@ -1,0 +1,19 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "damaged_stock_adjustment",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC-PUR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "id": "travel_expense",
+  "name": "Travel expenses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "traveler",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "expense_auditor",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.25",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "accounting_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "travel_expense_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Travel expenses"
+      },
+      "next": "submit_claim"
+    },
+    {
+      "id": "submit_claim",
+      "type": "create_document",
+      "role": "traveler",
+      "params": {
+        "doc": "travel_expense_claim",
+        "doc_type": [
+          "travel_expense_claim"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Enter the details of the travel expenses incurred, attach corresponding itemized receipts, and declare the business purpose.",
+      "next": "audit_policy_compliance"
+    },
+    {
+      "id": "audit_policy_compliance",
+      "type": "check",
+      "role": "expense_auditor",
+      "params": {
+        "expr": "claim_amount <= per_diem_cap and receipts_valid == true",
+        "ref": "travel_expense_claim",
+        "flag_reason": "Expense items exceed per diem threshold or lack compliant itemized receipts"
+      },
+      "guidance": "Verify each line item against corporate travel per diem limits and confirm that matching receipts are present. Flag if limits are exceeded or documentation is incomplete.",
+      "next": "calculate_claim_total"
+    },
+    {
+      "id": "calculate_claim_total",
+      "type": "compute_amount",
+      "role": "expense_auditor",
+      "params": {
+        "var": "payable_amount",
+        "expr": "sum(travel_expense_claim.line_amounts)"
+      },
+      "guidance": "Sum all compliant line items from the travel expense claim to calculate the total reimbursement amount.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "expense_auditor",
+      "params": {
+        "doc": "reimbursement_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request for the calculated payable amount, referencing the travel expense claim as the source document.",
+      "next": "submit_for_approval"
+    },
+    {
+      "id": "submit_for_approval",
+      "type": "request_approval",
+      "role": "expense_auditor",
+      "params": {
+        "id": "appr_travel_expense",
+        "doc": "reimbursement_request",
+        "approval_type": [
+          "travel_expense_approval"
+        ]
+      },
+      "guidance": "Submit the reimbursement payment request to the accounting manager for approval. As the drafter, the digital employee does not approve.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "accounting_manager",
+      "params": {
+        "approval": "appr_travel_expense",
+        "decision": "expense_approval_decision"
+      },
+      "guidance": "Review the travel claim receipts and reimbursement request, then approve or reject the expense.",
+      "next": "disburse_reimbursement",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "disburse_reimbursement",
+      "type": "pay",
+      "role": "expense_auditor",
+      "params": {
+        "id": "pay_expense_reimbursement",
+        "request": "reimbursement_request",
+        "approval": "appr_travel_expense"
+      },
+      "guidance": "Execute the reimbursement payment to the employee's designated account following manager approval.",
+      "next": "notify_employee"
+    },
+    {
+      "id": "notify_employee",
+      "type": "notify",
+      "role": "expense_auditor",
+      "params": {
+        "ref": "reimbursement_request",
+        "to": "traveler",
+        "approval": "appr_travel_expense"
+      },
+      "guidance": "Send payment confirmation details to the employee once the reimbursement payment has been successfully executed.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_travel_expense"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense reimbursement was rejected by the accounting manager"
+      }
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense reimbursement completed and employee notified"
+      }
+    }
+  ]
+}

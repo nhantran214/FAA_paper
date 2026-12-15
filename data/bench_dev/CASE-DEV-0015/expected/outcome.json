@@ -1,0 +1,34 @@
+{
+  "approvals": [
+    {
+      "amount": "",
+      "id": "APR-001",
+      "approval_type": "overdue_debt_handling",
+      "approver": "CACC-01",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Invoice INV-001 of customer CUS-001 is 51 days past due (due date 10/03/2026, period close 30/04/2026); from 30 days onward it must be submitted to the chief accountant for handling under the receivables policy",
+      "ref": "CUS-001",
+      "step": "S01"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04"
+  ],
+  "stop": {
+    "approval": "APR-001",
+    "for": "CACC-01",
+    "reason": "",
+    "step": "S04",
+    "type": "wait"
+  },
+  "vars": {}
+}

@@ -1,0 +1,36 @@
+{
+  "approvals": [
+    {
+      "amount": "8700000",
+      "id": "APR-001",
+      "approval_type": "damaged_stock_adjustment",
+      "approver": "CACC-PUR",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Book stock is 120 cans; after deducting the 6 damaged cans it should be 114, but the physical count is 112: 2 cans are missing for an unknown reason and must not be included in the write-off",
+      "ref": "SC-001",
+      "step": "S03"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06"
+  ],
+  "stop": {
+    "approval": "APR-001",
+    "for": "CACC-PUR",
+    "reason": "",
+    "step": "S06",
+    "type": "wait"
+  },
+  "vars": {}
+}

@@ -1,0 +1,17 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "leave",
+      "maker_checker": false,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-HR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

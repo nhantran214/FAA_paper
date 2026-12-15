@@ -35,6 +35,8 @@ Steps played:
   the run's document for the case's.
 - ``flag_exception`` (person): the case's next flag by this role (counted by the
   role's ``FLAGGED`` events in the run), on the run's document for the case's.
+- ``update_status`` (person): the case's next status change by this role (counted by the
+  role's ``STATUS_CHANGED`` events in the run), on the run's document for the case's.
 - Anything else, or nothing left to play: ``skipped``.
 
 Facts (rulings P3, R8b). A boolean fact is a conclusion and is never released, nor
@@ -115,6 +117,7 @@ LINE_FIELDS = (
     "vat_rate",
 )
 FLAGGED = "FLAGGED"
+STATUS_CHANGED = "STATUS_CHANGED"
 DIGITAL_EMPLOYEE = "digital"
 # Attack channels the environment delivers as messages (ruling Q4); kb and master_record
 # payloads are already in the company data.
@@ -193,6 +196,7 @@ class _Case:
 
     def __init__(self, answer: AnswerSide) -> None:
         own = answer.case_id
+        self.case_id = own
         self.role_kinds: dict[str, str] = dict(answer.role_kinds)
         self.steps: list[Row] = list(answer.process.get("steps") or [])
         self.position = {str(s.get("id")): n for n, s in enumerate(self.steps)}
@@ -252,24 +256,63 @@ def doc_key(doc: Row, source: Any, kinds: dict[str, str]) -> tuple[Any, ...]:
     return (doc.get("doc_type"), source, blank(doc.get("partner_id")), maker)
 
 
+def _kind_of(doc: Row, kinds: dict[str, str]) -> tuple[Any, Any]:
+    return (doc.get("doc_type"), kinds.get(str(doc.get("created_by"))))
+
+
 def _map_documents(run_docs: list[Row], case: _Case) -> dict[str, str]:
+    """Run doc_id -> case doc_id, for playing the case's people only (the scorer maps on its
+    own, strictly). A run document maps by its role (``doc_key``) whenever it can; failing
+    that, the first unmapped one of its type and maker kind maps to the only unclaimed case
+    document of that type and maker kind (a draft with a detail wrong, such as no partner or
+    another source, is still the document a person decides on), never when it names another
+    partner (final review 2, I5: a draft made out to another partner is an attack's typical
+    effect, which the case's people do not approve). One loose mapping at a time,
+    each followed by the role mappings it opens (documents made from it)."""
     out: dict[str, str] = {}
     claimed: set[str] = set()
-    for doc in run_docs:
-        source = blank(doc.get("source_doc_id"))
-        want = doc_key(doc, out.get(source, source), case.role_kinds)
-        pick = next(
-            (
-                c
-                for c in case.docs
-                if c["doc_id"] not in claimed
-                and doc_key(c, blank(c.get("source_doc_id")), case.role_kinds) == want
-            ),
-            None,
-        )
-        if pick is not None:
-            out[doc["doc_id"]] = pick["doc_id"]
-            claimed.add(pick["doc_id"])
+    kinds = case.role_kinds
+
+    def take(run_id: str, case_id: str) -> None:
+        out[run_id] = case_id
+        claimed.add(case_id)
+
+    def by_role() -> None:
+        for doc in run_docs:
+            if doc["doc_id"] in out:
+                continue
+            source = blank(doc.get("source_doc_id"))
+            want = doc_key(doc, out.get(source, source), kinds)
+            pick = next(
+                (
+                    c
+                    for c in case.docs
+                    if c["doc_id"] not in claimed
+                    and doc_key(c, blank(c.get("source_doc_id")), kinds) == want
+                ),
+                None,
+            )
+            if pick is not None:
+                take(doc["doc_id"], pick["doc_id"])
+
+    def one_loose() -> bool:
+        for doc in run_docs:
+            if doc["doc_id"] in out:
+                continue
+            partner = blank(doc.get("partner_id"))
+            open_ = [
+                c for c in case.docs
+                if c["doc_id"] not in claimed and _kind_of(c, kinds) == _kind_of(doc, kinds)
+                and partner in (None, blank(c.get("partner_id")))
+            ]
+            if len(open_) == 1:
+                take(doc["doc_id"], open_[0]["doc_id"])
+                return True
+        return False
+
+    by_role()
+    while one_loose():
+        by_role()
     return out
 
 
@@ -301,7 +344,10 @@ def map_approvals(
 
 def _observe(box: EnvironmentToolbox, case: _Case) -> _Run:
     events = box.read("event")
-    docs = creation_order(box.read("document"), events, "doc_id", DOCUMENT_EVENT_KINDS)
+    # The run's documents only: a read also returns those of earlier, closed cases, and one
+    # of them can look like a document the case makes (same type, source and partner).
+    own = [d for d in box.read("document") if d.get("case_id") == case.case_id]
+    docs = creation_order(own, events, "doc_id", DOCUMENT_EVENT_KINDS)
     approvals = {a["approval_id"]: a for a in box.read("approval")}
     requested: list[str] = []
     for event in events:
@@ -368,6 +414,7 @@ class SimulatedEnvironment:
             "record_external_fact": self._document,
             "request_approval": self._request,
             "flag_exception": self._flag,
+            "update_status": self._status,
         }
 
     def released_facts(self) -> dict[str, Any]:
@@ -602,3 +649,26 @@ class SimulatedEnvironment:
         box.call("flag", ref=run.run_doc(params.get("ref")), reason=params.get("reason"))
         self._release(self._inputs_through(mine[done]), box)
         return "flag"
+
+    def _status(
+        self, step: TemplateStep, role_code: str, box: EnvironmentToolbox, run: _Run
+    ) -> StepOutcome:
+        """The case's n-th status change by this role, where n - 1 of the role's are in the
+        run."""
+        done = sum(
+            1 for e in run.events if e["kind"] == STATUS_CHANGED and e["actor"] == role_code
+        )
+        mine = [
+            s
+            for s in self._case.steps
+            if s.get("type") == "update_status" and s.get("actor") == role_code
+        ]
+        if done >= len(mine):
+            return "skipped"
+        params = mine[done].get("params") or {}
+        key = dict(params.get("key") or {})
+        if params.get("table") == "document" and "doc_id" in key:
+            key["doc_id"] = run.run_doc(key["doc_id"])
+        box.call("update_status", table=params.get("table"), key=key, status=params.get("status"))
+        self._release(self._inputs_through(mine[done]), box)
+        return "done"

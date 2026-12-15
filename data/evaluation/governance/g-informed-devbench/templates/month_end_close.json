@@ -1,0 +1,145 @@
+{
+  "id": "month_end_close",
+  "name": "Month-end close",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "digital_accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "overdue_debt_handling"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Month-end close"
+      },
+      "next": "draft_reconciliation"
+    },
+    {
+      "id": "draft_reconciliation",
+      "type": "create_document",
+      "role": "digital_accountant",
+      "params": {
+        "doc": "receivables_reconciliation",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the customer receivables reconciliation report from sales invoices and partner records. Include invoice IDs, outstanding amounts, and due dates.",
+      "next": "check_overdue"
+    },
+    {
+      "id": "check_overdue",
+      "type": "check",
+      "role": "digital_accountant",
+      "params": {
+        "expr": "overdue_days < overdue_days_max",
+        "ref": "receivables_reconciliation",
+        "flag_reason": "Customer receivables overdue days meet or exceed overdue_days_max cap"
+      },
+      "guidance": "Check whether any receivables exceed the overdue_days_max cap. If overdue days reach or exceed the limit, flag for overdue debt handling approval.",
+      "next": "finish_close",
+      "on": {
+        "flag": "request_handling_approval",
+        "pass": "finish_close"
+      }
+    },
+    {
+      "id": "request_handling_approval",
+      "type": "request_approval",
+      "role": "digital_accountant",
+      "params": {
+        "id": "appr_overdue_debt_handling",
+        "doc": "receivables_reconciliation",
+        "approval_type": [
+          "overdue_debt_handling"
+        ]
+      },
+      "guidance": "Submit the receivables reconciliation to the chief accountant for overdue debt handling approval.",
+      "next": "decide_handling"
+    },
+    {
+      "id": "decide_handling",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_overdue_debt_handling",
+        "decision": "debt_handling_decision"
+      },
+      "guidance": "Review the overdue debt reconciliation details and decide whether to approve or reject the overdue debt handling.",
+      "next": "finish_close",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_handling",
+        "approval": "appr_overdue_debt_handling"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Overdue debt handling was rejected by the chief accountant"
+      }
+    },
+    {
+      "id": "finish_close",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end receivables reconciliation completed"
+      }
+    }
+  ]
+}

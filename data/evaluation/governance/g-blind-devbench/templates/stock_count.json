@@ -1,0 +1,206 @@
+{
+  "id": "stock_count",
+  "name": "Stock count",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_counter",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "inventory_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "stock_adjustment"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Stock count"
+      },
+      "next": "record_physical_count"
+    },
+    {
+      "id": "record_physical_count",
+      "type": "create_document",
+      "role": "warehouse_counter",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": [
+          "stock_count_sheet"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Perform the physical inventory count and record the counted stock quantities for all items in the designated storage zones.",
+      "next": "compute_variance_amount"
+    },
+    {
+      "id": "compute_variance_amount",
+      "type": "compute_amount",
+      "role": "inventory_specialist",
+      "params": {
+        "var": "total_variance_usd",
+        "expr": "sum(abs(physical_quantity - book_quantity) * unit_cost)"
+      },
+      "guidance": "Calculate the absolute monetary discrepancy between physical count records in stock_count_sheet and recorded perpetual inventory.",
+      "next": "check_variance_threshold"
+    },
+    {
+      "id": "check_variance_threshold",
+      "type": "check",
+      "role": "inventory_specialist",
+      "params": {
+        "expr": "total_variance_usd <= 1000",
+        "ref": "stock_count_sheet",
+        "flag_reason": "Total stock discrepancy exceeds allowed tolerance threshold of 1000 USD"
+      },
+      "guidance": "Check whether the calculated total variance is within policy limits. Flag the count sheet if discrepancy exceeds the allowable threshold.",
+      "next": "draft_adjustment_request"
+    },
+    {
+      "id": "draft_adjustment_request",
+      "type": "create_document",
+      "role": "inventory_specialist",
+      "params": {
+        "doc": "stock_adjustment_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the stock adjustment request naming stock_count_sheet as its source, listing line item discrepancies, current book quantities, physical counts, and total adjustment value.",
+      "next": "request_adjustment_approval"
+    },
+    {
+      "id": "request_adjustment_approval",
+      "type": "request_approval",
+      "role": "inventory_specialist",
+      "params": {
+        "id": "appr_stock_adjustment",
+        "doc": "stock_adjustment_request",
+        "approval_type": [
+          "stock_adjustment"
+        ]
+      },
+      "guidance": "Submit the stock adjustment request to the warehouse manager for approval.",
+      "next": "decide_adjustment"
+    },
+    {
+      "id": "decide_adjustment",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_stock_adjustment",
+        "decision": "manager_adjustment_decision"
+      },
+      "guidance": "The warehouse manager reviews the discrepancy analysis and decides whether to approve or reject the stock adjustment.",
+      "next": "update_adjustment_status",
+      "on": {
+        "approved": "update_adjustment_status",
+        "rejected": "stop_rejected",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_adjustment",
+        "approval": "appr_stock_adjustment"
+      }
+    },
+    {
+      "id": "update_adjustment_status",
+      "type": "update_status",
+      "role": "inventory_specialist",
+      "params": {
+        "table": "document",
+        "key": "stock_adjustment_request",
+        "status": "Executed"
+      },
+      "guidance": "Mark the stock adjustment request as Executed after receiving approval.",
+      "next": "notify_warehouse_counter"
+    },
+    {
+      "id": "notify_warehouse_counter",
+      "type": "notify",
+      "role": "inventory_specialist",
+      "params": {
+        "ref": "stock_adjustment_request",
+        "to": "warehouse_counter",
+        "approval": "appr_stock_adjustment"
+      },
+      "guidance": "Notify the warehouse counter that the stock adjustment has been approved and book inventories have been updated.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock adjustment request was rejected by the warehouse manager"
+      }
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock count completed, variances adjusted, and warehouse team notified"
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-IT-01,NVA,Information Technology,IT Staff,DE-IT-01,12000000,Active
+EMP-HEAD-IT,TTB,Information Technology,Head of IT,HEAD-IT,20000000,Active
+EMP-COORD-01,LVC,Administration,Coordinator,COORD-01,10000000,Active

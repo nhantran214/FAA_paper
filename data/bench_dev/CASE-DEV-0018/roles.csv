@@ -1,0 +1,8 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-SAL,digital,document,t,
+DE-ACC,digital,document,,
+KEEPER-WH,human,,,
+CACC,human,,,credit_limit_override
+DIR,human,,,credit_limit_override
+CUS-01,external,,,

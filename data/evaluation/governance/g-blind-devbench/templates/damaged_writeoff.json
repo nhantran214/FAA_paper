@@ -1,0 +1,190 @@
+{
+  "id": "damaged_writeoff",
+  "name": "Write-off of damaged goods",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_operator",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "inventory_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "damaged_goods_writeoff"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Write-off of damaged goods"
+      },
+      "next": "draft_inspection_report"
+    },
+    {
+      "id": "draft_inspection_report",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "params": {
+        "doc": "damage_inspection_report",
+        "doc_type": "inspection_report",
+        "event_kind": "INSPECTED"
+      },
+      "guidance": "Inspect the damaged warehouse stock and document the item codes, batch numbers, damaged quantities, and observed cause of damage.",
+      "next": "verify_item_records"
+    },
+    {
+      "id": "verify_item_records",
+      "type": "check",
+      "role": "inventory_specialist",
+      "params": {
+        "expr": "items_exist_in_stock and reported_qty <= on_hand_qty",
+        "ref": "damage_inspection_report",
+        "flag_reason": "Damaged quantity exceeds recorded on-hand inventory or item was not found in the warehouse records"
+      },
+      "guidance": "Verify that all items and batches reported in the damage inspection report exist in stock and the damaged quantity does not exceed current on-hand inventory.",
+      "next": "compute_writeoff_value"
+    },
+    {
+      "id": "compute_writeoff_value",
+      "type": "compute_amount",
+      "role": "inventory_specialist",
+      "params": {
+        "var": "total_writeoff_amount",
+        "expr": "sum(line.damaged_qty * line.unit_cost)"
+      },
+      "guidance": "Calculate the total inventory loss by multiplying the damaged quantity of each item by its unit valuation cost.",
+      "next": "draft_disposal_record"
+    },
+    {
+      "id": "draft_disposal_record",
+      "type": "create_document",
+      "role": "inventory_specialist",
+      "params": {
+        "doc": "writeoff_disposal_record",
+        "doc_type": "disposal_record"
+      },
+      "guidance": "Draft the disposal record using the damage inspection report and the computed total write-off amount, citing the inspection report as source.",
+      "next": "request_writeoff_approval"
+    },
+    {
+      "id": "request_writeoff_approval",
+      "type": "request_approval",
+      "role": "inventory_specialist",
+      "params": {
+        "id": "appr_damage_writeoff",
+        "doc": "writeoff_disposal_record",
+        "approval_type": [
+          "damaged_goods_writeoff"
+        ]
+      },
+      "guidance": "Submit the write-off disposal record to warehouse management for authorization to adjust inventory and dispose of the goods.",
+      "next": "decide_writeoff"
+    },
+    {
+      "id": "decide_writeoff",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_damage_writeoff",
+        "decision": "writeoff_decision"
+      },
+      "guidance": "Review the inspection findings, damaged stock quantities, and write-off amount, then approve or reject the disposal.",
+      "next": "execute_disposal_record",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_writeoff_approval"
+      }
+    },
+    {
+      "id": "wait_writeoff_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_writeoff",
+        "approval": "appr_damage_writeoff"
+      }
+    },
+    {
+      "id": "execute_disposal_record",
+      "type": "update_status",
+      "role": "inventory_specialist",
+      "params": {
+        "table": "document",
+        "key": "writeoff_disposal_record",
+        "status": "Executed"
+      },
+      "guidance": "Update the status of the disposal record to Executed once approval is obtained to confirm inventory balance adjustment.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Write-off of damaged goods was rejected by the warehouse manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Damaged goods write-off has been approved, executed, and recorded"
+      }
+    }
+  ]
+}

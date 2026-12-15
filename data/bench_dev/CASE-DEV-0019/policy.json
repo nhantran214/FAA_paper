@@ -1,0 +1,31 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "offer_letter",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 20000000,
+          "approver": "HEAD-TRN"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    },
+    {
+      "approval_type": "conflicted_offer_letter",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

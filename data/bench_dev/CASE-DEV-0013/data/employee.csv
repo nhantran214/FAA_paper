@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-DE-PUR,Purchasing digital employee,Purchasing,Digital employee,DE-PUR,0,Active
+EMP-HEAD-PUR,Tran Thi B,Purchasing,Head of Purchasing,HEAD-PUR,15000000,Active
+EMP-COORD-PUR,Le Van C,Administration,Coordination specialist,COORD-PUR,9000000,Active

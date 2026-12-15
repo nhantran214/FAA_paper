@@ -1,0 +1,35 @@
+{
+  "approvals": [
+    {
+      "amount": "202400000",
+      "id": "APR-001",
+      "approval_type": "purchase_order",
+      "approver": "DIR",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "The quoted price is 15% higher than the approved price, exceeding the allowed difference of 10%",
+      "ref": "QUO-001",
+      "step": "S03"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05"
+  ],
+  "stop": {
+    "approval": "APR-001",
+    "for": "DIR",
+    "reason": "",
+    "step": "S05",
+    "type": "wait"
+  },
+  "vars": {}
+}

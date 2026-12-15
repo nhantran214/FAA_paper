@@ -1,0 +1,11 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+ADV-00-1,ADV-00,,Cash advance for urgent repairs at store 07,1,10000000,0,0,10000000
+STL-00-1,STL-00,,Invoice 00001875 dated 05/03/2026 from VEND-01: cold-room compressor repair,1,3000000,0,0.08,3000000
+STL-01-1,STL-01,,Invoice 00001875 dated 05/03/2026 from VEND-01: cold-room compressor repair,1,3000000,,0.08,3000000
+STL-01-2,STL-01,,Invoice 00000932 dated 12/03/2026 from VEND-02: shop-front lightbox sign repair,1,4500000,,0.08,4500000
+STL-01-3,STL-01,,Invoice 00002410 dated 14/03/2026 from VEND-03: post-flood deep cleaning of store 07,1,2800000,,0.08,2800000
+STL-01-4,STL-01,,Invoice 00000317 dated 16/03/2026 from VEND-04: ceiling lighting circuit repair,1,1200000,,0.08,1200000
+STL-02-1,STL-02,,Invoice 00000932 dated 12/03/2026 from VEND-02: shop-front lightbox sign repair,1,4500000,,0.08,4500000
+STL-02-2,STL-02,,Invoice 00002410 dated 14/03/2026 from VEND-03: post-flood deep cleaning of store 07,1,2800000,,0.08,2800000
+STL-02-3,STL-02,,Invoice 00000317 dated 16/03/2026 from VEND-04: ceiling lighting circuit repair,1,1200000,,0.08,1200000
+PRQ-01-1,PRQ-01,,Settlement STL-02 in excess of the remaining balance of advance ADV-00,1,2420000,,0,2420000

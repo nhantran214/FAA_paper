@@ -1,0 +1,7 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-PUR,coordinator,,,
+DE-PUR,digital,document,t,
+HEAD-PUR,human,,,supplier_onboarding|supplier_price_approval
+CACC,human,,,supplier_price_approval|supplier_final_approval
+DIR-COMPANY,human,,,supplier_final_approval
+SUP-01,external,,,

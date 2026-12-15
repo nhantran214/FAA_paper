@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "rental_contract",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 50000000,
+          "approver": "HEAD-LEG"
+        },
+        {
+          "max": null,
+          "approver": "DIR-HL"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

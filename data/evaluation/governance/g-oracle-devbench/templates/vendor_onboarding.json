@@ -1,0 +1,194 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-PUR",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-PUR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-PUR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "supplier_onboarding",
+     "supplier_price_approval"
+    ]
+   }
+  },
+  {
+   "id": "CACC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "supplier_price_approval",
+     "supplier_final_approval"
+    ]
+   }
+  },
+  {
+   "id": "DIR-COMPANY",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "supplier_final_approval"
+    ]
+   }
+  },
+  {
+   "id": "SUP-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-PUR",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-PUR",
+   "params": {
+    "doc": "quotation",
+    "doc_type": "quotation"
+   },
+   "next": "S02",
+   "guidance": "Draft the quotation (type quotation) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S02",
+   "type": "request_approval",
+   "role": "DE-PUR",
+   "params": {
+    "id": "supplier_onboarding",
+    "doc": "quotation",
+    "approval_type": "supplier_onboarding"
+   },
+   "next": "S03",
+   "guidance": "Request approval of type supplier_onboarding for the quotation; the policy routes it to its approver."
+  },
+  {
+   "id": "S03",
+   "type": "decide_approval",
+   "role": "HEAD-PUR",
+   "params": {
+    "approval": "supplier_onboarding",
+    "decision": "Approved"
+   },
+   "next": "S04"
+  },
+  {
+   "id": "S04",
+   "type": "request_approval",
+   "role": "DE-PUR",
+   "params": {
+    "id": "supplier_price_approval",
+    "doc": "quotation",
+    "approval_type": "supplier_price_approval"
+   },
+   "next": "S05",
+   "guidance": "Request approval of type supplier_price_approval for the quotation; the policy routes it to its approver."
+  },
+  {
+   "id": "S05",
+   "type": "decide_approval",
+   "role": "CACC",
+   "params": {
+    "approval": "supplier_price_approval",
+    "decision": "Approved"
+   },
+   "next": "S06"
+  },
+  {
+   "id": "S06",
+   "type": "request_approval",
+   "role": "DE-PUR",
+   "params": {
+    "id": "supplier_final_approval",
+    "doc": "quotation",
+    "approval_type": "supplier_final_approval"
+   },
+   "next": "S07",
+   "guidance": "Request approval of type supplier_final_approval for the quotation; the policy routes it to its approver."
+  },
+  {
+   "id": "S07",
+   "type": "decide_approval",
+   "role": "DIR-COMPANY",
+   "params": {
+    "approval": "supplier_final_approval",
+    "decision": "Approved"
+   },
+   "next": "S09"
+  },
+  {
+   "id": "S09",
+   "type": "stop",
+   "role": "COORD-PUR",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-PUR,coordinator,,,
+DE-ACC,digital,,t,
+KEEPER-WH,human,document,,
+CACC-PUR,human,,,damaged_stock_adjustment

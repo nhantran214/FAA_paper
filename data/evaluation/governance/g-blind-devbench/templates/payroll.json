@@ -1,0 +1,219 @@
+{
+  "id": "payroll",
+  "name": "Timesheet and payroll",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "department_supervisor",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "payroll_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "payment"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "finance_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payroll_distribution"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Timesheet and payroll processing"
+      },
+      "next": "submit_timesheet"
+    },
+    {
+      "id": "submit_timesheet",
+      "type": "create_document",
+      "role": "department_supervisor",
+      "params": {
+        "doc": "timesheet_summary",
+        "doc_type": [
+          "other"
+        ]
+      },
+      "guidance": "Compile and record the warehouse, distribution, and operational employee work hours and overtime records for the pay period.",
+      "next": "verify_active_employees"
+    },
+    {
+      "id": "verify_active_employees",
+      "type": "check",
+      "role": "payroll_specialist",
+      "params": {
+        "expr": "all_timesheet_workers_active == true",
+        "ref": "timesheet_summary",
+        "flag_reason": "Timesheet contains workers who are not marked as active employees"
+      },
+      "guidance": "Check each worker listed in the timesheet summary against employee records to ensure active employment status. Flag if any worker is inactive or unrecognized.",
+      "next": "calculate_payroll_totals",
+      "on": {
+        "pass": "calculate_payroll_totals",
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "calculate_payroll_totals",
+      "type": "compute_amount",
+      "role": "payroll_specialist",
+      "params": {
+        "var": "total_net_payroll",
+        "expr": "sum(base_pay + overtime_pay - tax_deductions)"
+      },
+      "guidance": "Compute gross pay, overtime premiums, statutory deductions, and net wage totals from timesheet_summary hours and contract wage rates.",
+      "next": "draft_payroll_sheet"
+    },
+    {
+      "id": "draft_payroll_sheet",
+      "type": "create_document",
+      "role": "payroll_specialist",
+      "params": {
+        "doc": "payroll_register",
+        "doc_type": [
+          "payroll"
+        ]
+      },
+      "guidance": "Draft the payroll register using the calculated amounts and timesheet data. Explicitly cite timesheet_summary as the source document.",
+      "next": "request_payroll_authorization"
+    },
+    {
+      "id": "request_payroll_authorization",
+      "type": "request_approval",
+      "role": "payroll_specialist",
+      "params": {
+        "id": "appr_payroll",
+        "doc": "payroll_register",
+        "approval_type": [
+          "payroll_distribution"
+        ]
+      },
+      "guidance": "Submit the completed payroll register for executive review and disbursement approval.",
+      "next": "review_payroll"
+    },
+    {
+      "id": "review_payroll",
+      "type": "decide_approval",
+      "role": "finance_manager",
+      "params": {
+        "approval": "appr_payroll",
+        "decision": "payroll_decision"
+      },
+      "guidance": "Review the payroll register against department wage budgets and authorize or reject salary disbursement.",
+      "next": "disburse_salaries",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "review_payroll",
+        "approval": "appr_payroll"
+      }
+    },
+    {
+      "id": "disburse_salaries",
+      "type": "pay",
+      "role": "payroll_specialist",
+      "params": {
+        "id": "pay_payroll_run",
+        "request": "payroll_register",
+        "approval": "appr_payroll"
+      },
+      "guidance": "Execute the batch salary payment to designated employee bank accounts under the approved payroll authorization.",
+      "next": "send_pay_slips"
+    },
+    {
+      "id": "send_pay_slips",
+      "type": "notify",
+      "role": "payroll_specialist",
+      "params": {
+        "ref": "payroll_register",
+        "to": "employees",
+        "approval": "appr_payroll"
+      },
+      "guidance": "Distribute electronic pay slips and payout confirmations to employees included in the approved payroll register.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payroll processing halted due to invalid employee status in timesheet"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payroll distribution was rejected by finance management"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payroll disbursed and employee pay slips delivered successfully"
+      }
+    }
+  ]
+}

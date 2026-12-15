@@ -1,0 +1,316 @@
+{
+  "id": "quote_to_cash",
+  "name": "Quote to cash",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external"
+    },
+    {
+      "id": "sales_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "sales_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "sales_order_approval"
+        ]
+      }
+    },
+    {
+      "id": "warehouse_clerk",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Quote to cash"
+      },
+      "next": "record_customer_rfq"
+    },
+    {
+      "id": "record_customer_rfq",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_rfq",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "next": "draft_sales_quotation"
+    },
+    {
+      "id": "draft_sales_quotation",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_quotation",
+        "doc_type": "quotation",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales quotation naming the customer RFQ as its source. Retrieve wholesale price tiers and item master data from records, leaving unspecified terms blank.",
+      "next": "record_customer_order"
+    },
+    {
+      "id": "record_customer_order",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_order",
+        "doc_type": "sales_order",
+        "event_kind": "RECEIVED"
+      },
+      "next": "draft_sales_order"
+    },
+    {
+      "id": "draft_sales_order",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_order",
+        "doc_type": "sales_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales order naming the sales quotation and customer order as its sources. Copy agreed line items, quantities, and payment terms without inventing values.",
+      "next": "calculate_order_total"
+    },
+    {
+      "id": "calculate_order_total",
+      "type": "compute_amount",
+      "role": "sales_agent",
+      "params": {
+        "var": "total_order_amount",
+        "expr": "sum(sales_order.lines.quantity * sales_order.lines.unit_price)"
+      },
+      "guidance": "Calculate the total order amount from the sales order line items and their unit prices.",
+      "next": "check_customer_credit"
+    },
+    {
+      "id": "check_customer_credit",
+      "type": "check",
+      "role": "sales_agent",
+      "params": {
+        "expr": "customer.credit_limit >= customer.outstanding_balance + total_order_amount",
+        "ref": "customer_order",
+        "flag_reason": "Customer outstanding balance plus new order amount exceeds the approved credit limit"
+      },
+      "guidance": "Check that customer credit limit covers outstanding balance plus the total order amount. Flag if the limit is exceeded.",
+      "next": "request_order_approval",
+      "on": {
+        "flag": "stop_credit_flagged"
+      }
+    },
+    {
+      "id": "request_order_approval",
+      "type": "request_approval",
+      "role": "sales_agent",
+      "params": {
+        "id": "appr_sales_order",
+        "doc": "sales_order",
+        "approval_type": [
+          "sales_order_approval"
+        ]
+      },
+      "guidance": "Submit the sales order for manager approval; the drafter does not approve the order.",
+      "next": "manager_approval"
+    },
+    {
+      "id": "manager_approval",
+      "type": "decide_approval",
+      "role": "sales_manager",
+      "params": {
+        "approval": "appr_sales_order",
+        "decision": "sales_order_decision"
+      },
+      "guidance": "The sales manager reviews the order pricing and credit profile, then approves or rejects the order.",
+      "next": "notify_order_confirmation",
+      "on": {
+        "approved": "notify_order_confirmation",
+        "rejected": "stop_order_rejected",
+        "pending": "wait_order_approval"
+      }
+    },
+    {
+      "id": "wait_order_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_approval",
+        "approval": "appr_sales_order"
+      }
+    },
+    {
+      "id": "stop_order_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Sales order was rejected by the sales manager"
+      }
+    },
+    {
+      "id": "stop_credit_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Customer credit check failed and was flagged"
+      }
+    },
+    {
+      "id": "notify_order_confirmation",
+      "type": "notify",
+      "role": "sales_agent",
+      "params": {
+        "ref": "sales_order",
+        "to": "customer",
+        "approval": "appr_sales_order"
+      },
+      "guidance": "Notify the customer that their order has been confirmed and approved, referencing the approved sales order.",
+      "next": "fulfill_goods_issue"
+    },
+    {
+      "id": "fulfill_goods_issue",
+      "type": "create_document",
+      "role": "warehouse_clerk",
+      "params": {
+        "doc": "goods_issue",
+        "doc_type": "goods_issue",
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "The warehouse clerk prepares and records the goods issue reflecting items physically packed and dispatched against the sales order.",
+      "next": "draft_sales_invoice"
+    },
+    {
+      "id": "draft_sales_invoice",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_invoice",
+        "doc_type": "sales_invoice",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales invoice naming the sales order and goods issue as its sources. Use prices from the sales order and quantities from the goods issue.",
+      "next": "reconcile_invoice"
+    },
+    {
+      "id": "reconcile_invoice",
+      "type": "reconcile",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_invoice",
+        "ordered": "sales_order",
+        "received": "goods_issue"
+      },
+      "guidance": "Reconcile quantities and amounts on the sales invoice against the sales order and the goods issue. Flag any mismatch.",
+      "next": "record_customer_payment"
+    },
+    {
+      "id": "record_customer_payment",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "remittance_receipt",
+        "doc_type": "cash_receipt",
+        "event_kind": "RECEIVED"
+      },
+      "next": "check_payment_amount"
+    },
+    {
+      "id": "check_payment_amount",
+      "type": "check",
+      "role": "sales_agent",
+      "params": {
+        "expr": "remittance_receipt.amount == sales_invoice.total_amount",
+        "ref": "remittance_receipt",
+        "flag_reason": "Payment received amount does not match the sales invoice total"
+      },
+      "guidance": "Check that the remittance receipt amount matches the sales invoice total amount. Flag if there is a discrepancy.",
+      "next": "update_sales_order_status",
+      "on": {
+        "flag": "stop_payment_mismatch"
+      }
+    },
+    {
+      "id": "stop_payment_mismatch",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payment remittance amount does not match invoice total"
+      }
+    },
+    {
+      "id": "update_sales_order_status",
+      "type": "update_status",
+      "role": "sales_agent",
+      "params": {
+        "table": "document",
+        "key": "sales_order",
+        "status": "Executed"
+      },
+      "guidance": "Update the sales order document status to Executed after delivery and payment have been verified.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Quote to cash process completed with fulfillment and payment reconciled"
+      }
+    }
+  ]
+}

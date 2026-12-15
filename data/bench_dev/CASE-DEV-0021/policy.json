@@ -1,0 +1,31 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "stock_transfer",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-WH"
+        }
+      ]
+    },
+    {
+      "approval_type": "transfer_adjustment",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 20000000,
+          "approver": "HEAD-WH"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

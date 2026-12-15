@@ -1,0 +1,28 @@
+{
+  "case_id": "CASE-DEV-0003",
+  "title": "Buying a server for a software company when the quotation is higher than the approved price",
+  "industry": "software_it",
+  "department": "fixed_assets",
+  "process": "asset_acquisition",
+  "situation_group": "exception",
+  "situation_tags": [
+    "price_mismatch"
+  ],
+  "status": "draft_v1",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "51b48239e578",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 8,
+    "critic_repairs": 3,
+    "run_id": "dev-v1",
+    "fixups": []
+  }
+}

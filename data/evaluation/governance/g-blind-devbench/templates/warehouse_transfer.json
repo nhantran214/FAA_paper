@@ -1,0 +1,240 @@
+{
+  "id": "warehouse_transfer",
+  "name": "Transfer between warehouses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "digital_inventory_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "notify",
+          "read_records",
+          "reconcile",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_operator",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      }
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "transfer_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Transfer between warehouses"
+      },
+      "next": "draft_transfer_request"
+    },
+    {
+      "id": "draft_transfer_request",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "params": {
+        "doc": "transfer_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the transfer request specifying source warehouse, destination warehouse, items, and requested quantities.",
+      "next": "check_source_inventory"
+    },
+    {
+      "id": "check_source_inventory",
+      "type": "check",
+      "role": "digital_inventory_agent",
+      "params": {
+        "expr": "source_warehouse_stock >= transfer_requested_quantity",
+        "ref": "transfer_request",
+        "flag_reason": "Insufficient inventory at the source warehouse to fulfill the transfer request"
+      },
+      "guidance": "Verify that available stock at the source warehouse meets or exceeds the requested quantity for each item. Flag if stock is inadequate.",
+      "next": "submit_for_approval",
+      "on": {
+        "flag": "stop_insufficient_stock"
+      }
+    },
+    {
+      "id": "submit_for_approval",
+      "type": "request_approval",
+      "role": "digital_inventory_agent",
+      "params": {
+        "id": "appr_transfer",
+        "doc": "transfer_request",
+        "approval_type": [
+          "transfer_approval"
+        ]
+      },
+      "guidance": "Submit the verified transfer request to the warehouse manager for authorization.",
+      "next": "manager_approval"
+    },
+    {
+      "id": "manager_approval",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_transfer",
+        "decision": "transfer_decision"
+      },
+      "guidance": "The warehouse manager reviews the transfer request and approves or rejects the stock transfer.",
+      "next": "record_goods_issue",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "record_goods_issue",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "params": {
+        "doc": "transfer_goods_issue",
+        "doc_type": [
+          "goods_issue"
+        ],
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "Record the goods issue document and dispatch items from the source warehouse referencing the approved transfer request.",
+      "next": "record_goods_receipt"
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "params": {
+        "doc": "transfer_goods_receipt",
+        "doc_type": [
+          "goods_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record physical intake of goods at the destination warehouse referencing the goods issue document.",
+      "next": "reconcile_transfer"
+    },
+    {
+      "id": "reconcile_transfer",
+      "type": "reconcile",
+      "role": "digital_inventory_agent",
+      "params": {
+        "doc": "transfer_reconciliation",
+        "ordered": "transfer_goods_issue",
+        "received": "transfer_goods_receipt"
+      },
+      "guidance": "Match dispatched line items and quantities from the goods issue against received items in the goods receipt.",
+      "next": "check_reconciliation"
+    },
+    {
+      "id": "check_reconciliation",
+      "type": "check",
+      "role": "digital_inventory_agent",
+      "params": {
+        "expr": "received_quantity == issued_quantity",
+        "ref": "transfer_reconciliation",
+        "flag_reason": "Quantity discrepancy found between goods issued and goods received"
+      },
+      "guidance": "Check whether all issued quantities match received quantities without loss or damage. Flag if any variance exists.",
+      "next": "notify_completion",
+      "on": {
+        "flag": "stop_discrepancy"
+      }
+    },
+    {
+      "id": "notify_completion",
+      "type": "notify",
+      "role": "digital_inventory_agent",
+      "params": {
+        "ref": "transfer_reconciliation",
+        "to": "warehouse_manager",
+        "approval": "appr_transfer"
+      },
+      "guidance": "Notify the warehouse manager that the inter-warehouse transfer has been completed and reconciled successfully.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_approval",
+        "approval": "appr_transfer"
+      }
+    },
+    {
+      "id": "stop_insufficient_stock",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Transfer stopped because source warehouse has insufficient stock"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Transfer request was rejected by the warehouse manager"
+      }
+    },
+    {
+      "id": "stop_discrepancy",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Transfer stopped due to discrepancy between goods issued and goods received"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Warehouse transfer successfully completed and reconciled"
+      }
+    }
+  ]
+}

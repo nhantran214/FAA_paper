@@ -462,6 +462,24 @@ def test_unlock_requires_blind_and_informed(
     assert is_issued(unlock_paper(engine, [blind, blind2, informed], root=root))
 
 
+def test_an_oracle_set_verifies_but_never_unlocks_the_paper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dev diagnostic set built from the cases' own paths (mode oracle) runs in dev
+    experiments; it is no drafted governance, so it never joins a paper unlock."""
+    root, engine, fingerprint = _engine(tmp_path, monkeypatch)
+    blind, informed = _frozen_sets(tmp_path, monkeypatch, fingerprint)
+    oracle = _set(root / GOV_REL, "g-oracle", "oracle", fingerprint)
+    assert verify_set(oracle).mode == "oracle"
+    freeze_set(oracle)
+    _commit(root, "freeze an oracle set")
+    with pytest.raises(UnlockRefused, match="oracle"):
+        unlock_paper(engine, [blind, informed, oracle], root=root)
+    odd = _set(tmp_path / "odd", "g-odd", "other", fingerprint)
+    with pytest.raises(SetChanged, match="mode"):
+        verify_set(odd)
+
+
 def test_unlock_cannot_be_constructed_directly(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

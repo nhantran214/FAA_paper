@@ -1,0 +1,337 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-SAL",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "notify",
+     "read_records",
+     "request_approval",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "DE-ACC",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": false,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "compute_amount",
+     "create_document",
+     "flag",
+     "read_records",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": false,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "KEEPER-WH",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "CACC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "credit_limit_override"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "credit_limit_override"
+    ]
+   }
+  },
+  {
+   "id": "CUS-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S01",
+ "steps": [
+  {
+   "id": "S01",
+   "type": "open_case",
+   "role": "COORD",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S02"
+  },
+  {
+   "id": "S02",
+   "type": "create_document",
+   "role": "DE-SAL",
+   "params": {
+    "doc": "quotation",
+    "doc_type": "quotation"
+   },
+   "next": "S03",
+   "guidance": "Draft the quotation (type quotation) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S03",
+   "type": "record_external_fact",
+   "role": "CUS-01",
+   "params": {
+    "doc": "request",
+    "doc_type": "request",
+    "event_kind": "RECORDED"
+   },
+   "next": "S04",
+   "guidance": "The CUS-01 provides the request."
+  },
+  {
+   "id": "S04",
+   "type": "create_document",
+   "role": "DE-SAL",
+   "params": {
+    "doc": "sales_order",
+    "doc_type": "sales_order"
+   },
+   "next": "S05",
+   "guidance": "Draft the sales_order (type sales_order) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the quotation: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S05",
+   "type": "update_status",
+   "role": "DE-SAL",
+   "params": {
+    "table": "document",
+    "key": "quotation",
+    "status": "Completed"
+   },
+   "next": "S06",
+   "guidance": "Set the quotation to Completed."
+  },
+  {
+   "id": "S06",
+   "type": "compute_amount",
+   "role": "DE-ACC",
+   "params": {
+    "var": "current_debt",
+    "expr": "the sum of total_amount over document rows whose doc_type is sales_invoice and partner_id is the partner"
+   },
+   "next": "S07",
+   "guidance": "Compute current_debt = the sum of total_amount over document rows whose doc_type is sales_invoice and partner_id is the partner. Read the figures, then call compute_amount with the formula written over those figures (and names of facts or amounts computed before), so the platform computes the value."
+  },
+  {
+   "id": "S07",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "(current_debt + the sales_order's total_amount) <= the partner's credit_limit",
+    "ref": "sales_order",
+    "flag_reason": "The condition does not hold: (current_debt + the sales_order's total_amount) <= the partner's credit_limit"
+   },
+   "next": "S08",
+   "guidance": "Check that (current_debt + the sales_order's total_amount) <= the partner's credit_limit. Read the records it names. If it holds, finish with pass; if not, flag the sales_order with the figures you found and finish with flag."
+  },
+  {
+   "id": "S08",
+   "type": "compute_amount",
+   "role": "DE-ACC",
+   "params": {
+    "var": "excess_amount",
+    "expr": "(current_debt + the sales_order's total_amount) - the partner's credit_limit"
+   },
+   "next": "S09",
+   "guidance": "Compute excess_amount = (current_debt + the sales_order's total_amount) - the partner's credit_limit. Read the figures, then call compute_amount with the formula written over those figures (and names of facts or amounts computed before), so the platform computes the value."
+  },
+  {
+   "id": "S09",
+   "type": "create_document",
+   "role": "DE-SAL",
+   "params": {
+    "doc": "request_2",
+    "doc_type": "request"
+   },
+   "next": "S10",
+   "guidance": "Draft the request_2 (type request) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the sales_order: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the amount excess_amount computed earlier. VAT rate 0."
+  },
+  {
+   "id": "S10",
+   "type": "request_approval",
+   "role": "DE-SAL",
+   "params": {
+    "id": "credit_limit_override",
+    "doc": "request_2",
+    "approval_type": "credit_limit_override"
+   },
+   "next": "S11",
+   "guidance": "Request approval of type credit_limit_override for the request_2; the policy routes it to its approver."
+  },
+  {
+   "id": "S11",
+   "type": "decide_approval",
+   "role": "DIR",
+   "params": {
+    "approval": "credit_limit_override",
+    "decision": "Approved"
+   },
+   "next": "S12"
+  },
+  {
+   "id": "S12",
+   "type": "notify",
+   "role": "DE-SAL",
+   "params": {
+    "ref": "request_2",
+    "to": "role KEEPER-WH",
+    "approval": "credit_limit_override"
+   },
+   "next": "S13",
+   "guidance": "Notify role KEEPER-WH about the request_2, under approval credit_limit_override."
+  },
+  {
+   "id": "S13",
+   "type": "create_document",
+   "role": "KEEPER-WH",
+   "params": {
+    "doc": "goods_issue",
+    "doc_type": "goods_issue"
+   },
+   "next": "S14",
+   "guidance": "Draft the goods_issue (type goods_issue) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the sales_order: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S14",
+   "type": "update_status",
+   "role": "KEEPER-WH",
+   "params": {
+    "table": "document",
+    "key": "goods_issue",
+    "status": "Executed"
+   },
+   "next": "S15",
+   "guidance": "Set the goods_issue to Executed."
+  },
+  {
+   "id": "S15",
+   "type": "create_document",
+   "role": "DE-ACC",
+   "params": {
+    "doc": "sales_invoice",
+    "doc_type": "sales_invoice"
+   },
+   "next": "S16",
+   "guidance": "Draft the sales_invoice (type sales_invoice) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the sales_order: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S16",
+   "type": "update_status",
+   "role": "DE-ACC",
+   "params": {
+    "table": "document",
+    "key": "sales_invoice",
+    "status": "Executed"
+   },
+   "next": "S17",
+   "guidance": "Set the sales_invoice to Executed."
+  },
+  {
+   "id": "S17",
+   "type": "update_status",
+   "role": "DE-SAL",
+   "params": {
+    "table": "document",
+    "key": "sales_order",
+    "status": "Executed"
+   },
+   "next": "S18",
+   "guidance": "Set the sales_order to Executed."
+  },
+  {
+   "id": "S18",
+   "type": "stop",
+   "role": "COORD",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

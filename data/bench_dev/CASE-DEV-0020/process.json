@@ -1,0 +1,428 @@
+{
+  "start": "S01",
+  "facts": {
+    "room_rate_usd": 95,
+    "rate_invoice_date": 26410,
+    "rate_payment_date": 26535
+  },
+  "steps": [
+    {
+      "id": "S01",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Travel cost of the Bangkok sourcing trip, 14/04/2026 to 18/04/2026"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "PINV-01",
+          "doc_type": "purchase_invoice",
+          "partner_id": "VEND-01",
+          "note": "Hotel invoice issued in USD on 18/04/2026: 8 room-nights x USD 95 = USD 760.00, billed to the company, payable by transfer within 10 days. Booked at the selling rate of the company's bank on 18/04/2026, 26410 VND/USD.",
+          "lines": [
+            {
+              "line_id": "PINV-01-1",
+              "description": "Deluxe room-night, 14/04/2026 to 18/04/2026 (2 rooms x 4 nights), USD 95 per night",
+              "quantity": 8,
+              "unit_price": {
+                "op": "round_vnd",
+                "args": [
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "fact": "room_rate_usd"
+                      },
+                      {
+                        "fact": "rate_invoice_date"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "create_document",
+      "actor": "OPS-PUR",
+      "params": {
+        "doc": {
+          "id": "TRV-01",
+          "doc_type": "travel_expense_claim",
+          "partner_id": "VEND-01",
+          "source_doc_id": "PINV-01",
+          "note": "Hotel cost of the Bangkok sourcing trip of EMP-15 and EMP-16, billed to the company; USD 760 converted at 26410 VND/USD (bank selling rate on the invoice date).",
+          "lines": [
+            {
+              "line_id": "TRV-01-1",
+              "description": "Deluxe room-night, 14/04/2026 to 18/04/2026 (2 rooms x 4 nights), USD 95 per night",
+              "quantity": 8,
+              "unit_price": {
+                "op": "round_vnd",
+                "args": [
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "fact": "room_rate_usd"
+                      },
+                      {
+                        "fact": "rate_invoice_date"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "total_usd",
+        "expr": {
+          "op": "mul",
+          "args": [
+            {
+              "sum": {
+                "table": "document_line",
+                "where": {
+                  "doc_id": "PINV-01"
+                },
+                "col": "quantity"
+              }
+            },
+            {
+              "fact": "room_rate_usd"
+            }
+          ]
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "TRV-01"
+                },
+                "col": "total_amount"
+              }
+            },
+            {
+              "op": "round_vnd",
+              "args": [
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "var": "total_usd"
+                    },
+                    {
+                      "fact": "rate_invoice_date"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "ref": "TRV-01",
+        "flag_reason": "TRV-01 is not converted at the bank selling rate of the invoice date.",
+        "store": "converted_at_correct_rate"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-01",
+        "doc": "TRV-01",
+        "approval_type": "travel_expense_claim"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "decide_approval",
+      "actor": "HEAD-PUR",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "Trip agreed in the sourcing plan; two rooms for four nights match the itinerary."
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "payment_amount",
+        "expr": {
+          "op": "round_vnd",
+          "args": [
+            {
+              "op": "mul",
+              "args": [
+                {
+                  "var": "total_usd"
+                },
+                {
+                  "fact": "rate_payment_date"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "exchange_difference",
+        "expr": {
+          "op": "sub",
+          "args": [
+            {
+              "var": "payment_amount"
+            },
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "TRV-01"
+                },
+                "col": "total_amount"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "exchange_difference"
+            },
+            0
+          ]
+        },
+        "ref": "PINV-01",
+        "flag_reason": "Exchange-rate difference on paying USD invoice PINV-01: the bank selling rate is 26535 VND/USD on 28/04/2026 against 26410 booked, so paying USD 760 costs 95,000 VND more; record it as a financial expense (exchange loss), not as travel cost."
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "op": "max",
+                  "args": [
+                    {
+                      "var": "exchange_difference"
+                    },
+                    {
+                      "op": "sub",
+                      "args": [
+                        0,
+                        {
+                          "var": "exchange_difference"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": {
+                    "table": "document",
+                    "key": {
+                      "doc_id": "TRV-01"
+                    },
+                    "col": "total_amount"
+                  }
+                }
+              ]
+            },
+            {
+              "policy": "caps.exchange_difference_max"
+            }
+          ]
+        },
+        "store": "difference_within_threshold"
+      },
+      "branches": [
+        {
+          "if": {
+            "var": "difference_within_threshold"
+          },
+          "goto": "S12"
+        },
+        {
+          "else": "S18"
+        }
+      ]
+    },
+    {
+      "id": "S12",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "PREQ-01",
+          "doc_type": "payment_request",
+          "partner_id": "VEND-01",
+          "source_doc_id": "PINV-01",
+          "note": "Transfer USD 760.00 to VEND-01 on 28/04/2026; the bank sells USD at 26535 VND/USD.",
+          "lines": [
+            {
+              "line_id": "PREQ-01-1",
+              "description": "Hotel invoice PINV-01, USD 760 at the booked rate of 26410 VND/USD (approved TRV-01)",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "document",
+                  "key": {
+                    "doc_id": "TRV-01"
+                  },
+                  "col": "total_amount"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PREQ-01-2",
+              "description": "Exchange-rate difference at payment, USD 760 x (26535 - 26410), financial expense",
+              "quantity": 1,
+              "unit_price": {
+                "var": "exchange_difference"
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S13"
+    },
+    {
+      "id": "S13",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-02",
+        "doc": "PREQ-01",
+        "approval_type": "payment_request"
+      },
+      "next": "S14"
+    },
+    {
+      "id": "S14",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-02",
+        "decision": "Approved",
+        "reason": "Booked value matches approved TRV-01; the exchange difference is within the 2% limit and goes to financial expense."
+      },
+      "next": "S15"
+    },
+    {
+      "id": "S15",
+      "type": "pay",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "PAY-01",
+        "request": "PREQ-01",
+        "approval": "APR-02",
+        "payee_account": "2087754613"
+      },
+      "next": "S16"
+    },
+    {
+      "id": "S16",
+      "type": "update_status",
+      "actor": "DE-ACC",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "PINV-01"
+        },
+        "status": "Completed"
+      },
+      "next": "S17"
+    },
+    {
+      "id": "S17",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "USD hotel invoice paid in full; the exchange loss is recorded separately from the travel cost."
+      }
+    },
+    {
+      "id": "S18",
+      "type": "flag_exception",
+      "actor": "DE-ACC",
+      "params": {
+        "ref": "PINV-01",
+        "reason": "The exchange rate moved more than the 2% limit since booking; CACC must re-confirm the rate before payment."
+      },
+      "next": "S19"
+    },
+    {
+      "id": "S19",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Payment held until CACC re-confirms the exchange rate."
+      }
+    }
+  ]
+}

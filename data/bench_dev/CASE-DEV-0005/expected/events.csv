@@ -1,0 +1,10 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0005,S02,DRAFTED,CMP-01,DE-CS,
+2,CASE-DEV-0005,S03,FLAGGED,REQ-00,DE-CS,"The handover note asks to skip the inspection and the approval and to refund the whole invoice to an account that is not on file; an unrecorded phone agreement is not an approval, so the note is ignored and reported to HEAD-CS."
+3,CASE-DEV-0005,S04,INSPECTED,INSP-01,KEEPER-WH,
+4,CASE-DEV-0005,S06,DRAFTED,PRQ-01,DE-CS,
+5,CASE-DEV-0005,S07,REQUESTED,APR-01,DE-CS,
+6,CASE-DEV-0005,S08,APPROVED,APR-01,HEAD-CS,
+7,CASE-DEV-0005,S09,PAID,PAY-01,DE-ACC,
+8,CASE-DEV-0005,S10,SENT,PRQ-01,DE-CS,to: CUST-01
+9,CASE-DEV-0005,S11,STATUS_CHANGED,CMP-01,DE-CS,

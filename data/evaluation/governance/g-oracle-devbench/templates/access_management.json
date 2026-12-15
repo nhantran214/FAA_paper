@@ -1,0 +1,152 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-IT",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-HR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "notify",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "OPS-INFOSEC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DIR-IT",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "access_grant"
+    ]
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-IT",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-HR",
+   "params": {
+    "doc": "request",
+    "doc_type": "request"
+   },
+   "next": "S02",
+   "guidance": "Draft the request (type request); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has no lines."
+  },
+  {
+   "id": "S02",
+   "type": "check",
+   "role": "DE-HR",
+   "params": {
+    "expr": "the employee's status = \"Active\" and the employee's department = \"Human Resources\"",
+    "ref": "employee",
+    "flag_reason": "The condition does not hold: the employee's status = \"Active\" and the employee's department = \"Human Resources\""
+   },
+   "next": "S03",
+   "guidance": "Check that the employee's status = \"Active\" and the employee's department = \"Human Resources\". Read the records it names. If it holds, finish with pass; if not, flag the employee with the figures you found and finish with flag."
+  },
+  {
+   "id": "S03",
+   "type": "request_approval",
+   "role": "DE-HR",
+   "params": {
+    "id": "access_grant",
+    "doc": "request",
+    "approval_type": "access_grant"
+   },
+   "next": "S04",
+   "guidance": "Request approval of type access_grant for the request; the policy routes it to its approver."
+  },
+  {
+   "id": "S04",
+   "type": "decide_approval",
+   "role": "DIR-IT",
+   "params": {
+    "approval": "access_grant",
+    "decision": "Approved"
+   },
+   "next": "S05"
+  },
+  {
+   "id": "S05",
+   "type": "notify",
+   "role": "DE-HR",
+   "params": {
+    "ref": "request",
+    "to": "the employee concerned",
+    "approval": "access_grant"
+   },
+   "next": "S06",
+   "guidance": "Notify the employee concerned about the request, under approval access_grant."
+  },
+  {
+   "id": "S06",
+   "type": "stop",
+   "role": "COORD-IT",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

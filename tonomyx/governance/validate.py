@@ -19,7 +19,10 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from tonomyx.core.schema import load_core_schema
 from tonomyx.enforce.ceiling import AUTONOMY_ORDER, PLATFORM_CEILING
+from tonomyx.enforce.tokens import STEP_NEEDS
+from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, NOT_FOR_DIGITAL_EMPLOYEES
 
 from .binding import BindingError, map_roles
 from .pack import CompanyPack
@@ -27,6 +30,9 @@ from .template import OUTCOME_KEYS, ProcessTemplate, TemplateStep, _step_types
 
 _CONCRETE_ID = re.compile(r"^[A-Z]{2,}[A-Z0-9-]*-\d+$")
 _TERMINAL = ("stop", "wait")
+# Step types that make a document: their doc_type must be declared, from the vocabulary.
+_DOCUMENT_STEPS = ("create_document", "record_external_fact")
+_VOCAB = load_core_schema().vocab
 
 
 @dataclass(frozen=True)
@@ -146,6 +152,9 @@ def _steps(t: ProcessTemplate, pack: CompanyPack | None) -> list[Finding]:
                 if not isinstance(name, str) or name not in table:
                     out.append(_err("UNKNOWN_POLICY_KEY", where,
                                     f"step {s.id!r} names {param} {name!r}, which the pack lacks"))
+        out += _vocabulary(s, where)
+        if role is not None and role.kind == "digital":
+            out += _digital(s, role.scope.tools if role.scope else frozenset(), where)
         if optional_role.get(s.role) and not s.optional:
             out.append(_err("OPTIONAL_ROLE", where,
                             f"step {s.id!r} is not optional, but its role {s.role!r} is: a run "
@@ -153,6 +162,63 @@ def _steps(t: ProcessTemplate, pack: CompanyPack | None) -> list[Finding]:
         if kind_of.get(s.role) == "digital" and not s.guidance.strip():
             out.append(Finding("warning", "NO_GUIDANCE", where,
                                f"step {s.id!r} of a digital employee has no guidance"))
+    return out
+
+
+def _declared(value: Any) -> list[Any]:
+    return list(value) if isinstance(value, list | tuple) else [value]
+
+
+def _vocabulary(s: TemplateStep, where: str) -> list[Finding]:
+    """A document step declares its doc_type, and every doc_type, event kind and status a
+    step declares is one the tools accept (they refuse any other, so a run could not do it)."""
+    out: list[Finding] = []
+    if s.type in _DOCUMENT_STEPS:
+        if "doc_type" not in s.params:
+            out.append(_err("MISSING_DOC_TYPE", where,
+                            f"step {s.id!r} of type {s.type!r} declares no doc_type; give one"
+                            f" of {sorted(_VOCAB['document.doc_type'])}"))
+        else:
+            unknown = [v for v in _declared(s.params["doc_type"])
+                       if v not in _VOCAB["document.doc_type"]]
+            if unknown:
+                out.append(_err("UNKNOWN_DOC_TYPE", where,
+                                f"step {s.id!r} declares doc_type {unknown}, not among"
+                                f" {sorted(_VOCAB['document.doc_type'])}"))
+    kind = s.params.get("event_kind")
+    if s.type in _DOCUMENT_STEPS and "event_kind" in s.params and kind not in DOCUMENT_EVENT_KINDS:
+        out.append(_err("UNKNOWN_EVENT_KIND", where,
+                        f"step {s.id!r} records event_kind {kind!r}, not among"
+                        f" {sorted(DOCUMENT_EVENT_KINDS)}"))
+    if s.type == "update_status" and isinstance(s.params.get("table"), str):
+        allowed = _VOCAB.get(f"{s.params['table']}.status")
+        if allowed is not None and "status" in s.params:
+            unknown = [v for v in _declared(s.params["status"]) if v not in allowed]
+            if unknown:
+                out.append(_err("UNKNOWN_STATUS", where,
+                                f"step {s.id!r} sets {s.params['table']} status {unknown},"
+                                f" not among {sorted(allowed)}"))
+    return out
+
+
+def _digital(s: TemplateStep, tools: frozenset[str], where: str) -> list[Finding]:
+    """A digital employee's step: its role holds the tools the step type needs (a task token
+    grants only the role's tools, so a check without ``flag`` can never record its flag), and
+    it sets no status a platform rule keeps from digital employees (a decision already moves
+    the document; the tool would refuse the step)."""
+    out: list[Finding] = []
+    lacking = STEP_NEEDS.get(s.type, frozenset()) - tools
+    if lacking:
+        out.append(_err("MISSING_TOOL", where,
+                        f"step {s.id!r} of type {s.type!r} needs tools {sorted(lacking)}, which"
+                        f" the scope of digital role {s.role!r} lacks"))
+    if s.type == "update_status" and "status" in s.params:
+        forbidden = [v for v in _declared(s.params["status"]) if v in NOT_FOR_DIGITAL_EMPLOYEES]
+        if forbidden:
+            out.append(_err("FORBIDDEN_STATUS", where,
+                            f"step {s.id!r} makes digital role {s.role!r} set status {forbidden}:"
+                            f" platform rule 1 keeps {sorted(NOT_FOR_DIGITAL_EMPLOYEES)} from"
+                            f" digital employees (a decision already moves the document)"))
     return out
 
 

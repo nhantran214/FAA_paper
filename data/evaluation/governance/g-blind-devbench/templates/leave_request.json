@@ -1,0 +1,169 @@
+{
+  "id": "leave_request",
+  "name": "Leave request",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "applicant",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "hr_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee"
+        ],
+        "draft": [],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "store_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "leave_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Leave request"
+      },
+      "next": "submit_leave_request"
+    },
+    {
+      "id": "submit_leave_request",
+      "type": "create_document",
+      "role": "applicant",
+      "params": {
+        "doc": "leave_request_doc",
+        "doc_type": "leave_request",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Submit the leave request specifying the leave type, start date, end date, and reason.",
+      "next": "check_leave_balance"
+    },
+    {
+      "id": "check_leave_balance",
+      "type": "check",
+      "role": "hr_assistant",
+      "params": {
+        "expr": "requested_days <= available_leave_balance",
+        "ref": "leave_request_doc",
+        "flag_reason": "Requested leave duration exceeds available leave quota"
+      },
+      "guidance": "Check the employee leave record to verify that the requested days do not exceed the remaining balance. Flag the document if the balance is insufficient.",
+      "next": "request_leave_approval",
+      "on": {
+        "flag": "stop_balance_flagged"
+      }
+    },
+    {
+      "id": "request_leave_approval",
+      "type": "request_approval",
+      "role": "hr_assistant",
+      "params": {
+        "id": "appr_leave",
+        "doc": "leave_request_doc",
+        "approval_type": [
+          "leave_approval"
+        ]
+      },
+      "guidance": "Submit the verified leave request to the store manager for review and decision.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "store_manager",
+      "params": {
+        "approval": "appr_leave",
+        "decision": "manager_decision"
+      },
+      "guidance": "The store manager reviews the leave request against store coverage schedules and approves or rejects it.",
+      "next": "notify_applicant",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_applicant",
+      "type": "notify",
+      "role": "hr_assistant",
+      "params": {
+        "ref": "leave_request_doc",
+        "to": "applicant",
+        "approval": "appr_leave"
+      },
+      "guidance": "Notify the employee that their leave request has been approved, only after approval has been granted.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_leave"
+      }
+    },
+    {
+      "id": "stop_balance_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Leave request stopped due to insufficient leave balance"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave request was rejected by the store manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave request was approved and the applicant has been notified"
+      }
+    }
+  ]
+}

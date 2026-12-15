@@ -8,7 +8,7 @@ from tests.tools_core.conftest import Conn, MakeCtx, one, rows, token
 from tonomyx.tools.core.approvals import decide_approval, request_approval
 from tonomyx.tools.core.documents import create_document, update_status
 from tonomyx.tools.core.settlement import notify, pay, reconcile
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 from tonomyx.tools.ports import RecordingMailSender
 
 pytestmark = pytest.mark.db
@@ -211,12 +211,13 @@ def test_notify_ref_must_be_the_approved_document_or_approval(
 ) -> None:
     mail = RecordingMailSender()
     _payment_request(make_ctx, approve=True)
-    for ref in (
-        "X-01",
-        "anything at all",
-        "PO-01",
-    ):  # another case's document, free text, another doc
-        with pytest.raises(ToolDenied, match="platform rule 4"):
+    # Another document of the case: the approval never clears news about it.
+    with pytest.raises(ToolDenied, match="platform rule 4"):
+        notify(make_ctx(mail=mail), ref="PO-01", to="SUP-01", approval_id="APR-01")
+    # Layer 2: a ref naming no record of the case (another case's document, free text, a
+    # template label) is a malformed argument the model may correct, not a refusal.
+    for ref in ("X-01", "anything at all", "payment_request"):
+        with pytest.raises(ArgumentError, match="names no document or approval"):
             notify(make_ctx(mail=mail), ref=ref, to="SUP-01", approval_id="APR-01")
     assert mail.sent == []
     assert notify(make_ctx(mail=mail), ref="APR-01", to="SUP-01", approval_id="APR-01") == {
@@ -301,10 +302,22 @@ def test_a_digital_employee_never_moves_a_paid_document(world: Conn, make_ctx: M
     pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
     world.execute("UPDATE core.document SET status = 'Executed' WHERE doc_id = 'PAY-01'")
     world.commit()
-    with pytest.raises(ToolDenied, match="PAY-01: it is paid"):
-        update_status(
-            make_ctx(), table="document", key={"doc_id": "PAY-01"}, status="Draft"
-        )
+    for status in ("Draft", "Cancelled"):
+        with pytest.raises(ToolDenied, match="PAY-01: it is paid"):
+            update_status(
+                make_ctx(), table="document", key={"doc_id": "PAY-01"}, status=status
+            )
+
+
+def test_a_digital_employee_closes_a_paid_document(world: Conn, make_ctx: MakeCtx) -> None:
+    """A paid request is carried out (dev case 0016): Executed, then Completed."""
+    _payment_request(make_ctx, approve=True)
+    pay(make_ctx(), payment_id="PMT-01", doc_id="PAY-01", approval_id="APR-01")
+    for status in ("Executed", "Completed"):
+        update_status(make_ctx(), table="document", key={"doc_id": "PAY-01"}, status=status)
+    assert one(world, "SELECT status FROM core.document WHERE doc_id = 'PAY-01'") == {
+        "status": "Completed"
+    }
 
 
 # --- carried over from the retired runtime's tests (tests/MIGRATION.md) -------------------

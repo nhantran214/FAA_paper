@@ -1,0 +1,47 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "purchase_order",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 100000000,
+          "approver": "HEAD-PUR"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    },
+    {
+      "approval_type": "supplier_account_change",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    },
+    {
+      "approval_type": "payment_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 300000000,
+          "approver": "CACC"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

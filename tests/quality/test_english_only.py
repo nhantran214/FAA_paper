@@ -105,6 +105,38 @@ def test_the_walker_never_lists_or_opens_a_real_case(tmp_path: Path,
     assert row and row[0][2] == 1
 
 
+def test_the_walker_reads_every_dev_bench_case(tmp_path: Path,
+                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    """Development cases are English throughout: the lock reads all of their files."""
+    case = tmp_path / "data" / "bench_dev" / "CASE-DEV-0001"
+    (case / "expected" / "final_state").mkdir(parents=True)
+    (case / "story.md").write_text("read", encoding="utf-8")
+    (case / "expected" / "final_state" / "document.csv").write_text("doc_no\n", "utf-8")
+    (tmp_path / "data" / "bench_dev" / "coverage.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(scan, "ROOT", tmp_path)
+    monkeypatch.setattr(scan, "_docs_tracked", lambda: [])
+    listed = [p.relative_to(tmp_path).as_posix() for p in scan.scope_files()]
+    assert listed == ["data/bench_dev/CASE-DEV-0001/expected/final_state/document.csv",
+                      "data/bench_dev/CASE-DEV-0001/story.md", "data/bench_dev/coverage.json"]
+
+
+def test_the_walker_never_opens_a_test_case_copied_into_the_dev_bench(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    dev = tmp_path / "data" / "bench_dev"
+    for name in ("CASE-V1-0002", "CASE-DEV-1", "notes"):
+        (dev / name / "expected").mkdir(parents=True)
+        (dev / name / "story.md").write_text("never read", encoding="utf-8")
+        (dev / name / "expected" / "events.csv").write_text("never read", encoding="utf-8")
+    (dev / "CASE-DEV-0001").mkdir()
+    (dev / "CASE-DEV-0001" / "story.md").write_text("read", encoding="utf-8")
+    (dev / "reference").mkdir()
+    (dev / "reference" / "laws.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(scan, "ROOT", tmp_path)
+    monkeypatch.setattr(scan, "_docs_tracked", lambda: [])
+    listed = [p.relative_to(tmp_path).as_posix() for p in scan.scope_files()]
+    assert listed == ["data/bench_dev/CASE-DEV-0001/story.md", "data/bench_dev/reference/laws.json"]
+
+
 def test_the_allow_list_names_a_reason_for_each_path() -> None:
     assert all(reason.strip() for reason in scan.ALLOW_LIST.values())
     assert all(reason.strip() for reason in scan.FILE_ALLOW_LIST.values())

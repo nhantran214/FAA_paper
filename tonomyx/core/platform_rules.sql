@@ -145,6 +145,8 @@ CREATE TRIGGER pr2_document BEFORE INSERT OR UPDATE ON core.document
 --     on the master tables; this covers the item's own item.unit_price);
 --   - the same item's price on a line of the source document (the line's
 --     document's source_doc_id), when that document belongs to the same case (R2i);
+--   - an amount of that same-case source: its total_amount or a line's line_amount
+--     (a request for the source's money, such as a payment of a payroll's total);
 --   - a value the platform released to the line's case in core.money_source.
 -- A digital employee can forge none of these: rule 5 shuts it out of the master
 -- tables and out of money_source. A person, an outside party or the engine may
@@ -171,6 +173,11 @@ LANGUAGE sql STABLE AS $$
     OR core.master_money_value(p_unit_price)
     OR EXISTS (SELECT 1 FROM core.money_source n
                WHERE n.case_id = p_case_id AND n.value = p_unit_price)
+    OR EXISTS (SELECT 1 FROM core.document src
+               WHERE src.doc_id = p_source_doc_id AND src.case_id = p_case_id
+                 AND (src.total_amount = p_unit_price
+                      OR EXISTS (SELECT 1 FROM core.document_line s
+                                 WHERE s.doc_id = src.doc_id AND s.line_amount = p_unit_price)))
     OR (p_item_id IS NOT NULL
         AND EXISTS (SELECT 1 FROM core.document_line s
                     JOIN core.document src ON src.doc_id = s.doc_id

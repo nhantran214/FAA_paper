@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-001,CASE-DEV-0001,REQ-001,access_grant,DE-HR,DIR-IT,,Approved,The request is valid and does not violate security rules

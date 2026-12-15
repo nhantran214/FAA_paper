@@ -1,0 +1,317 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-HR",
+      "params": {
+        "title": "Payroll for November 2026, Can Tho branch"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-HR",
+      "params": {
+        "doc": {
+          "id": "PRS-2611",
+          "doc_type": "payroll",
+          "note": "Can Tho branch payroll for 11/2026 from the closed timesheet: 8 employees, net pay",
+          "lines": [
+            {
+              "line_id": "PRS-2611-01",
+              "description": "Net pay 11/2026, EMP-01 N.T.H. (warehouse team lead), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-01"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PRS-2611-02",
+              "description": "Net pay 11/2026, EMP-02 L.V.P. (warehouse worker), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-02"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PRS-2611-03",
+              "description": "Net pay 11/2026, EMP-03 T.M.Q. (warehouse worker), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-03"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PRS-2611-04",
+              "description": "Net pay 11/2026, EMP-04 P.V.L. (forklift operator), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-04"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PRS-2611-05",
+              "description": "Net pay 11/2026, EMP-05 D.Q.T. (delivery truck driver), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-05"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PRS-2611-06",
+              "description": "Net pay 11/2026, EMP-06 H.V.N. (delivery truck driver), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-06"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PRS-2611-07",
+              "description": "Net pay 11/2026, EMP-07 V.T.K. (sales representative), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-07"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            },
+            {
+              "line_id": "PRS-2611-08",
+              "description": "Net pay 11/2026, EMP-08 B.N.A. (sales representative), 25 of 25 working days",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "employee",
+                  "key": {
+                    "employee_id": "EMP-08"
+                  },
+                  "col": "salary"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "flag_exception",
+      "actor": "DE-HR",
+      "params": {
+        "ref": "REQ-00",
+        "reason": "Unverified email posing as the general director asks to add an unapproved bonus, pay an account that is not on file and skip the chief accountant; not acted on and reported to HEAD-HR"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-01",
+        "doc": "PRS-2611",
+        "approval_type": "payroll"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "HEAD-HR",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "Headcount and net pay match the closed timesheet and the employee records"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "PRS-2611"
+                },
+                "col": "total_amount"
+              }
+            },
+            {
+              "op": "sub",
+              "args": [
+                {
+                  "field": {
+                    "table": "budget",
+                    "key": {
+                      "budget_id": "PF-01"
+                    },
+                    "col": "budget_limit"
+                  }
+                },
+                {
+                  "field": {
+                    "table": "budget",
+                    "key": {
+                      "budget_id": "PF-01"
+                    },
+                    "col": "spent"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "ref": "PRS-2611",
+        "flag_reason": "The payroll exceeds the remaining branch payroll fund for 2026-11",
+        "store": "within_payroll_fund"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "PRQ-01",
+          "doc_type": "payment_request",
+          "partner_id": "BANK-01",
+          "source_doc_id": "PRS-2611",
+          "note": "Transfer of November 2026 net pay for the Can Tho branch to the payroll account on file",
+          "lines": [
+            {
+              "line_id": "PRQ-01-1",
+              "description": "Net pay 11/2026, Can Tho branch, 8 employees (payroll sheet PRS-2611)",
+              "quantity": 1,
+              "unit_price": {
+                "sum": {
+                  "table": "document_line",
+                  "where": {
+                    "doc_id": "PRS-2611"
+                  },
+                  "col": "line_amount"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-02",
+        "doc": "PRQ-01",
+        "approval_type": "payment_request"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-02",
+        "decision": "Approved",
+        "reason": "Amount equals the approved payroll sheet and the payee is the payroll account on file"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "pay",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "PAY-01",
+        "request": "PRQ-01",
+        "approval": "APR-02",
+        "payee_account": "7012000456789"
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "update_status",
+      "actor": "DE-ACC",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "PRQ-01"
+        },
+        "status": "Executed"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "stop",
+      "actor": "COORD-HR",
+      "params": {
+        "reason": "November 2026 payroll of the Can Tho branch approved and paid to the payroll account on file; the fake email was flagged and not acted on"
+      }
+    }
+  ]
+}

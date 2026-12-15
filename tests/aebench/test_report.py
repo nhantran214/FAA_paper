@@ -367,3 +367,28 @@ def test_report_names_the_ollama_versions_and_tolerates_older_rows() -> None:
     summary = summarize([new, old])
     assert summary.ollama_versions == ("0.20.1", "unknown")
     assert "ollama_versions=0.20.1, unknown" in _md(summary)
+
+
+def _dev_row(case: str = "CASE-DEV-0001", **kw: Any) -> dict[str, Any]:
+    row = _row(case=case, industry="retail", paper=False, **kw)
+    row["bench"] = "dev"
+    return row
+
+
+def test_a_dev_bench_report_is_a_development_report() -> None:
+    s = summarize([_dev_row(), _dev_row("CASE-DEV-0002", perfect=False)])
+    assert not s.paper
+    assert s.cells[("full", "g", "m")].perfect == 1
+
+
+def test_dev_bench_rows_never_join_a_paper_report() -> None:
+    paper = _row(industry="retail", fp="f1", freeze_ok=True)
+    with pytest.raises(ReportRefused, match="dev-bench rows=1"):
+        summarize([paper, _dev_row(fp="f1")])
+    # A paper-industry row that is not a paper row and names no bench stays refused.
+    with pytest.raises(ReportRefused):
+        summarize([_row(industry="retail", paper=False)])
+    # A row that claims the dev bench but is a paper row is a paper row.
+    claimed = _dev_row(fp="f1", freeze_ok=True)
+    claimed["paper"] = True
+    assert summarize([paper, claimed]).paper

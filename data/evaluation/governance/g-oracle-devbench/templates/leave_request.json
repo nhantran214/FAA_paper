@@ -1,0 +1,126 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-HR",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-HR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-HR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "leave"
+    ]
+   }
+  },
+  {
+   "id": "OPS-SAL",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-HR",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-HR",
+   "params": {
+    "doc": "leave_request",
+    "doc_type": "leave_request"
+   },
+   "next": "S02",
+   "guidance": "Draft the leave_request (type leave_request); it is with no partner: leave partner_id empty. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced left blank."
+  },
+  {
+   "id": "S02",
+   "type": "request_approval",
+   "role": "DE-HR",
+   "params": {
+    "id": "leave",
+    "doc": "leave_request",
+    "approval_type": "leave"
+   },
+   "next": "S03",
+   "guidance": "Request approval of type leave for the leave_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S03",
+   "type": "decide_approval",
+   "role": "HEAD-HR",
+   "params": {
+    "approval": "leave",
+    "decision": "Approved"
+   },
+   "next": "S04"
+  },
+  {
+   "id": "S04",
+   "type": "stop",
+   "role": "COORD-HR",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

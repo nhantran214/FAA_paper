@@ -1,0 +1,8 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-WH,digital,document,t,
+HEAD-WH,human,,,stock_transfer|transfer_adjustment
+DIR,human,,,transfer_adjustment
+KEEPER-WH-CEN,human,,,
+KEEPER-WH-BR,human,,,
+CARR-01,external,,,

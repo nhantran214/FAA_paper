@@ -1,0 +1,109 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PO-PUR-01: status is 'Approved'",
+      "id": "document.PO-PUR-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-PUR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PO-PUR-01: match_result is blank",
+      "id": "document.PO-PUR-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-PUR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "60000000"
+      },
+      "desc": "document PO-PUR-01: total_amount is '60000000'",
+      "id": "document.PO-PUR-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-PUR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document GRN-01: status is 'Draft'",
+      "id": "document.GRN-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "eq": "Matched"
+      },
+      "desc": "document GRN-01: match_result is 'Matched'",
+      "id": "document.GRN-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document GRN-01: total_amount is blank",
+      "id": "document.GRN-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-PUR-01: status is 'Approved'",
+      "id": "approval.APR-PUR-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-PUR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-PUR"
+      },
+      "desc": "approval APR-PUR-01: approver is 'HEAD-PUR'",
+      "id": "approval.APR-PUR-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-PUR-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

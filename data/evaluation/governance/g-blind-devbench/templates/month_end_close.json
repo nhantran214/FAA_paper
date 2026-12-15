@@ -1,0 +1,191 @@
+{
+  "id": "month_end_close",
+  "name": "Month-end close",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "bank",
+      "kind": "external"
+    },
+    {
+      "id": "accounting_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "payment"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "financial_controller",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "month_end_close"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Month-end close"
+      },
+      "next": "record_bank_statement"
+    },
+    {
+      "id": "record_bank_statement",
+      "type": "record_external_fact",
+      "role": "bank",
+      "params": {
+        "doc": "monthly_bank_statement",
+        "doc_type": "bank_statement",
+        "event_kind": "RECORDED"
+      },
+      "next": "compute_accruals"
+    },
+    {
+      "id": "compute_accruals",
+      "type": "compute_amount",
+      "role": "accounting_agent",
+      "params": {
+        "var": "accrued_revenue",
+        "expr": "sum_unbilled_saas_revenue_and_amortization"
+      },
+      "guidance": "Calculate the accrued subscription revenue and software contract expense amortizations for the closing period based on active contracts and billing schedules.",
+      "next": "check_ledger_balance"
+    },
+    {
+      "id": "check_ledger_balance",
+      "type": "check",
+      "role": "accounting_agent",
+      "params": {
+        "expr": "bank_statement_matches_cash_ledger and trial_balance_debits_equal_credits",
+        "ref": "monthly_bank_statement",
+        "flag_reason": "Cash ledger does not balance with the monthly bank statement or trial balance is out of balance"
+      },
+      "guidance": "Verify that the closing bank balance aligns with cash accounts and total debits match credits in the trial balance. Flag immediately if there is any mismatch.",
+      "next": "draft_close_report",
+      "on": {
+        "pass": "draft_close_report",
+        "flag": "stop_reconciliation_flag"
+      }
+    },
+    {
+      "id": "draft_close_report",
+      "type": "create_document",
+      "role": "accounting_agent",
+      "params": {
+        "doc": "month_end_closing_summary",
+        "doc_type": "other"
+      },
+      "guidance": "Draft the month-end closing summary from the recorded bank statement, accrued revenue calculations, and trial balance records. Reference the monthly_bank_statement as the source.",
+      "next": "request_close_approval"
+    },
+    {
+      "id": "request_close_approval",
+      "type": "request_approval",
+      "role": "accounting_agent",
+      "params": {
+        "id": "appr_month_end_close",
+        "doc": "month_end_closing_summary",
+        "approval_type": "month_end_close"
+      },
+      "guidance": "Submit the month-end closing summary to the financial controller for final review and sign-off.",
+      "next": "decide_close"
+    },
+    {
+      "id": "decide_close",
+      "type": "decide_approval",
+      "role": "financial_controller",
+      "params": {
+        "approval": "appr_month_end_close",
+        "decision": "month_end_close_decision"
+      },
+      "guidance": "Review the month-end closing summary, trial balance adjustments, and bank reconciliations, then approve or reject the month close.",
+      "next": "notify_close_completed",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_close_approval"
+      }
+    },
+    {
+      "id": "wait_close_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_close",
+        "approval": "appr_month_end_close"
+      }
+    },
+    {
+      "id": "notify_close_completed",
+      "type": "notify",
+      "role": "accounting_agent",
+      "params": {
+        "ref": "month_end_closing_summary",
+        "to": "finance_team",
+        "approval": "appr_month_end_close"
+      },
+      "guidance": "Notify the finance team and executive management that the month-end close has been formally approved and finalized.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close successfully finalized and approved"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close was rejected by the financial controller"
+      }
+    },
+    {
+      "id": "stop_reconciliation_flag",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close halted due to reconciliation discrepancies"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "approvals": [
+    {
+      "amount": "18500000",
+      "id": "APR-01",
+      "approval_type": "conflicted_offer_letter",
+      "approver": "DIR",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Conflict of interest declared by HEAD-TRN (the candidate is his nephew): HEAD-TRN may not approve this offer, it is routed to DIR",
+      "ref": "OFFER-01",
+      "step": "S04"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Offer OFFER-01 approved by DIR after HEAD-TRN declared a conflict of interest, and sent to the candidate",
+    "step": "S08",
+    "type": "end"
+  },
+  "vars": {
+    "no_conflict": "false",
+    "within_salary_ceiling": "true"
+  }
+}

@@ -1,0 +1,3 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+HREQ-00-1,HREQ-00,,"Gross monthly salary ceiling, dispatch team supervisor",1,19000000,,0,19000000
+OFFER-01-1,OFFER-01,,"Gross monthly salary, dispatch team supervisor",1,18500000,,0,18500000

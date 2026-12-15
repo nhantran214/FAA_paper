@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-01,CASE-DEV-0005,PRQ-01,payment_request,DE-CS,HEAD-CS,2277000,Approved,"Damage confirmed by the warehouse inspection INSP-01; refund limited to the 6 damaged cartons, paid to the account on file."

@@ -1,0 +1,37 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "payment_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 50000000,
+          "approver": "HEAD-PUR"
+        },
+        {
+          "max": 500000000,
+          "approver": "CACC"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    },
+    {
+      "approval_type": "advertising_list",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-PUR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

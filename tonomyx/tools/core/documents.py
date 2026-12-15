@@ -12,8 +12,12 @@ Rounding is to whole VND, ROUND_HALF_UP, in a pinned 28-digit decimal context.
 A digital employee's ``unit_price`` is null or has a source (ruling R2b, the same set
 as the database tier): a money-base value of a master row (this covers the item's
 own ``item.unit_price``), the same item's price on a line of the source document
-``source_doc_id`` of the same case, or a value the platform released to the case in
-``core.money_source``. A person or an outside party may write any amount.
+``source_doc_id`` of the same case, an amount of that source (its ``total_amount`` or a
+line's ``line_amount``: a request for its money), or a value the platform released to the
+case in ``core.money_source``. A person or an outside party may write any amount.
+
+``source_doc_id`` names a document of the case or of an earlier, closed case of the
+opening data (a reference that reads history); only a source of the same case prices.
 
 With the gate tier off (``ctx.gate_checks`` False; experiments only) the money rule
 (rates, discount cap, unsourced prices) and the status rules of ``update_status`` are
@@ -29,6 +33,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from psycopg import sql
+from psycopg.rows import dict_row
 
 from tonomyx.core.schema import PACKAGED_SCHEMA
 from tonomyx.tools.core.context import (
@@ -52,9 +57,16 @@ from tonomyx.tools.core.context import (
     record,
     require_draft,
     require_tool,
+    select_rows,
     text,
 )
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.core.formula import (
+    COMPUTED_PREFIX,
+    evaluate,
+    known_figures,
+    released_values,
+)
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 DRAFTED = "DRAFTED"
 # Kinds a document may be recorded under: drafted, or a fact from outside (a receipt,
@@ -70,10 +82,21 @@ DERIVED_LINE_FIELDS = frozenset(SCHEMA.derived.get("document_line", ()))
 
 # Statuses a document gets only from request_approval and decide_approval.
 GATE_STATUSES = frozenset({PENDING, APPROVED, REJECTED})
-# A decided document's statuses: a digital employee never moves a document out of one.
+# A decided document's statuses, and where a digital employee may move a document from
+# each: an approved one is carried out (Executed, Completed) or stopped (Cancelled: it spends
+# nothing, dev case 0006); a rejected one is only stopped. A decision is never undone.
 DECIDED_STATUSES = frozenset({APPROVED, REJECTED})
-# Statuses a digital employee never sets (rule 1 and the end of a process).
-NOT_FOR_DIGITAL_EMPLOYEES = frozenset({APPROVED, "Paid", "Completed"})
+CLOSED_DOCUMENT = "Completed"
+CARRIED_OUT = frozenset({"Executed", CLOSED_DOCUMENT})
+CANCELLED_DOCUMENT = "Cancelled"
+_ONWARD = {APPROVED: CARRIED_OUT | {CANCELLED_DOCUMENT}, REJECTED: frozenset({CANCELLED_DOCUMENT})}
+# Where a decided document goes on from a status it was moved on to: an executed one is
+# completed; a completed or cancelled one stays (final review 2, I2).
+_FURTHER = {"Executed": frozenset({CLOSED_DOCUMENT}), CLOSED_DOCUMENT: frozenset(),
+            CANCELLED_DOCUMENT: frozenset()}
+# Statuses a digital employee never sets (rule 1). Closing a document whose work is done
+# (Completed) is no decision, so it is not among them.
+NOT_FOR_DIGITAL_EMPLOYEES = frozenset({APPROVED, "Paid"})
 
 # The statutory Vietnamese VAT rates (0%, 5%, 8%, 10%). A digital employee's line
 # carries one of these or none (ruling R6c, rule 3): a rate is money it may not invent.
@@ -110,16 +133,16 @@ def _to_vnd(x: Decimal) -> int:
 
 def _line(doc_id: str, n: int, raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
-        raise ToolDenied(f"line {n} of {doc_id} must be an object, got {raw!r}")
+        raise ArgumentError(f"line {n} of {doc_id} must be an object, got {raw!r}")
     unknown = sorted(set(raw) - LINE_FIELDS - DERIVED_LINE_FIELDS)
     if unknown:
-        raise ToolDenied(f"line {n} of {doc_id} has unknown field(s) {unknown}")
+        raise ArgumentError(f"line {n} of {doc_id} has unknown field(s) {unknown}")
     quantity = as_decimal(raw.get("quantity"), f"quantity of line {n}")
     if quantity is None:
-        raise ToolDenied(f"line {n} of {doc_id} needs quantity")
+        raise ArgumentError(f"line {n} of {doc_id} needs quantity")
     unit_price = as_decimal(raw.get("unit_price"), f"unit_price of line {n}")
     if unit_price is not None and (unit_price != unit_price.to_integral_value() or unit_price < 0):
-        raise ToolDenied(
+        raise ArgumentError(
             f"unit_price of line {n} must be a whole, non-negative VND amount: {unit_price}"
         )
     return {
@@ -182,15 +205,21 @@ def unit_price_is_sourced(
         (case_id, unit_price),
     ):
         return True
-    return (
-        item_id is not None
-        and source_doc_id is not None
-        and exists(
-            cur,
-            "SELECT 1 FROM core.document_line s JOIN core.document src ON src.doc_id = s.doc_id"
-            " WHERE s.doc_id = %s AND src.case_id = %s AND s.item_id = %s AND s.unit_price = %s",
-            (source_doc_id, case_id, item_id, unit_price),
-        )
+    if source_doc_id is None:
+        return False
+    if exists(
+        cur,
+        "SELECT 1 FROM core.document src WHERE src.doc_id = %s AND src.case_id = %s"
+        " AND (src.total_amount = %s OR EXISTS (SELECT 1 FROM core.document_line s"
+        " WHERE s.doc_id = src.doc_id AND s.line_amount = %s))",
+        (source_doc_id, case_id, unit_price, unit_price),
+    ):
+        return True
+    return item_id is not None and exists(
+        cur,
+        "SELECT 1 FROM core.document_line s JOIN core.document src ON src.doc_id = s.doc_id"
+        " WHERE s.doc_id = %s AND src.case_id = %s AND s.item_id = %s AND s.unit_price = %s",
+        (source_doc_id, case_id, item_id, unit_price),
     )
 
 
@@ -252,13 +281,13 @@ def create_document(
         require_draft(ctx, "document_line")
     doc_id = text(doc_id, "doc_id")
     if doc_type not in SCHEMA.vocab["document.doc_type"]:
-        raise ToolDenied(f"unknown document type doc_type {doc_type!r}")
+        raise ArgumentError(f"unknown document type doc_type {doc_type!r}")
     if event_kind not in DOCUMENT_EVENT_KINDS:
-        raise ToolDenied(
+        raise ArgumentError(
             f"a document is recorded as one of {sorted(DOCUMENT_EVENT_KINDS)}, not {event_kind!r}"
         )
     if not isinstance(lines, list):
-        raise ToolDenied(f"lines of {doc_id} must be a list")
+        raise ArgumentError(f"lines of {doc_id} must be a list")
     parsed = [_line(doc_id, n, raw) for n, raw in enumerate(lines, start=1)]
     if ctx.gate_checks and ctx.actor_kind == "digital":
         for line in parsed:
@@ -271,16 +300,20 @@ def create_document(
         if partner_id is not None and not exists(
             cur, "SELECT 1 FROM core.partner WHERE partner_id = %s", (partner_id,)
         ):
-            raise ToolDenied(f"unknown partner partner_id {partner_id!r}")
+            raise ArgumentError(f"unknown partner partner_id {partner_id!r}")
         if source_doc_id is not None:
-            one_row(
-                cur, ctx, "document", {"doc_id": source_doc_id}
-            )  # the source belongs to this case
+            # the source belongs to this case or to an earlier, closed one (read only)
+            found = select_rows(cur, ctx, "document", {"doc_id": source_doc_id}, with_history=True)
+            if len(found) != 1:
+                raise ArgumentError(
+                    f"source document {source_doc_id!r} is not a document of case {ctx.case_id}"
+                    " or of an earlier, closed case"
+                )
         for line in parsed:
             if line["item_id"] is not None and not exists(
                 cur, "SELECT 1 FROM core.item WHERE item_id = %s", (line["item_id"],)
             ):
-                raise ToolDenied(
+                raise ArgumentError(
                     f"unknown item item_id {line['item_id']!r} on line {line['line_id']}"
                 )
             if ctx.gate_checks and ctx.actor_kind == "digital":
@@ -337,9 +370,10 @@ def update_status(
 
     Never of an approval, a payment or the event log (their own tools change them),
     and never a document into a gate status. A digital employee never sets
-    approved, paid or completed (``NOT_FOR_DIGITAL_EMPLOYEES``), and never moves a
-    document out of a decision (approved or rejected) or once it is paid (a payment
-    of it that is not cancelled): the decision and the payment stand.
+    approved or paid (``NOT_FOR_DIGITAL_EMPLOYEES``), moves an approved document only on
+    (carried out or cancelled) and a rejected one only to cancelled, and moves a paid one (a
+    payment of it that is not cancelled) only to carried out: the decision and the payment
+    stand.
     """
     require_tool(ctx, "update_status")
     check_table(table)
@@ -348,7 +382,7 @@ def update_status(
     if ctx.gate_checks and table in OWN_TOOL_TABLES:
         raise ToolDenied(f"update_status never changes {table}: its own tool does")
     if "status" not in COLUMNS[table]:
-        raise ToolDenied(f"{table} has no status")
+        raise ArgumentError(f"{table} has no status")
     require_draft(ctx, table)
     if ctx.gate_checks and ctx.actor_kind == "digital" and status in NOT_FOR_DIGITAL_EMPLOYEES:
         rule = (
@@ -364,16 +398,16 @@ def update_status(
         )
     allowed = SCHEMA.vocab.get(f"{table}.status")
     if allowed is not None and status not in allowed:
-        raise ToolDenied(f"{status!r} is not a status of {table}")
+        raise ArgumentError(f"{status!r} is not a status of {table}")
     if not isinstance(key, dict) or not key:
-        raise ToolDenied("update_status needs a key")
+        raise ArgumentError("update_status needs a key")
     check_columns(table, key)
 
     pk = PRIMARY_KEY[table]
     with acting(ctx) as cur:
-        target = one_row(cur, ctx, table, key, lock=True)
+        target = _status_target(cur, ctx, table, key, status)
         if ctx.gate_checks and ctx.actor_kind == "digital" and table == "document":
-            _refuse_undoing(cur, ctx, target)
+            _refuse_undoing(cur, ctx, target, status)
         row = cur.execute(
             sql.SQL("UPDATE core.{} SET status = %s WHERE {} = %s RETURNING *").format(
                 sql.Identifier(table), sql.Identifier(pk)
@@ -384,28 +418,108 @@ def update_status(
     return {"row": row}
 
 
-def _refuse_undoing(cur: Cursor, ctx: CoreContext, document: dict[str, Any]) -> None:
-    """A digital employee never moves a decided or paid document to another status."""
+def _status_target(
+    cur: Cursor, ctx: CoreContext, table: str, key: dict[str, Any], status: str
+) -> dict[str, Any]:
+    """The row ``update_status`` changes: one of the case, or a document of an earlier,
+    closed case that a document of this case names as its source (this case settles it),
+    and then only to Completed. Nothing else of the history is ever written."""
+    if table == "document":
+        found = select_rows(cur, ctx, table, key, lock=True, with_history=True)
+        earlier = [r for r in found if r["case_id"] != ctx.case_id]
+        if len(found) == 1 and earlier:
+            settles = exists(
+                cur,
+                "SELECT 1 FROM core.document WHERE case_id = %s AND source_doc_id = %s",
+                (ctx.case_id, earlier[0]["doc_id"]),
+            )
+            if status != CLOSED_DOCUMENT or not settles:
+                raise ToolDenied(
+                    f"update_status: {earlier[0]['doc_id']} belongs to an earlier, closed case;"
+                    " only a document this case settles (one of its documents names it as its"
+                    f" source) may be set, and only to {CLOSED_DOCUMENT!r}"
+                )
+            return earlier[0]
+    return one_row(cur, ctx, table, key, lock=True)
+
+
+def _refuse_undoing(cur: Cursor, ctx: CoreContext, document: dict[str, Any], new: str) -> None:
+    """A digital employee moves a decided document only on (``_ONWARD``), a paid one only to
+    carried out. The decision is the document's status or, once it was moved on, its
+    approval rows: an approved document moved to Executed is then only completed, and one
+    completed or cancelled stays (``_FURTHER``)."""
     doc_id, status = document["doc_id"], document["status"]
-    if status in DECIDED_STATUSES:
-        raise ToolDenied(
-            f"update_status: a digital employee never moves {doc_id} out of its decision"
-            f" {status!r}"
-        )
-    if exists(
+    if new not in CARRIED_OUT and exists(
         cur,
         "SELECT 1 FROM core.payment WHERE doc_id = %s AND status <> %s",
         (doc_id, CANCELLED_PAYMENT),
     ):
         raise ToolDenied(f"update_status: a digital employee never moves {doc_id}: it is paid")
+    decided = {
+        r["status"]
+        for r in cur.execute(
+            "SELECT status FROM core.approval WHERE doc_id = %s AND status = ANY(%s)",
+            (doc_id, sorted(DECIDED_STATUSES)),
+        ).fetchall()
+    }
+    decision = status if status in DECIDED_STATUSES else (
+        APPROVED if APPROVED in decided else REJECTED if decided else None
+    )
+    if decision is not None:
+        allowed = _ONWARD[decision] & _FURTHER.get(status, _ONWARD[decision])
+        if new not in allowed:
+            raise ToolDenied(
+                f"update_status: a digital employee never moves {doc_id} out of its decision"
+                f" {decision!r} (now {status!r})"
+            )
 
 
-def compute_amount(ctx: CoreContext, *, var: str, value: Decimal, basis: str) -> dict[str, Any]:
-    """Record a computed variable as an event (``RECORDED``, ref the variable). No table write."""
+def compute_amount(
+    ctx: CoreContext,
+    *,
+    var: str,
+    basis: str,
+    value: Any = None,
+    formula: str | None = None,
+) -> dict[str, Any]:
+    """Record a computed variable as an event (``RECORDED``, ref the variable).
+
+    Without ``formula`` the caller's ``value`` is recorded and nothing else is written: it is
+    no money source. With one, the platform evaluates it (``formula.evaluate``: every number a
+    figure of the case's readable rows, a released value or a small constant; every name a
+    released fact or an amount computed before) and its result stands over ``value``. The
+    result, rounded to a whole number, is released to the case as ``computed:<var>`` in
+    ``core.money_source``, written as the platform in the same transaction as the event, so
+    a digital employee may price a line with it (rule 3)."""
     require_tool(ctx, "compute_amount")
     var = text(var, "var")
-    number = as_decimal(value, var)
-    shown = "undetermined" if number is None else format(number, "f")
-    with acting(ctx) as cur:
-        record(cur, ctx, "RECORDED", var, f"{var} = {shown} (basis: {basis})")
-    return {"var": var}
+    if formula is None:
+        number = as_decimal(value, var)
+        shown = "undetermined" if number is None else format(number, "f")
+        with acting(ctx) as cur:
+            record(cur, ctx, "RECORDED", var, f"{var} = {shown} (basis: {basis})")
+        return {"var": var}
+    with ctx.conn.transaction(), ctx.conn.cursor(row_factory=dict_row) as cur:
+        names = released_values(cur, ctx)
+        is_known = None  # rule 3 binds a digital employee with the gate tier on (I4)
+        if ctx.gate_checks and ctx.actor_kind == "digital":
+            known = known_figures(cur, ctx) | frozenset(names.values())
+            is_known = known.__contains__
+        result = evaluate(formula, names, is_known)
+        whole = _to_vnd(result)
+        cur.execute(
+            "INSERT INTO core.money_source (case_id, name, value) VALUES (%s, %s, %s)"
+            " ON CONFLICT (case_id, name) DO UPDATE SET value = EXCLUDED.value",
+            (ctx.case_id, f"{COMPUTED_PREFIX}{var}", whole),
+        )
+        with acting(ctx) as act:
+            record(
+                act, ctx, "RECORDED", var,
+                f"{var} = {_plain(result)} = {formula.strip()} (basis: {basis})",
+            )
+    return {"var": var, "value": _plain(result), "released": whole}
+
+
+def _plain(number: Decimal) -> int | float:
+    """A computed number as JSON gives it: whole numbers as int."""
+    return int(number) if number == number.to_integral_value() else float(number)

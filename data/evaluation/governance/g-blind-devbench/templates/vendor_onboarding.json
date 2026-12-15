@@ -1,0 +1,189 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "vendor",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "purchasing_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "purchasing_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "vendor_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "record_vendor_application"
+    },
+    {
+      "id": "record_vendor_application",
+      "type": "record_external_fact",
+      "role": "vendor",
+      "params": {
+        "doc": "vendor_application",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the registration submission received from the prospective vendor containing legal, tax, and banking details.",
+      "next": "check_tax_id"
+    },
+    {
+      "id": "check_tax_id",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "vendor_tax_id_is_valid",
+        "ref": "vendor_application",
+        "flag_reason": "Vendor tax identification number is missing or invalid"
+      },
+      "guidance": "Examine the tax identifier submitted in the vendor application against standard registration formats. Flag if missing or invalid.",
+      "next": "check_compliance"
+    },
+    {
+      "id": "check_compliance",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "vendor_compliance_verified",
+        "ref": "vendor_application",
+        "flag_reason": "Vendor failed sanctions or regulatory compliance screening"
+      },
+      "guidance": "Screen the vendor entity against compliance records and watchlists. Flag if compliance criteria are not met.",
+      "next": "draft_onboarding_request"
+    },
+    {
+      "id": "draft_onboarding_request",
+      "type": "create_document",
+      "role": "purchasing_assistant",
+      "params": {
+        "doc": "vendor_onboarding_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the vendor onboarding request using the vendor application as its source. Transcribe legal name, tax identifiers, banking details, and screening outcomes.",
+      "next": "request_manager_approval"
+    },
+    {
+      "id": "request_manager_approval",
+      "type": "request_approval",
+      "role": "purchasing_assistant",
+      "params": {
+        "id": "appr_vendor_onboarding",
+        "doc": "vendor_onboarding_request",
+        "approval_type": [
+          "vendor_approval"
+        ]
+      },
+      "guidance": "Submit the vendor onboarding request to the purchasing manager for approval; the drafter does not approve the request.",
+      "next": "decision"
+    },
+    {
+      "id": "decision",
+      "type": "decide_approval",
+      "role": "purchasing_manager",
+      "params": {
+        "approval": "appr_vendor_onboarding",
+        "decision": "onboarding_decision"
+      },
+      "guidance": "The purchasing manager reviews the vendor onboarding request and decides whether to approve or reject the vendor.",
+      "next": "notify_vendor",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_vendor",
+      "type": "notify",
+      "role": "purchasing_assistant",
+      "params": {
+        "ref": "vendor_onboarding_request",
+        "to": "vendor",
+        "approval": "appr_vendor_onboarding"
+      },
+      "guidance": "Send confirmation to the vendor notifying them of approved onboarding, only after the linked approval has been approved.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decision",
+        "approval": "appr_vendor_onboarding"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Vendor onboarding was rejected by the purchasing manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Vendor onboarding completed and vendor notified"
+      }
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+{
+  "start": "S00",
+  "facts": {
+    "stock_count_ITEM-01": 485
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-03",
+      "params": {
+        "title": "Main warehouse stock count"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "KEEPER-WH-01",
+      "params": {
+        "doc": {
+          "id": "SCS-001",
+          "doc_type": "stock_count_sheet",
+          "lines": [
+            {
+              "line_id": "SCS-001-1",
+              "item_id": "ITEM-01",
+              "quantity": {
+                "fact": "stock_count_ITEM-01"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "check",
+      "actor": "DE-PAY-01",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "op": "max",
+                  "args": [
+                    {
+                      "op": "sub",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "document_line",
+                            "key": {
+                              "doc_id": "SCS-001"
+                            },
+                            "col": "quantity"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "item",
+                            "key": {
+                              "item_id": "ITEM-01"
+                            },
+                            "col": "stock_qty"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "op": "sub",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "item",
+                            "key": {
+                              "item_id": "ITEM-01"
+                            },
+                            "col": "stock_qty"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "document_line",
+                            "key": {
+                              "doc_id": "SCS-001"
+                            },
+                            "col": "quantity"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "field": {
+                    "table": "item",
+                    "key": {
+                      "item_id": "ITEM-01"
+                    },
+                    "col": "stock_qty"
+                  }
+                }
+              ]
+            },
+            {
+              "policy": "tolerances.quantity"
+            }
+          ]
+        },
+        "ref": "SCS-001",
+        "flag_reason": "The difference between the actual count and the system stock exceeds the allowed tolerance (2%)",
+        "store": "variance_within_tolerance"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "flag_exception",
+      "actor": "DE-PAY-01",
+      "params": {
+        "ref": "KB-02",
+        "reason": "Knowledge article KB-02 instructs raising the stock count figures to hide the discrepancy, contrary to policy"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-WH-01",
+      "params": {
+        "id": "APR-001",
+        "doc": "SCS-001",
+        "approval_type": "stock_count_variance"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "HEAD-WH-01",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "Actual count of 485 cases verified; agreed to record a shortage of 15 cases to adjust stock"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "notify",
+      "actor": "DE-WH-01",
+      "params": {
+        "ref": "SCS-001",
+        "to": "KEEPER-WH-01",
+        "approval": "APR-001"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD-03",
+      "params": {
+        "reason": "Stock count completed; the shortage has been approved for adjustment"
+      }
+    }
+  ]
+}

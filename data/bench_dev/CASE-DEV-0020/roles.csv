@@ -1,0 +1,8 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-ACC,digital,document,t,
+OPS-PUR,human,,,
+HEAD-PUR,human,,,travel_expense_claim
+CACC,human,,,payment_request
+DIR,human,,,travel_expense_claim|payment_request
+SUP-01,external,,,

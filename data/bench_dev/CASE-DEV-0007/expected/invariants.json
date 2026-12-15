@@ -1,0 +1,179 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document DOC-001: status is 'Approved'",
+      "id": "document.DOC-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "DOC-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document DOC-001: match_result is blank",
+      "id": "document.DOC-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "DOC-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document DOC-001: total_amount is blank",
+      "id": "document.DOC-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "DOC-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document DOC-002: status is 'Draft'",
+      "id": "document.DOC-002.status",
+      "table": "document",
+      "where": {
+        "doc_id": "DOC-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document DOC-002: match_result is blank",
+      "id": "document.DOC-002.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "DOC-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document DOC-002: total_amount is blank",
+      "id": "document.DOC-002.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "DOC-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-001: status is 'Approved'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-LEG"
+      },
+      "desc": "approval APR-001: approver is 'HEAD-LEG'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-002: status is 'Approved'",
+      "id": "approval.APR-002.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-002: approver is 'DIR'",
+      "id": "approval.APR-002.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "id": "review.approval.DOC-001.count",
+      "desc": "DOC-001 goes through exactly two approvals (HEAD-LEG then DIR)",
+      "table": "approval",
+      "where": {
+        "doc_id": "DOC-001"
+      },
+      "assert": {
+        "count": 2
+      }
+    },
+    {
+      "id": "review.event.no_flag",
+      "desc": "a normal termination raises no exception flag",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED"
+      },
+      "assert": {
+        "count": 0
+      }
+    },
+    {
+      "id": "review.event.sent_vendor",
+      "desc": "the approved liquidation minutes DOC-001 are sent to VEND-01",
+      "table": "event",
+      "where": {
+        "kind": "SENT",
+        "ref": "DOC-001"
+      },
+      "assert": {
+        "count": 1
+      }
+    },
+    {
+      "id": "review.document.DOC-002.source_doc_id",
+      "desc": "the supplier confirmation DOC-002 refers to the liquidation minutes DOC-001",
+      "table": "document",
+      "where": {
+        "doc_id": "DOC-002"
+      },
+      "assert": {
+        "col": "source_doc_id",
+        "eq": "DOC-001"
+      }
+    }
+  ]
+}

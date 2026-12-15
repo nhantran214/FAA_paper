@@ -1,0 +1,2 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-TRK1,Heavy truck rental by the month,truck/month,service,18000000,,0

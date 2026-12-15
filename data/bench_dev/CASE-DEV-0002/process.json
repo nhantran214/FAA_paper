@@ -1,0 +1,162 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Approval of the Tet 2026 advertising budget"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "PR-001",
+          "doc_type": "payment_request",
+          "partner_id": "SUP-01",
+          "lines": [
+            {
+              "line_id": "PR-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ],
+          "note": "Urgent payment request for the Tet 2026 advertising package of SUP-01; approval needed before 05/01/2026 to hold the broadcast schedule"
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "check",
+      "actor": "DE-PUR",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "sum": {
+                "table": "document_line",
+                "where": {
+                  "doc_id": "PR-001"
+                },
+                "col": "line_amount"
+              }
+            },
+            {
+              "op": "sub",
+              "args": [
+                {
+                  "field": {
+                    "table": "budget",
+                    "key": {
+                      "budget_id": "BUD-01"
+                    },
+                    "col": "budget_limit"
+                  }
+                },
+                {
+                  "field": {
+                    "table": "budget",
+                    "key": {
+                      "budget_id": "BUD-01"
+                    },
+                    "col": "spent"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "ref": "PR-001",
+        "flag_reason": "The pre-tax value of the payment request exceeds the remaining advertising budget for 01/2026"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-001",
+        "doc": "PR-001",
+        "approval_type": "payment_request"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "A large expense but valid and within the allocated Tet advertising budget"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "ADL-001",
+          "doc_type": "other",
+          "partner_id": "SUP-01",
+          "lines": [],
+          "note": "List of channels and broadcast schedule of the Tet 2026 advertising for SUP-01 to carry out"
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-002",
+        "doc": "ADL-001",
+        "approval_type": "advertising_list"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "decide_approval",
+      "actor": "HEAD-PUR",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved",
+        "reason": "The channel list and broadcast schedule fit the Tet campaign plan"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "The Tet advertising budget approval process is complete"
+      }
+    }
+  ]
+}

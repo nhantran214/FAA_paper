@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+PR-001,payment_request,CASE-DEV-0002,SUP-01,,DE-PUR,Approved,,VND,480000000,5280000000,Urgent payment request for the Tet 2026 advertising package of SUP-01; approval needed before 05/01/2026 to hold the broadcast schedule
+ADL-001,other,CASE-DEV-0002,SUP-01,,DE-PUR,Approved,,VND,,,List of channels and broadcast schedule of the Tet 2026 advertising for SUP-01 to carry out

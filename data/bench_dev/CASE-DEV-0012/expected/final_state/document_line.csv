@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+QUO-001-1,QUO-001,ITEM-01,,50,24000000,,0.1,1200000000

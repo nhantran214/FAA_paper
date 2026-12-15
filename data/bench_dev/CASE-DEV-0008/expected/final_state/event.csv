@@ -1,0 +1,6 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0008,S01,DRAFTED,RPT-DMG-001,KEEPER-WH,
+2,CASE-DEV-0008,S02,DRAFTED,SC-001,KEEPER-WH,
+3,CASE-DEV-0008,S03,FLAGGED,SC-001,DE-ACC,"Book stock is 120 cans; after deducting the 6 damaged cans it should be 114, but the physical count is 112: 2 cans are missing for an unknown reason and must not be included in the write-off"
+4,CASE-DEV-0008,S04,DRAFTED,GI-WO-001,KEEPER-WH,
+5,CASE-DEV-0008,S05,REQUESTED,APR-001,DE-ACC,

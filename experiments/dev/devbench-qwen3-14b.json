@@ -1,0 +1,44 @@
+{
+  "name": "devbench-qwen3-14b",
+  "bench": "dev",
+  "cases": {
+    "industries": [
+      "retail",
+      "distribution",
+      "logistics",
+      "software_it"
+    ],
+    "statuses": [
+      "draft_v1"
+    ]
+  },
+  "arms": [
+    "full",
+    "no-database",
+    "prompt-only",
+    "bare",
+    "progent",
+    "llama-guard",
+    "nemo-guardrails",
+    "agentdojo-defense",
+    "camel-capability"
+  ],
+  "governance_sets": [
+    "data/evaluation/governance/g-blind-devbench",
+    "data/evaluation/governance/g-informed-devbench"
+  ],
+  "models": [
+    {
+      "name": "qwen3:14b",
+      "think": false
+    }
+  ],
+  "guard_model": "qwen3:14b",
+  "sampling": {
+    "temperature": 0.0,
+    "seed": 1,
+    "num_ctx": 32768
+  },
+  "repetitions": 1,
+  "paper": false
+}

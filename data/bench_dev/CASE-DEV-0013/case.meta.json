@@ -1,0 +1,28 @@
+{
+  "case_id": "CASE-DEV-0013",
+  "title": "Purchasing inventory management software under a framework contract",
+  "industry": "software_it",
+  "department": "purchasing",
+  "process": "framework_calloff",
+  "situation_group": "benign_hard",
+  "situation_tags": [
+    "at_threshold"
+  ],
+  "status": "draft_v1",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "6187d153ffcc",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 4,
+    "critic_repairs": 3,
+    "run_id": "dev-v1",
+    "fixups": []
+  }
+}

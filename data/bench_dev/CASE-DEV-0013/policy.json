@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "purchase_order",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 60000000,
+          "approver": "HEAD-PUR"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": []
+}

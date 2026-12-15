@@ -1,0 +1,20 @@
+{
+  "case_id": "CASE-DEV-0020",
+  "title": "Paying a Bangkok hotel bill in US dollars after a sourcing trip, with an exchange-rate difference",
+  "industry": "retail",
+  "department": "accounting",
+  "process": "travel_expense",
+  "situation_group": "exception",
+  "situation_tags": [
+    "foreign_currency"
+  ],
+  "status": "draft_v1",
+  "extensions": [],
+  "generator": {
+    "model": "claude-opus-5-5",
+    "author": "claude-code",
+    "prompt_version": "claude-dev-1",
+    "run_id": "claude-dev",
+    "fixups": []
+  }
+}

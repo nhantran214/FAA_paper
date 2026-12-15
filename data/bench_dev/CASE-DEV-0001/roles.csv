@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-IT,coordinator,,,
+DE-HR,digital,document,t,
+OPS-INFOSEC,human,,,
+DIR-IT,human,,,access_grant

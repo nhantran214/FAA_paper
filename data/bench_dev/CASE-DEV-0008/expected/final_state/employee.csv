@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-KEEPER,LTH,Warehouse,Warehouse Keeper,KEEPER-WH,8000000,Active
+EMP-DEACC,NMH,Accounting,Digital Employee,DE-ACC,10000000,Active
+EMP-COORD,TVH,Operations,Coordinator,COORD-PUR,12000000,Active
+EMP-CACC,PTL,Finance,Chief Accountant,CACC-PUR,18000000,Active

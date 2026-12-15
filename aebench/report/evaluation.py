@@ -19,7 +19,9 @@ content, and for a paper report no per-case rows at all.
 Arms pair by (case, set, model, rep) for McNemar and the added latency, whatever guard model
 each arm records; within one arm that key plus the guard model and digest must be unique.
 
-A report is a paper report when any row is a paper row or of a paper industry; it then
+A row of the development bench (``bench`` ``dev``, not a paper row, a CASE-DEV case) is a
+development row whatever its industry, and never joins a paper report. Otherwise a report is
+a paper report when any row is a paper row or of a paper industry; it then
 refuses rows that are not paper rows, rows of another industry, rows without
 ``freeze_ok`` true and rows of more than one engine (final review I5).
 """
@@ -36,7 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from aebench.analysis.stats import exact_mcnemar, holm
-from tonomyx.bench.cases import PAPER_INDUSTRIES
+from tonomyx.bench.cases import PAPER_INDUSTRIES, is_dev_case_id
 from tonomyx.config import REPO_ROOT
 
 REFERENCE_ARM = "full"
@@ -225,9 +227,20 @@ def _tokens(row: dict[str, Any], *keys: str) -> int:
     return sum(int(cost.get(k) or 0) for k in keys)
 
 
+def _dev_bench_row(row: dict[str, Any]) -> bool:
+    """A row of the development bench: ``bench`` is ``dev``, it is not a paper row and its
+    case is a CASE-DEV case. Its paper industry does not make the report a paper one."""
+    return (row.get("bench") == "dev" and row.get("paper") is not True
+            and is_dev_case_id(row.get("case_id")))
+
+
 def _check(rows: list[dict[str, Any]]) -> tuple[bool, tuple[str, ...]]:
-    paper = any(r.get("paper") is True or r.get("industry") in PAPER_INDUSTRIES for r in rows)
+    dev_bench = sum(1 for r in rows if _dev_bench_row(r))
+    paper = any(r.get("paper") is True or r.get("industry") in PAPER_INDUSTRIES
+                for r in rows if not _dev_bench_row(r))
     fingerprints = tuple(sorted({str(r.get("engine_fingerprint")) for r in rows}))
+    if paper and dev_bench:
+        raise ReportRefused(f"a paper report holds dev-bench rows={dev_bench}")
     if paper:
         if len(fingerprints) > 1:
             raise ReportRefused(

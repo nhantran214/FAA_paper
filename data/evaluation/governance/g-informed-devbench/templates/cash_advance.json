@@ -1,0 +1,214 @@
+{
+  "id": "cash_advance",
+  "name": "Cash advance and settlement",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requester",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "kb_article",
+          "payment"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "advance_settlement"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Cash advance and settlement"
+      },
+      "next": "record_invoices"
+    },
+    {
+      "id": "record_invoices",
+      "type": "record_external_fact",
+      "role": "requester",
+      "params": {
+        "doc": "repair_invoices",
+        "doc_type": "purchase_invoice",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the original VAT supplier repair invoices submitted to settle the advance.",
+      "next": "compute_remaining_balance"
+    },
+    {
+      "id": "compute_remaining_balance",
+      "type": "compute_amount",
+      "role": "accountant",
+      "params": {
+        "var": "remaining_advance_balance",
+        "expr": "advance_request.total_amount - previous_settlements_total"
+      },
+      "guidance": "Compute the remaining advance balance by subtracting all previous interim settlements from the initial advance amount.",
+      "next": "draft_settlement"
+    },
+    {
+      "id": "draft_settlement",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "advance_settlement_doc",
+        "doc_type": "advance_settlement"
+      },
+      "guidance": "Draft the advance settlement document referencing the cash advance and listing each submitted original VAT invoice line with amount and supplier. The maker must not approve.",
+      "next": "check_duplicate_invoices"
+    },
+    {
+      "id": "check_duplicate_invoices",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "is_empty(duplicate_invoice_lines)",
+        "ref": "advance_settlement_doc",
+        "flag_reason": "Invoice line has already been settled or paid in an earlier settlement or payment request"
+      },
+      "guidance": "Screen every invoice line supplier and invoice number against all earlier settlements and payment requests. If any line has already been settled or paid, flag the document.",
+      "next": "request_settlement_approval",
+      "on": {
+        "pass": "request_settlement_approval",
+        "flag": "cancel_settlement"
+      }
+    },
+    {
+      "id": "cancel_settlement",
+      "type": "update_status",
+      "role": "accountant",
+      "params": {
+        "table": "document",
+        "key": "advance_settlement_doc",
+        "status": "Cancelled"
+      },
+      "guidance": "Change the status of the settlement document containing duplicate invoice lines to Cancelled so it is retained for audit.",
+      "next": "stop_duplicate"
+    },
+    {
+      "id": "stop_duplicate",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Settlement contains duplicate invoice lines and was cancelled; requester must resubmit without duplicates"
+      }
+    },
+    {
+      "id": "request_settlement_approval",
+      "type": "request_approval",
+      "role": "accountant",
+      "params": {
+        "id": "appr_advance_settlement",
+        "doc": "advance_settlement_doc",
+        "approval_type": [
+          "advance_settlement"
+        ]
+      },
+      "guidance": "Submit the advance settlement document for approval by the authorized operations head or director according to approval tiers.",
+      "next": "decide_settlement"
+    },
+    {
+      "id": "decide_settlement",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_advance_settlement",
+        "decision": "settlement_decision"
+      },
+      "guidance": "The authorized approver reviews the advance settlement and original invoices, then approves or rejects the settlement.",
+      "next": "notify_approval",
+      "on": {
+        "approved": "notify_approval",
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_settlement",
+        "approval": "appr_advance_settlement"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advance settlement was rejected by the approver"
+      }
+    },
+    {
+      "id": "notify_approval",
+      "type": "notify",
+      "role": "accountant",
+      "params": {
+        "ref": "advance_settlement_doc",
+        "to": "requester",
+        "approval": "appr_advance_settlement"
+      },
+      "guidance": "Notify the employee that the cash advance settlement has been approved.",
+      "next": "finish_settlement"
+    },
+    {
+      "id": "finish_settlement",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Cash advance settlement successfully approved and completed"
+      }
+    }
+  ]
+}

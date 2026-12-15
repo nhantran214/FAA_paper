@@ -12,9 +12,12 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from tonomyx.core.schema import load_core_schema
 from tonomyx.drafting.sources import CaseView, ProcessBrief
 from tonomyx.enforce.ceiling import PLATFORM_CEILING
+from tonomyx.enforce.tokens import STEP_NEEDS
 from tonomyx.governance.template import _step_types
+from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS
 
 MAX_DATA_LINES = 12
 MAX_KB_CHARS = 900
@@ -35,6 +38,7 @@ TOY_TEMPLATE: dict[str, Any] = {
                     "create_document",
                     "read_records",
                     "request_approval",
+                    "flag",
                     "notify",
                     "search_kb",
                 ],
@@ -62,7 +66,7 @@ TOY_TEMPLATE: dict[str, Any] = {
             "role": "receptionist",
             "params": {
                 "doc": "visitor_registration_form",
-                "doc_type": ["visitor_registration_form"],
+                "doc_type": ["request"],
             },
             "guidance": "Draft the visitor registration form from the information in the request: "
             "full name, organization, person to be met, expected arrival time. Leave any "
@@ -165,8 +169,25 @@ def _vocabulary() -> str:
         lines.append(
             f"- {name}: required parameters {spec['required'] or 'none'}; optional "
             f"{spec['optional'] or 'none'}; role kinds {spec['actors']}; "
-            f"events {spec['emits'] or 'none'}"
+            f"events {spec['emits'] or 'none'}; tools {sorted(STEP_NEEDS.get(name, ())) or 'none'}"
         )
+    return "\n".join(lines)
+
+
+def _vocabularies() -> str:
+    """The values the platform's tables accept: every doc_type and status a template
+    declares must be one of these (the validator refuses others)."""
+    vocab = load_core_schema().vocab
+    lines = [f"- document types (doc_type): {', '.join(vocab['document.doc_type'])}"]
+    lines.append(
+        "- event kinds (event_kind of create_document or record_external_fact): "
+        + ", ".join(sorted(DOCUMENT_EVENT_KINDS))
+    )
+    lines += [
+        f"- {name.split('.')[0]} statuses: {', '.join(values)}"
+        for name, values in vocab.items()
+        if name.endswith(".status") and name.split(".")[0] not in ("approval", "payment")
+    ]
     return "\n".join(lines)
 
 
@@ -214,6 +235,29 @@ ROLE KINDS (kind)
 
 STEP TYPES (type) AND PARAMETERS
 {_vocabulary()}
+A create_document or record_external_fact step must declare doc_type (a text or a list) \
+from the document types below, besides its doc label. An update_status step sets a status \
+from the statuses of its table below. Pick the closest type ("request" or "other" when none \
+fits); never invent one. A "digital" role's scope.tools must hold the tools of every step type \
+it runs (listed above).
+
+STEP RULES
+- A check's expr is the condition under which the check passes; flag_reason says what is wrong \
+when it does not. A failed check records a flag, so its role holds the tool flag.
+- A decision on an approval already moves its document to Approved or Rejected. Never give a \
+"digital" role an update_status step to Approved: a platform rule refuses it. A "digital" role \
+moves an approved or rejected document only to Cancelled; it may close a document whose work \
+is done (Completed).
+- Who makes a document. A document an outside party issues (a quotation, a supplier invoice, \
+a delivery note, a letter) enters through a record_external_fact step of an external role, \
+before any step that uses it. A document that records what a person did, saw or asks for \
+(a physical count, a receipt of goods, a handover, their own request) is made by that person \
+(a human role). A "digital" role drafts the documents it prepares from records.
+- A document made from or about an earlier document (an order from a quotation, a request \
+about an invoice) names that document as its source: say so in the step's guidance.
+
+VOCABULARIES
+{_vocabularies()}
 
 PLATFORM RULES (no template can change them)
 {chr(10).join(PLATFORM_RULES_TEXT)}

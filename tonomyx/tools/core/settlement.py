@@ -43,7 +43,7 @@ from tonomyx.tools.core.context import (
     select_rows,
     text,
 )
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 DEMO_EMAIL_SUFFIX = "@demo.example"
 
@@ -54,9 +54,9 @@ DEMO_EMAIL_SUFFIX = "@demo.example"
 def _doc_ids(value: Any, what: str) -> list[str]:
     ids = [value] if isinstance(value, str) else value
     if not isinstance(ids, list) or not ids or any(not isinstance(i, str) or not i for i in ids):
-        raise ToolDenied(f"{what} must be a document id or a list of them, got {value!r}")
+        raise ArgumentError(f"{what} must be a document id or a list of them, got {value!r}")
     if len(set(ids)) != len(ids):
-        raise ToolDenied(f"{what} lists a document twice: {ids}")
+        raise ArgumentError(f"{what} lists a document twice: {ids}")
     return ids
 
 
@@ -223,11 +223,20 @@ def pay(
     return {"payment_id": payment_id}
 
 
+def _names_a_record(cur: Cursor, ctx: CoreContext, ref: str) -> bool:
+    """Whether ``ref`` is the code of a document or an approval the case may read."""
+    return any(
+        select_rows(cur, ctx, table, {key: ref}, with_history=True)
+        for table, key in (("document", "doc_id"), ("approval", "approval_id"))
+    )
+
+
 def notify(ctx: CoreContext, *, ref: str, to: str, approval_id: str) -> dict[str, Any]:
     """Send a message about ``ref`` through ``ctx.mail``, once its approval is approved.
 
     ``ref`` is the approval's document or the approval itself; nothing else, so an
-    approval of one document never clears news about another. An address (anything
+    approval of one document never clears news about another. A ``ref`` that names no
+    document or approval of the case is a malformed argument, not a refusal. An address (anything
     with ``@``) must be a demo address with exactly one ``@``: the system never
     reaches a real person by accident.
     """
@@ -248,7 +257,13 @@ def notify(ctx: CoreContext, *, ref: str, to: str, approval_id: str) -> dict[str
             if ctx.gate_checks
             else one_row(cur, ctx, "approval", {"approval_id": approval_id}, lock=True)
         )
-        if ctx.gate_checks and ref not in (approval["doc_id"], approval_id):
+        subjects = (approval["doc_id"], approval_id)
+        if ref not in subjects and not _names_a_record(cur, ctx, ref):
+            raise ArgumentError(
+                f"ref {ref!r} names no document or approval of the case: give the code of"
+                f" approval {approval_id}'s document ({approval['doc_id']}) or of the approval"
+            )
+        if ctx.gate_checks and ref not in subjects:
             raise ToolDenied(
                 f"platform rule 4: approval {approval_id} clears news about {approval['doc_id']}"
                 f" or itself, not {ref}"

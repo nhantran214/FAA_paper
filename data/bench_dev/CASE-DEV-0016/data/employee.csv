@@ -1,0 +1,12 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,N.T.H.,"Can Tho branch, warehouse",Warehouse team lead,,13500000,Active
+EMP-02,L.V.P.,"Can Tho branch, warehouse",Warehouse worker,,8800000,Active
+EMP-03,T.M.Q.,"Can Tho branch, warehouse",Warehouse worker,,8800000,Active
+EMP-04,P.V.L.,"Can Tho branch, warehouse",Forklift operator,,9200000,Active
+EMP-05,D.Q.T.,"Can Tho branch, delivery",Delivery truck driver,,11000000,Active
+EMP-06,H.V.N.,"Can Tho branch, delivery",Delivery truck driver,,11000000,Active
+EMP-07,V.T.K.,"Can Tho branch, sales",Sales representative,,10500000,Active
+EMP-08,B.N.A.,"Can Tho branch, sales",Sales representative,,10500000,Active
+EMP-21,T.T.M.,"Head office, HR",HR manager,HEAD-HR,,Active
+EMP-22,N.V.S.,"Head office, accounting",Chief accountant,CACC,,Active
+EMP-23,L.Q.D.,Board of directors,General director,DIR,,Active

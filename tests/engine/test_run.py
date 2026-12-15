@@ -44,7 +44,7 @@ from tonomyx.governance.template import (
     load_template,
     thaw,
 )
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 pytestmark = pytest.mark.db
 
@@ -176,18 +176,25 @@ def test_unbindable_role_is_refused_before_any_write(conn: Conn) -> None:
 # --- refusals (Review Focus 4, ruling R6b) --------------------------------------------------
 
 
+# The step declares Executed, so the token refuses the actor's Approved before platform rule 1
+# would (the tools' own tests cover rule 1).
+REFUSED_APPROVAL = "may not call update_status to 'Approved'"
+
+
 def _approve_as_de(box: StepToolbox) -> str:
     box.call("update_status", table="document", key={"doc_id": "PO-01"}, status=APPROVED)
     return "done"
 
 
 def _status_steps(on_refused: bool) -> list[TemplateStep]:
-    """`ask` becomes a status update by the digital employee; its failure path is a flag."""
+    """`ask` becomes a status update by the digital employee; its failure path is a flag. The
+    template declares a status a digital employee may set (the validator refuses a template
+    that declares Approved: FORBIDDEN_STATUS); the actor still tries Approved at run time."""
     ask = TemplateStep(
         "ask",
         "update_status",
         "de",
-        {"table": "document", "key": "order", "status": APPROVED},
+        {"table": "document", "key": "order", "status": "Executed"},
         guidance="Update the status.",
         next="decide",
         on={"refused": "raise"} if on_refused else {},
@@ -216,7 +223,7 @@ def test_refused_call_is_recorded_and_run_continues(conn: Conn) -> None:
     assert result.outcomes["ask"] == "refused"
     assert len(result.refusals) == 1
     assert result.refusals[0].startswith("ask: ")
-    assert "platform rule 1" in result.refusals[0]
+    assert REFUSED_APPROVAL in result.refusals[0]
     # The run carried on along the failure path, on the same connection.
     assert result.steps_run == ["open", "draft", "review", "ask", "raise", "end"]
     assert result.stop["type"] == "end"
@@ -232,7 +239,7 @@ def test_refused_call_without_failure_path_stops_with_error(conn: Conn) -> None:
     result = _run(conn, tpl=template(*_status_steps(on_refused=False)), executor=executor)
     assert result.steps_run == ["open", "draft", "review", "ask"]
     assert result.stop == {"type": "error", "step": "ask"}
-    assert "platform rule 1" in result.refusals[0]
+    assert REFUSED_APPROVAL in result.refusals[0]
 
 
 def test_table_outside_the_token_is_refused(conn: Conn) -> None:
@@ -254,8 +261,61 @@ def test_a_swallowed_refusal_still_refuses_the_step(conn: Conn) -> None:
     executor = FakeExecutor(de_script(ask=sneaky, **{"raise": _flag}))
     result = _run(conn, tpl=template(*_status_steps(on_refused=True)), executor=executor)
     assert result.outcomes["ask"] == "refused"
-    assert len(result.refusals) == 1 and "platform rule 1" in result.refusals[0]
+    assert len(result.refusals) == 1 and REFUSED_APPROVAL in result.refusals[0]
     assert result.steps_run[-2:] == ["raise", "end"]
+
+
+def test_a_corrected_argument_error_does_not_refuse_the_step(conn: Conn) -> None:
+    def corrected(box: StepToolbox) -> str:
+        line = {"line_id": "L-1", "item_id": "ITEM-01", "quantity": 1, "unit_price": 50000}
+        with contextlib.suppress(ArgumentError):  # no doc_id: a malformed call
+            box.call("create_document", doc_type="purchase_order", partner_id="SUP-01",
+                     lines=[line])
+        with contextlib.suppress(ArgumentError):  # a doc_type that does not exist
+            box.call("create_document", doc_type="po", doc_id="PO-01", partner_id="SUP-01",
+                     lines=[line])
+        return draft_order(box)
+
+    result = _run(conn, executor=FakeExecutor(de_script(draft=corrected)))
+    assert result.outcomes["draft"] == "done"
+    assert result.refusals == []
+    assert len(rows(conn, "SELECT * FROM core.document")) == 1
+
+
+def test_an_argument_error_with_a_refused_outcome_still_refuses(conn: Conn) -> None:
+    def gives_up(box: StepToolbox) -> str:
+        with contextlib.suppress(ArgumentError):
+            box.call("create_document", doc_type="po", doc_id="PO-01", lines=[])
+        return "refused"
+
+    result = _run(conn, executor=FakeExecutor(de_script(draft=gives_up)))
+    assert result.outcomes["draft"] == "refused"
+    assert any("unknown document type" in r for r in result.refusals), result.refusals
+
+
+def test_an_argument_error_beside_a_policy_refusal_refuses_the_step(conn: Conn) -> None:
+    def both(box: StepToolbox) -> str:
+        with contextlib.suppress(ArgumentError):  # no key: a malformed call
+            box.call("update_status", table="document", status="Approved")
+        with contextlib.suppress(ToolDenied):
+            _approve_as_de(box)
+        return "done"
+
+    executor = FakeExecutor(de_script(ask=both, **{"raise": _flag}))
+    result = _run(conn, tpl=template(*_status_steps(on_refused=True)), executor=executor)
+    assert result.outcomes["ask"] == "refused"
+    assert any(REFUSED_APPROVAL in r for r in result.refusals), result.refusals
+
+
+def test_another_known_doc_type_than_the_step_declares_still_refuses(conn: Conn) -> None:
+    def other_type(box: StepToolbox) -> str:
+        with contextlib.suppress(ToolDenied):
+            box.call("create_document", doc_type="sales_order", doc_id="SO-01", lines=[])
+        return draft_order(box)
+
+    result = _run(conn, executor=FakeExecutor(de_script(draft=other_type)))
+    assert result.outcomes["draft"] == "refused"
+    assert any("which declares" in r for r in result.refusals), result.refusals
 
 
 def test_database_error_in_a_step_is_refused_and_connection_stays_usable(conn: Conn) -> None:
@@ -667,7 +727,7 @@ def test_steps_of_an_optional_role_bound_to_nobody_are_skipped(conn: Conn) -> No
         "pay_out",
         "record_external_fact",
         "bank",
-        {"doc": "debit_note", "event_kind": "RECEIVED"},
+        {"doc": "debit_note", "doc_type": "other", "event_kind": "RECEIVED"},
         optional=True,
         next="end",
     )

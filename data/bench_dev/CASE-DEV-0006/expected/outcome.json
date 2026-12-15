@@ -1,0 +1,39 @@
+{
+  "approvals": [
+    {
+      "amount": "39600000",
+      "id": "APR-001",
+      "approval_type": "rental_contract",
+      "approver": "HEAD-LEG",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "The rental contract is cancelled midway at the request of REQ-CANCEL-001; signing and deposit are stopped",
+      "ref": "RENT-001",
+      "step": "S05"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Contract RENT-001 was cancelled before signing; no deposit, no payment, SUP-GHX notified",
+    "step": "S09",
+    "type": "end"
+  },
+  "vars": {}
+}

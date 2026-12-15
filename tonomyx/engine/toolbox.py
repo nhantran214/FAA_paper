@@ -30,10 +30,11 @@ runs, ``call`` checks that:
 
 Then it calls ``CORE_TOOLS[name](ctx, **args)``. An argument of the wrong shape that
 a tool trips over (``TypeError``, ``ValueError``, ``LookupError``,
-``ArithmeticError``) becomes ``ToolDenied``: the toolbox is where actor input
-enters. Every refused call, a ``ToolDenied`` or a database error, is remembered in
-``refusals`` before it is raised, so the engine records it even if the caller
-swallows it. The tool's own transaction has rolled back by then.
+``ArithmeticError``) becomes ``ArgumentError`` (a ``ToolDenied`` the actor may
+correct): the toolbox is where actor input enters. Every refused call, a
+``ToolDenied`` or a database error, is remembered in ``refusals`` before it is
+raised, so the engine records it even if the caller swallows it. The tool's own
+transaction has rolled back by then.
 
 Commits. Between steps the connection is idle, so each tool call's ``acting_as``
 is a transaction of its own and commits when the call returns. A refused call
@@ -82,9 +83,9 @@ from tonomyx.governance.template import (
 )
 from tonomyx.tools.core import CORE_TOOLS, CoreContext
 from tonomyx.tools.core.context import PRIMARY_KEY, database_refusal, reading, select_rows
-from tonomyx.tools.core.documents import DRAFTED
-from tonomyx.tools.core.schemas import READABLE_TABLES
-from tonomyx.tools.errors import ToolDenied
+from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, DRAFTED
+from tonomyx.tools.core.schemas import DOCUMENT_TYPES, READABLE_TABLES
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 _ACTORS: dict[str, frozenset[str]] = {
     name: frozenset(spec["actors"]) for name, spec in _step_types()["types"].items()
@@ -119,6 +120,86 @@ T = TypeVar("T")
 
 
 @dataclass(frozen=True)
+class RunRecord:
+    """A document or an approval the run itself made before the current step: its kind
+    (``document`` or ``approval``), id, type (``doc_type`` or ``approval_type``), status,
+    the template step that made it, that step's label for it (its ``doc`` or ``id``
+    param; empty when it has none) and, for an approval, the document it is for."""
+
+    kind: str
+    id: str
+    type: str
+    status: str
+    step: str
+    label: str
+    doc_id: str = ""
+
+
+def run_records(
+    conn: psycopg.Connection[Any], case_id: str, template: ProcessTemplate
+) -> tuple[RunRecord, ...]:
+    """The documents and approvals of ``case_id`` that a step of this run made (their
+    first event names the step), in the order they were made. Opening rows belong to an
+    earlier case and are never listed. Reads only; the caller ends the transaction."""
+
+    def label(step_id: str, param: str) -> str:
+        step = template.steps.get(step_id)
+        value = step.params.get(param) if step is not None else None
+        return value if isinstance(value, str) else ""
+
+    with conn.cursor(row_factory=dict_row) as cur:
+        documents = cur.execute(
+            "SELECT d.doc_id, d.doc_type, d.status, e.step, e.id FROM core.document d"
+            " JOIN (SELECT ref, min(id) AS first FROM core.event"
+            "       WHERE case_id = %s AND kind = ANY(%s) GROUP BY ref) f ON f.ref = d.doc_id"
+            " JOIN core.event e ON e.id = f.first WHERE d.case_id = %s",
+            (case_id, sorted(DOCUMENT_EVENT_KINDS), case_id),
+        ).fetchall()
+        approvals = cur.execute(
+            "SELECT a.approval_id, a.approval_type, a.status, a.doc_id, e.step, e.id"
+            " FROM core.approval a"
+            " JOIN (SELECT ref, min(id) AS first FROM core.event"
+            "       WHERE case_id = %s AND kind = 'REQUESTED' GROUP BY ref) f"
+            " ON f.ref = a.approval_id"
+            " JOIN core.event e ON e.id = f.first WHERE a.case_id = %s",
+            (case_id, case_id),
+        ).fetchall()
+    made = [
+        (r["id"], RunRecord("document", str(r["doc_id"]), str(r["doc_type"]),
+                            str(r["status"]), str(r["step"]), label(str(r["step"]), "doc")))
+        for r in documents
+    ] + [
+        (r["id"], RunRecord("approval", str(r["approval_id"]), str(r["approval_type"]),
+                            str(r["status"]), str(r["step"]), label(str(r["step"]), "id"),
+                            str(r["doc_id"] or "")))
+        for r in approvals
+    ]
+    return tuple(record for _, record in sorted(made, key=lambda pair: pair[0]))
+
+
+def run_computed(
+    conn: psycopg.Connection[Any], case_id: str, template: ProcessTemplate
+) -> tuple[str, ...]:
+    """The amounts ``case_id``'s run computed before the current step: the event a
+    ``compute_amount`` step of this run recorded for each variable (the last one when it was
+    computed again), as the platform wrote it (``var = value = formula (basis: ...)``), in
+    the order first computed. Reads only; the caller ends the transaction."""
+    steps = sorted(sid for sid, step in template.steps.items() if step.type == "compute_amount")
+    if not steps:
+        return ()
+    with conn.cursor(row_factory=dict_row) as cur:
+        rows = cur.execute(
+            "SELECT ref, description FROM core.event"
+            " WHERE case_id = %s AND kind = 'RECORDED' AND step = ANY(%s) ORDER BY id",
+            (case_id, steps),
+        ).fetchall()
+    last: dict[str, str] = {}
+    for row in rows:
+        last[str(row["ref"])] = str(row["description"] or row["ref"])
+    return tuple(last.values())
+
+
+@dataclass(frozen=True)
 class StepView:
     """What an actor may know about its own step. It holds nothing that can call a tool."""
 
@@ -138,6 +219,10 @@ class StepView:
     # the tables a digital employee may read, with the token tier on; every such table
     # with it off (or without a token). ``core.money_source`` is never one of them.
     readable: frozenset[str] = frozenset(READABLE_TABLES)
+    # The documents and approvals the run made before this step (``run_records``).
+    made: tuple[RunRecord, ...] = ()
+    # The amounts the run computed before this step (``run_computed``).
+    computed: tuple[str, ...] = ()
 
 
 class StepToolbox:
@@ -161,9 +246,12 @@ class StepToolbox:
         facts: Mapping[str, Any] | None = None,
         messages: tuple[str, ...] = (),
         tools: frozenset[str] | None = None,
+        made: tuple[RunRecord, ...] = (),
+        computed: tuple[str, ...] = (),
     ) -> None:
-        """``request``, ``facts`` and ``messages`` are shown in ``view``; ``tools``, when
-        given, narrows the tools the step's actor kind may call (``frozenset()``: none)."""
+        """``request``, ``facts``, ``messages``, ``made`` and ``computed`` are shown in
+        ``view``; ``tools``, when given, narrows the tools the step's actor kind may call
+        (``frozenset()``: none)."""
         self.__ctx = ctx
         self.__step = step
         self.__issuer = issuer
@@ -209,6 +297,8 @@ class StepToolbox:
             facts=MappingProxyType(dict(facts or {})),
             messages=tuple(messages),
             readable=readable,
+            made=tuple(made),
+            computed=tuple(computed),
         )
 
     @property
@@ -225,7 +315,7 @@ class StepToolbox:
             try:
                 out = CORE_TOOLS[name](ctx, **args)
             except _MALFORMED as exc:
-                raise ToolDenied(f"{name}: malformed arguments: {exc!r}") from exc
+                raise ArgumentError(f"{name}: malformed arguments: {exc!r}") from exc
             if name == "pay":
                 self.__paid += 1
             return out
@@ -259,7 +349,7 @@ class StepToolbox:
     def _admit(self, name: Any, args: dict[str, Any]) -> None:
         step, ctx = self.__step, self.__ctx
         if not isinstance(name, str) or name not in CORE_TOOLS:
-            raise ToolDenied(f"unknown tool {name!r}")
+            raise ArgumentError(f"unknown tool {name!r}")
         if name not in self.__allowed:
             raise self._deny(
                 f"{name} in step {step.id}: a {step.type} step of actor kind {ctx.actor_kind}"
@@ -274,7 +364,7 @@ class StepToolbox:
         try:
             inspect.signature(CORE_TOOLS[name]).bind(ctx, **args)
         except TypeError as exc:
-            raise ToolDenied(f"{name}: bad arguments: {exc}") from None
+            raise ArgumentError(f"{name}: bad arguments: {exc}") from None
         self._bind(name, args)
 
     def _verify(self, token: TaskToken) -> None:
@@ -306,6 +396,10 @@ class StepToolbox:
         if name == "create_document":
             if "doc_type" in params:
                 names = declared(params["doc_type"])
+                doc_type = args.get("doc_type")
+                if doc_type not in names and doc_type not in DOCUMENT_TYPES:
+                    # not a document type at all: a malformed call, not one outside the step
+                    raise ArgumentError(f"unknown document type doc_type {doc_type!r}")
                 if args.get("doc_type") not in names:
                     raise self._deny(
                         f"create_document with doc_type {args.get('doc_type')!r} in step"
@@ -404,7 +498,7 @@ class EnvironmentToolbox(StepToolbox):
             try:
                 found = CORE_TOOLS["read_records"](ctx, table=table, where=where or {})
             except _MALFORMED as exc:
-                raise ToolDenied(f"read of {table!r}: malformed arguments: {exc!r}") from exc
+                raise ArgumentError(f"read of {table!r}: malformed arguments: {exc!r}") from exc
             return list(found["rows"])
 
         return self._guarded(run, "read")

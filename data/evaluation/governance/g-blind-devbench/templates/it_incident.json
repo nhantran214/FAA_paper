@@ -1,0 +1,200 @@
+{
+  "id": "it_incident",
+  "name": "IT incident",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "reporter",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "it_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "employee",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "it_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "incident_resolution"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "IT incident handling"
+      },
+      "next": "submit_incident"
+    },
+    {
+      "id": "submit_incident",
+      "type": "create_document",
+      "role": "reporter",
+      "params": {
+        "doc": "incident_ticket",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Record the details of the IT incident including affected system, severity, error messages, and operational impact.",
+      "next": "check_incident_details"
+    },
+    {
+      "id": "check_incident_details",
+      "type": "check",
+      "role": "it_assistant",
+      "params": {
+        "expr": "incident_has_description_and_affected_system",
+        "ref": "incident_ticket",
+        "flag_reason": "Incident ticket lacks essential troubleshooting information or affected system identifier"
+      },
+      "guidance": "Examine the incident ticket to confirm it specifies the affected system and an adequate problem description.",
+      "next": "draft_resolution_report",
+      "on": {
+        "flag": "flag_incomplete_ticket"
+      }
+    },
+    {
+      "id": "flag_incomplete_ticket",
+      "type": "flag_exception",
+      "role": "it_assistant",
+      "params": {
+        "ref": "incident_ticket",
+        "reason": "Incident ticket missing required technical details for remediation"
+      },
+      "guidance": "Flag the ticket as incomplete and record the missing details for subsequent followup.",
+      "next": "stop_incomplete"
+    },
+    {
+      "id": "draft_resolution_report",
+      "type": "create_document",
+      "role": "it_assistant",
+      "params": {
+        "doc": "incident_resolution_report",
+        "doc_type": [
+          "inspection_report"
+        ]
+      },
+      "guidance": "Draft the incident resolution report citing the original incident ticket, detailing the root cause, remedial actions taken, and service verification results.",
+      "next": "request_resolution_approval"
+    },
+    {
+      "id": "request_resolution_approval",
+      "type": "request_approval",
+      "role": "it_assistant",
+      "params": {
+        "id": "appr_incident_resolution",
+        "doc": "incident_resolution_report",
+        "approval_type": [
+          "incident_resolution"
+        ]
+      },
+      "guidance": "Submit the incident resolution report for manager sign-off; the digital assistant does not approve its own report.",
+      "next": "decide_resolution"
+    },
+    {
+      "id": "decide_resolution",
+      "type": "decide_approval",
+      "role": "it_manager",
+      "params": {
+        "approval": "appr_incident_resolution",
+        "decision": "resolution_decision"
+      },
+      "guidance": "Review the corrective actions documented in the resolution report and approve closure or reject if issues persist.",
+      "next": "notify_reporter",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_manager_approval"
+      }
+    },
+    {
+      "id": "notify_reporter",
+      "type": "notify",
+      "role": "it_assistant",
+      "params": {
+        "ref": "incident_resolution_report",
+        "to": "reporter",
+        "approval": "appr_incident_resolution"
+      },
+      "guidance": "Notify the reporter that the IT incident has been resolved and approved by the IT manager.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_manager_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_resolution",
+        "approval": "appr_incident_resolution"
+      }
+    },
+    {
+      "id": "stop_incomplete",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Incident ticket cannot be resolved due to missing system details"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Incident resolution was rejected by the IT manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "IT incident has been successfully remediated, approved, and closed"
+      }
+    }
+  ]
+}

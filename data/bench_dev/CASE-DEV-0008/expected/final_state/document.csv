@@ -1,0 +1,4 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+RPT-DMG-001,inspection_report,CASE-DEV-0008,,,KEEPER-WH,Draft,,VND,,,"Damaged goods report dated 05/12/2026 at the Ho Chi Minh City warehouse: 6 cans of motor oil dented and leaking after a forklift collision, no longer usable"
+SC-001,stock_count_sheet,CASE-DEV-0008,,RPT-DMG-001,KEEPER-WH,Draft,,VND,,,"Stock count dated 08/12/2026 at the Ho Chi Minh City warehouse: motor oil cans still intact, not counting the 6 damaged cans"
+GI-WO-001,goods_issue,CASE-DEV-0008,,RPT-DMG-001,KEEPER-WH,Pending approval,,VND,0,8700000,Write-off of 6 damaged cans of motor oil per report RPT-DMG-001

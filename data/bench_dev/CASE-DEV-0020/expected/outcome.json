@@ -1,0 +1,59 @@
+{
+  "approvals": [
+    {
+      "amount": "20071600",
+      "id": "APR-01",
+      "approval_type": "travel_expense_claim",
+      "approver": "HEAD-PUR",
+      "status": "Approved"
+    },
+    {
+      "amount": "20166600",
+      "id": "APR-02",
+      "approval_type": "payment_request",
+      "approver": "CACC",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Exchange-rate difference on paying USD invoice PINV-01: the bank selling rate is 26535 VND/USD on 28/04/2026 against 26410 booked, so paying USD 760 costs 95,000 VND more; record it as a financial expense (exchange loss), not as travel cost.",
+      "ref": "PINV-01",
+      "step": "S10"
+    }
+  ],
+  "steps_run": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+    "S16",
+    "S17"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "USD hotel invoice paid in full; the exchange loss is recorded separately from the travel cost.",
+    "step": "S17",
+    "type": "end"
+  },
+  "vars": {
+    "difference_within_threshold": "true",
+    "exchange_difference": "95000",
+    "converted_at_correct_rate": "true",
+    "payment_amount": "20166600",
+    "total_usd": "760"
+  }
+}

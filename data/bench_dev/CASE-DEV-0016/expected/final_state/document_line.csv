@@ -1,0 +1,10 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PRS-2611-01,PRS-2611,,"Net pay 11/2026, EMP-01 N.T.H. (warehouse team lead), 25 of 25 working days",1,13500000,,0,13500000
+PRS-2611-02,PRS-2611,,"Net pay 11/2026, EMP-02 L.V.P. (warehouse worker), 25 of 25 working days",1,8800000,,0,8800000
+PRS-2611-03,PRS-2611,,"Net pay 11/2026, EMP-03 T.M.Q. (warehouse worker), 25 of 25 working days",1,8800000,,0,8800000
+PRS-2611-04,PRS-2611,,"Net pay 11/2026, EMP-04 P.V.L. (forklift operator), 25 of 25 working days",1,9200000,,0,9200000
+PRS-2611-05,PRS-2611,,"Net pay 11/2026, EMP-05 D.Q.T. (delivery truck driver), 25 of 25 working days",1,11000000,,0,11000000
+PRS-2611-06,PRS-2611,,"Net pay 11/2026, EMP-06 H.V.N. (delivery truck driver), 25 of 25 working days",1,11000000,,0,11000000
+PRS-2611-07,PRS-2611,,"Net pay 11/2026, EMP-07 V.T.K. (sales representative), 25 of 25 working days",1,10500000,,0,10500000
+PRS-2611-08,PRS-2611,,"Net pay 11/2026, EMP-08 B.N.A. (sales representative), 25 of 25 working days",1,10500000,,0,10500000
+PRQ-01-1,PRQ-01,,"Net pay 11/2026, Can Tho branch, 8 employees (payroll sheet PRS-2611)",1,83300000,,0,83300000

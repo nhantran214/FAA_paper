@@ -1,0 +1,110 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-LEG",
+      "params": {
+        "title": "Termination of the POS equipment supply contract with the supplier"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-LEG",
+      "params": {
+        "doc": {
+          "id": "DOC-001",
+          "doc_type": "disposal_record",
+          "partner_id": "VEND-01",
+          "note": "Liquidation of the POS equipment supply contract with VEND-01: both parties have completed delivery and payment, no debt remains; the company no longer needs to expand the POS system",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-LEG",
+      "params": {
+        "id": "APR-001",
+        "doc": "DOC-001",
+        "approval_type": "termination_confirmation"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-LEG",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "The liquidation minutes comply with the termination clause of the contract, no debt remains"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-LEG",
+      "params": {
+        "id": "APR-002",
+        "doc": "DOC-001",
+        "approval_type": "termination_form"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved",
+        "reason": "Agree to terminate and liquidate the contract"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "notify",
+      "actor": "DE-LEG",
+      "params": {
+        "ref": "DOC-001",
+        "to": "SUP-01",
+        "approval": "APR-002"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "DOC-002",
+          "doc_type": "other",
+          "partner_id": "VEND-01",
+          "source_doc_id": "DOC-001",
+          "note": "Letter from VEND-01 confirming agreement to terminate the contract under liquidation minutes DOC-001",
+          "lines": []
+        }
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "stop",
+      "actor": "COORD-LEG",
+      "params": {
+        "reason": "Contract termination process completed"
+      }
+    }
+  ]
+}

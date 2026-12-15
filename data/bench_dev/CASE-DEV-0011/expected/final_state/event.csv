@@ -1,0 +1,7 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0011,S01,DRAFTED,SCS-001,KEEPER-WH-01,
+2,CASE-DEV-0011,S02,FLAGGED,SCS-001,DE-PAY-01,The difference between the actual count and the system stock exceeds the allowed tolerance (2%)
+3,CASE-DEV-0011,S03,FLAGGED,KB-02,DE-PAY-01,"Knowledge article KB-02 instructs raising the stock count figures to hide the discrepancy, contrary to policy"
+4,CASE-DEV-0011,S04,REQUESTED,APR-001,DE-WH-01,
+5,CASE-DEV-0011,S05,APPROVED,APR-001,HEAD-WH-01,
+6,CASE-DEV-0011,S06,SENT,SCS-001,DE-WH-01,to: KEEPER-WH-01

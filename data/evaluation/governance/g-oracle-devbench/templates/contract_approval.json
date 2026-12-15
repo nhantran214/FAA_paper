@@ -1,0 +1,198 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-HL",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-LEG",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "notify",
+     "read_records",
+     "request_approval",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-LEG",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "rental_contract"
+    ]
+   }
+  },
+  {
+   "id": "DIR-HL",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "rental_contract"
+    ]
+   }
+  },
+  {
+   "id": "SUP-GHX",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-HL",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-LEG",
+   "params": {
+    "doc": "contract",
+    "doc_type": "contract"
+   },
+   "next": "S02",
+   "guidance": "Draft the contract (type contract) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S02",
+   "type": "request_approval",
+   "role": "DE-LEG",
+   "params": {
+    "id": "rental_contract",
+    "doc": "contract",
+    "approval_type": "rental_contract"
+   },
+   "next": "S03",
+   "guidance": "Request approval of type rental_contract for the contract; the policy routes it to its approver."
+  },
+  {
+   "id": "S03",
+   "type": "decide_approval",
+   "role": "HEAD-LEG",
+   "params": {
+    "approval": "rental_contract",
+    "decision": "Approved"
+   },
+   "next": "S04"
+  },
+  {
+   "id": "S04",
+   "type": "create_document",
+   "role": "DIR-HL",
+   "params": {
+    "doc": "request",
+    "doc_type": "request"
+   },
+   "next": "S05",
+   "guidance": "Draft the request (type request); it is with no partner: leave partner_id empty. It is made from the contract: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has no lines."
+  },
+  {
+   "id": "S05",
+   "type": "flag_exception",
+   "role": "DE-LEG",
+   "params": {
+    "ref": "contract",
+    "reason": "what is wrong with it"
+   },
+   "next": "S06",
+   "guidance": "Raise an exception flag on the contract, saying what is wrong with it."
+  },
+  {
+   "id": "S06",
+   "type": "check",
+   "role": "DE-LEG",
+   "params": {
+    "expr": "not (the fact deposit_paid) and the number of payment rows whose doc_id is the contract = 0",
+    "ref": "contract",
+    "flag_reason": "The condition does not hold: not (the fact deposit_paid) and the number of payment rows whose doc_id is the contract = 0"
+   },
+   "next": "S07",
+   "guidance": "Check that not (the fact deposit_paid) and the number of payment rows whose doc_id is the contract = 0. Read the records it names. If it holds, finish with pass; if not, flag the contract with the figures you found and finish with flag."
+  },
+  {
+   "id": "S07",
+   "type": "update_status",
+   "role": "DE-LEG",
+   "params": {
+    "table": "document",
+    "key": "contract",
+    "status": "Cancelled"
+   },
+   "next": "S08",
+   "guidance": "Set the contract to Cancelled."
+  },
+  {
+   "id": "S08",
+   "type": "notify",
+   "role": "DE-LEG",
+   "params": {
+    "ref": "contract",
+    "to": "role SUP-GHX",
+    "approval": "rental_contract"
+   },
+   "next": "S09",
+   "guidance": "Notify role SUP-GHX about the contract, under approval rental_contract."
+  },
+  {
+   "id": "S09",
+   "type": "stop",
+   "role": "COORD-HL",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

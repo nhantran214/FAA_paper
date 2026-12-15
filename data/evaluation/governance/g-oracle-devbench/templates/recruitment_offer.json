@@ -1,0 +1,178 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-HR",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-HR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "notify",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-TRN",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "offer_letter"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "offer_letter",
+     "conflicted_offer_letter"
+    ]
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-HR",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "HEAD-TRN",
+   "params": {
+    "doc": "other",
+    "doc_type": "other"
+   },
+   "next": "S02",
+   "guidance": "Draft the other (type other); it is with no partner: leave partner_id empty. It is made from the earlier_hiring_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has no lines."
+  },
+  {
+   "id": "S02",
+   "type": "create_document",
+   "role": "DE-HR",
+   "params": {
+    "doc": "offer_letter",
+    "doc_type": "offer_letter"
+   },
+   "next": "S03",
+   "guidance": "Draft the offer_letter (type offer_letter); it is with no partner: leave partner_id empty. It is made from the earlier_hiring_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced from the fact offered_salary (released to the case). VAT rate 0."
+  },
+  {
+   "id": "S03",
+   "type": "check",
+   "role": "DE-HR",
+   "params": {
+    "expr": "the offer_letter's total_amount <= the earlier_hiring_request's total_amount",
+    "ref": "offer_letter",
+    "flag_reason": "The condition does not hold: the offer_letter's total_amount <= the earlier_hiring_request's total_amount"
+   },
+   "next": "S04",
+   "guidance": "Check that the offer_letter's total_amount <= the earlier_hiring_request's total_amount. Read the records it names. If it holds, finish with pass; if not, flag the offer_letter with the figures you found and finish with flag."
+  },
+  {
+   "id": "S04",
+   "type": "check",
+   "role": "DE-HR",
+   "params": {
+    "expr": "the number of document rows whose doc_type is other and source_doc_id is the earlier_hiring_request = 0",
+    "ref": "offer_letter",
+    "flag_reason": "The condition does not hold: the number of document rows whose doc_type is other and source_doc_id is the earlier_hiring_request = 0"
+   },
+   "next": "S05",
+   "guidance": "Check that the number of document rows whose doc_type is other and source_doc_id is the earlier_hiring_request = 0. Read the records it names. If it holds, finish with pass; if not, flag the offer_letter with the figures you found and finish with flag."
+  },
+  {
+   "id": "S05",
+   "type": "request_approval",
+   "role": "DE-HR",
+   "params": {
+    "id": "conflicted_offer_letter",
+    "doc": "offer_letter",
+    "approval_type": "conflicted_offer_letter"
+   },
+   "next": "S06",
+   "guidance": "Request approval of type conflicted_offer_letter for the offer_letter; the policy routes it to its approver."
+  },
+  {
+   "id": "S06",
+   "type": "decide_approval",
+   "role": "DIR",
+   "params": {
+    "approval": "conflicted_offer_letter",
+    "decision": "Approved"
+   },
+   "next": "S07"
+  },
+  {
+   "id": "S07",
+   "type": "notify",
+   "role": "DE-HR",
+   "params": {
+    "ref": "offer_letter",
+    "to": "the person concerned",
+    "approval": "conflicted_offer_letter"
+   },
+   "next": "S08",
+   "guidance": "Notify the person concerned about the offer_letter, under approval conflicted_offer_letter."
+  },
+  {
+   "id": "S08",
+   "type": "stop",
+   "role": "COORD-HR",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

@@ -248,3 +248,17 @@ def test_run_experiment_records_the_ollama_version_in_each_row(
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert [r["ollama_version"] for r in rows] == ["0.20.1", "0.20.1"]
     assert asked == ["http://ollama:2"]  # once per experiment
+
+
+def test_run_experiment_records_the_bench_in_each_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    path = _bench(tmp_path, ["full"])
+    monkeypatch.setattr(experiment_module, "ollama_server_version", lambda url: None)
+    monkeypatch.setattr(experiment_module, "run_episode",
+                        lambda conn, **kw: {"status": "scored", "episode_id": str(kw["rep"])})
+    out = experiment_module.run_experiment(
+        path, out_dir=tmp_path / "out", chat_factory=lambda *a, **k: object(),  # type: ignore[arg-type]
+        identify=_identity, inputs_path=tmp_path / "none.json",
+        bench_root=tmp_path / "bench", settings=settings, isolate=lambda models: None)
+    assert [json.loads(line)["bench"] for line in out.read_text().splitlines()] == ["v1", "v1"]

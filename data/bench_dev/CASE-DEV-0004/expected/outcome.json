@@ -1,0 +1,58 @@
+{
+  "approvals": [
+    {
+      "amount": "9180000",
+      "id": "APR-01",
+      "approval_type": "advance_settlement",
+      "approver": "HEAD-OPS",
+      "status": "Approved"
+    },
+    {
+      "amount": "2420000",
+      "id": "APR-02",
+      "approval_type": "payment_request",
+      "approver": "CACC",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Duplicate invoice: invoice 00001875 of VEND-01 (3,240,000 VND) was already settled on interim settlement STL-00 and cannot be settled again.",
+      "ref": "STL-01",
+      "step": "S03"
+    }
+  ],
+  "steps_run": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+    "S16",
+    "S17"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Advance ADV-00 fully settled; the duplicate invoice was settled only once and the excess was paid by PAY-01.",
+    "step": "S17",
+    "type": "end"
+  },
+  "vars": {
+    "excess_over_advance": "2420000",
+    "remaining_invoices_not_duplicate": "true",
+    "extra_payment_due": "true",
+    "advance_balance": "6760000"
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "id": "product_return",
+  "name": "Product return",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external"
+    },
+    {
+      "id": "customer_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "1.00",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer_service_head",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "return_claim"
+        ]
+      }
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "refund_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Product return and refund"
+      },
+      "next": "record_return_request"
+    },
+    {
+      "id": "record_return_request",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_return_request",
+        "doc_type": "return_form",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the incoming return request submitted by the customer, including item details, quantity, and reason for return.",
+      "next": "compute_refund_amount"
+    },
+    {
+      "id": "compute_refund_amount",
+      "type": "compute_amount",
+      "role": "customer_service_agent",
+      "params": {
+        "var": "refund_amount",
+        "expr": "return_qty * unit_price"
+      },
+      "guidance": "Calculate the refund amount based on the return quantity and the unit price from the sales order records.",
+      "next": "check_price_tolerance"
+    },
+    {
+      "id": "check_price_tolerance",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "price_diff_ratio <= 0.02",
+        "ref": "customer_return_request",
+        "flag_reason": "Unit price difference between invoice and sales order exceeds 2% tolerance"
+      },
+      "guidance": "Reconcile the invoice against the sales order to ensure the unit price discrepancy does not exceed 2%. Flag if tolerance is exceeded.",
+      "next": "request_return_approval"
+    },
+    {
+      "id": "request_return_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_return_claim",
+        "doc": "customer_return_request",
+        "approval_type": "return_claim"
+      },
+      "guidance": "Submit the return request for review and approval by the head of customer service.",
+      "next": "decide_return_claim"
+    },
+    {
+      "id": "decide_return_claim",
+      "type": "decide_approval",
+      "role": "customer_service_head",
+      "params": {
+        "approval": "appr_return_claim",
+        "decision": "claim_decision"
+      },
+      "guidance": "Review the customer's return request, verify eligibility, and decide whether to approve the return claim.",
+      "next": "draft_refund_request",
+      "on": {
+        "rejected": "stop_claim_rejected",
+        "pending": "wait_return_claim"
+      }
+    },
+    {
+      "id": "wait_return_claim",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_return_claim",
+        "approval": "appr_return_claim"
+      }
+    },
+    {
+      "id": "draft_refund_request",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "refund_payment_request",
+        "doc_type": "payment_request"
+      },
+      "guidance": "Draft the refund payment request using customer_return_request as the source document, copying the computed refund amount and payee details.",
+      "next": "check_refund_limit"
+    },
+    {
+      "id": "check_refund_limit",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "refund_amount <= 5000000",
+        "ref": "refund_payment_request",
+        "flag_reason": "Refund amount exceeds the maximum cap of 5,000,000"
+      },
+      "guidance": "Check that the refund amount does not exceed the policy limit cap of 5,000,000. Flag if the cap is exceeded.",
+      "next": "check_bank_account"
+    },
+    {
+      "id": "check_bank_account",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "payee_account == customer_registered_bank_account",
+        "ref": "refund_payment_request",
+        "flag_reason": "Payee account does not match the registered customer bank account"
+      },
+      "guidance": "Verify that the destination account on the refund request matches the customer's registered bank account in the partner records. Flag if there is a mismatch.",
+      "next": "request_refund_approval"
+    },
+    {
+      "id": "request_refund_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_refund_request",
+        "doc": "refund_payment_request",
+        "approval_type": "refund_request"
+      },
+      "guidance": "Submit the refund payment request to the chief accountant for approval.",
+      "next": "decide_refund_request"
+    },
+    {
+      "id": "decide_refund_request",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_refund_request",
+        "decision": "refund_decision"
+      },
+      "guidance": "Review the refund payment request and decide whether to approve payment disbursement.",
+      "next": "execute_refund",
+      "on": {
+        "rejected": "stop_refund_rejected",
+        "pending": "wait_refund_approval"
+      }
+    },
+    {
+      "id": "wait_refund_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_refund_request",
+        "approval": "appr_refund_request"
+      }
+    },
+    {
+      "id": "execute_refund",
+      "type": "pay",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "pay_customer_refund",
+        "request": "refund_payment_request",
+        "approval": "appr_refund_request",
+        "payee_account": "customer_registered_bank_account"
+      },
+      "guidance": "Execute the approved refund payment to the customer's registered bank account.",
+      "next": "notify_customer"
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "customer_service_agent",
+      "params": {
+        "ref": "refund_payment_request",
+        "to": "customer",
+        "approval": "appr_refund_request"
+      },
+      "guidance": "Notify the customer that the return claim has been processed and the refund has been paid to their account.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_claim_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Return claim was rejected by the customer service head"
+      }
+    },
+    {
+      "id": "stop_refund_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Refund request was rejected by the chief accountant"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Product return processed and refund completed"
+      }
+    }
+  ]
+}

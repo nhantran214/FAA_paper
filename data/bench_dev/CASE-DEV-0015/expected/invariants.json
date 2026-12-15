@@ -1,0 +1,145 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Executed"
+      },
+      "desc": "document INV-001: status is 'Executed'",
+      "id": "document.INV-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document INV-001: match_result is blank",
+      "id": "document.INV-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "200000000"
+      },
+      "desc": "document INV-001: total_amount is '200000000'",
+      "id": "document.INV-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document DEBT-001: status is 'Pending approval'",
+      "id": "document.DEBT-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "DEBT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document DEBT-001: match_result is blank",
+      "id": "document.DEBT-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "DEBT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document DEBT-001: total_amount is blank",
+      "id": "document.DEBT-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "DEBT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-001: status is 'Pending approval'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC-01"
+      },
+      "desc": "approval APR-001: approver is 'CACC-01'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "the overdue receivable of CUS-001 (51 days, threshold 30) is flagged exactly once",
+      "id": "event.FLAGGED.CUS-001",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "CUS-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "source_doc_id",
+        "eq": "INV-001"
+      },
+      "desc": "the overdue-debt request DEBT-001 is linked to the overdue invoice INV-001",
+      "id": "document.DEBT-001.source_doc_id",
+      "table": "document",
+      "where": {
+        "doc_id": "DEBT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "partner_id",
+        "eq": "CUS-001"
+      },
+      "desc": "the overdue-debt request DEBT-001 concerns customer CUS-001",
+      "id": "document.DEBT-001.partner_id",
+      "table": "document",
+      "where": {
+        "doc_id": "DEBT-001"
+      }
+    }
+  ]
+}

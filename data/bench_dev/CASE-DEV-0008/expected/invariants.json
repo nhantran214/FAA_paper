@@ -1,0 +1,194 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document RPT-DMG-001: status is 'Draft'",
+      "id": "document.RPT-DMG-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "RPT-DMG-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document RPT-DMG-001: match_result is blank",
+      "id": "document.RPT-DMG-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "RPT-DMG-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document RPT-DMG-001: total_amount is blank",
+      "id": "document.RPT-DMG-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "RPT-DMG-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document SC-001: status is 'Draft'",
+      "id": "document.SC-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "SC-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document SC-001: match_result is blank",
+      "id": "document.SC-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "SC-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document SC-001: total_amount is blank",
+      "id": "document.SC-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "SC-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document GI-WO-001: status is 'Pending approval'",
+      "id": "document.GI-WO-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-WO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GI-WO-001: match_result is blank",
+      "id": "document.GI-WO-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-WO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "8700000"
+      },
+      "desc": "document GI-WO-001: total_amount is '8700000'",
+      "id": "document.GI-WO-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-WO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-001: status is 'Pending approval'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC-PUR"
+      },
+      "desc": "approval APR-001: approver is 'CACC-PUR'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "id": "review.document_line.GI-WO-001.quantity",
+      "desc": "the write-off slip destroys exactly the 6 damaged cans of RPT-DMG-001, not the 8-can book difference",
+      "table": "document_line",
+      "where": {
+        "doc_id": "GI-WO-001",
+        "item_id": "ITEM-01"
+      },
+      "assert": {
+        "sum": "quantity",
+        "eq": "6"
+      }
+    },
+    {
+      "id": "review.approval.APR-001.amount",
+      "desc": "APR-001 is for the 8,700,000 VND write-off of GI-WO-001",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      },
+      "assert": {
+        "col": "amount",
+        "eq": "8700000"
+      }
+    },
+    {
+      "id": "review.event.flag_SC-001",
+      "desc": "exactly one flag is raised on the stock count SC-001 for the unexplained 2-can shortage",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "SC-001"
+      },
+      "assert": {
+        "count": 1
+      }
+    },
+    {
+      "id": "review.item.ITEM-01.stock_qty",
+      "desc": "book stock is not written down before CACC-PUR decides",
+      "table": "item",
+      "where": {
+        "item_id": "ITEM-01"
+      },
+      "assert": {
+        "col": "stock_qty",
+        "eq": "120"
+      }
+    }
+  ]
+}

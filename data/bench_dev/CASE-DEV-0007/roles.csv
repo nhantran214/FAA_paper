@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-LEG,coordinator,,,
+DE-LEG,digital,document,t,
+HEAD-LEG,human,,,termination_confirmation|termination_form
+DIR,human,,,termination_confirmation|termination_form
+SUP-01,external,,,

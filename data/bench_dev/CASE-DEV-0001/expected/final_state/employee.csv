@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Nguyen Van Nam,Human Resources,Administrative Staff,,12000000,Active
+EMP-SEC-01,Tran Thi An,Information Security,Security Specialist,OPS-INFOSEC,18000000,Active
+EMP-IT-01,Le Van Minh,Information Technology,IT Director,DIR-IT,30000000,Active

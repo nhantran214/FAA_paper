@@ -1,0 +1,157 @@
+{
+  "id": "contract_approval",
+  "name": "Contract drafting and approval",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "legal_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "budget",
+          "case_file",
+          "document",
+          "employee",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "rental_contract"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract drafting and approval"
+      },
+      "next": "draft_contract"
+    },
+    {
+      "id": "draft_contract",
+      "type": "create_document",
+      "role": "legal_officer",
+      "params": {
+        "doc": "rental_contract",
+        "doc_type": [
+          "contract"
+        ]
+      },
+      "guidance": "Draft the rental contract referencing the rental request, supplier details, and item rates. Ensure pricing, rental duration, asset descriptions, and statutory VAT terms are accurately recorded.",
+      "next": "check_budget"
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "legal_officer",
+      "params": {
+        "expr": "contract_amount <= remaining_budget",
+        "ref": "rental_contract",
+        "flag_reason": "Total contract value exceeds the allocated departmental budget"
+      },
+      "guidance": "Check that the total contract value including VAT does not exceed the remaining departmental budget. If insufficient, record a flag.",
+      "next": "request_contract_approval"
+    },
+    {
+      "id": "request_contract_approval",
+      "type": "request_approval",
+      "role": "legal_officer",
+      "params": {
+        "id": "appr_rental_contract",
+        "doc": "rental_contract",
+        "approval_type": [
+          "rental_contract"
+        ]
+      },
+      "guidance": "Submit the rental contract for approval according to policy tiers. The drafter does not approve the document.",
+      "next": "decide_contract"
+    },
+    {
+      "id": "decide_contract",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_rental_contract",
+        "decision": "contract_decision"
+      },
+      "guidance": "Review the rental contract details, budget status, and terms, then approve or reject the request.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "legal_officer",
+      "params": {
+        "ref": "rental_contract",
+        "to": "supplier",
+        "approval": "appr_rental_contract"
+      },
+      "guidance": "Notify the supplier that the rental contract has been formally approved so execution and signing can proceed.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_contract",
+        "approval": "appr_rental_contract"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract approval was rejected; stop the process."
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract was successfully approved and supplier notified."
+      }
+    }
+  ]
+}

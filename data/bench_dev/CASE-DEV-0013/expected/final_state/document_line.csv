@@ -1,0 +1,3 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PO-PUR-01-1,PO-PUR-01,ITEM-PUR-01,,50,1200000,,0,60000000
+GRN-01-1,GRN-01,ITEM-PUR-01,,50,,,,

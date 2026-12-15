@@ -1,0 +1,106 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document LR-001: status is 'Approved'",
+      "id": "document.LR-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "LR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document LR-001: match_result is blank",
+      "id": "document.LR-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "LR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document LR-001: total_amount is blank",
+      "id": "document.LR-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "LR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-LV-001: status is 'Approved'",
+      "id": "approval.APR-LV-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-LV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-HR"
+      },
+      "desc": "approval APR-LV-001: approver is 'HEAD-HR'",
+      "id": "approval.APR-LV-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-LV-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "quantity",
+        "eq": "5"
+      },
+      "desc": "the leave request records exactly 5 leave days",
+      "id": "document_line.LR-001-L1.quantity",
+      "table": "document_line",
+      "where": {
+        "line_id": "LR-001-L1"
+      }
+    },
+    {
+      "assert": {
+        "col": "note",
+        "contains": "EMP-SAL-01"
+      },
+      "desc": "the leave request names the employee EMP-SAL-01",
+      "id": "document.LR-001.note",
+      "table": "document",
+      "where": {
+        "doc_id": "LR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "exactly one approval is opened (no extra approval tier for a leave request)",
+      "id": "approval.count",
+      "table": "approval",
+      "where": {}
+    }
+  ]
+}

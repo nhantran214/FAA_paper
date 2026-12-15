@@ -1,0 +1,32 @@
+{
+  "approvals": [
+    {
+      "amount": "60000000",
+      "id": "APR-PUR-01",
+      "approval_type": "purchase_order",
+      "approver": "HEAD-PUR",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "The purchasing process completed successfully",
+    "step": "S06",
+    "type": "end"
+  },
+  "vars": {
+    "reconcile.GRN-01": "Matched"
+  }
+}

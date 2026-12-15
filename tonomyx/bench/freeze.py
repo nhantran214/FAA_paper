@@ -104,6 +104,10 @@ BASELINE_CLONES: Final[tuple[str, ...]] = (
 # The project's own distribution, left out of the packages hash (the engine covers it).
 PROJECT_DISTRIBUTION: Final[str] = "aebench"
 MODES: Final[tuple[str, ...]] = ("blind", "informed")
+# A dev diagnostic set built from the cases' own paths (scripts/oracle_dev_set.py): it runs in
+# dev experiments and never joins a paper unlock.
+ORACLE_MODE: Final[str] = "oracle"
+SET_MODES: Final[tuple[str, ...]] = (*MODES, ORACLE_MODE)
 # The keys freeze_set adds to a manifest; the digest covers every key but its own.
 _DIGEST_KEY: Final[str] = "frozen_manifest_sha256"
 _HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -493,8 +497,8 @@ def verify_set(set_dir: Path) -> SetFreeze:
         _changed(set_dir, "the manifest is marked invalid")
     if not (isinstance(name, str) and name):
         _changed(set_dir, "the manifest has no name")
-    if mode not in MODES:
-        _changed(set_dir, f"the manifest's mode is not one of {MODES}")
+    if mode not in SET_MODES:
+        _changed(set_dir, f"the manifest's mode is not one of {SET_MODES}")
     if not isinstance(fingerprint, str) or not isinstance(drafted_at, str):
         _changed(set_dir, "the manifest has no engine_fingerprint or drafted_at")
     if started_at is not None and not isinstance(started_at, str):
@@ -787,6 +791,8 @@ def unlock_paper(
             s = verify_set(Path(set_dir))
         except SetChanged as e:
             raise UnlockRefused(f"a set changed: {e}") from e
+        if s.mode not in MODES:
+            raise UnlockRefused(f"{set_dir}: a set of mode {s.mode!r} never unlocks the paper")
         if s.frozen_at is None:
             raise UnlockRefused(f"{set_dir}: the set is not frozen")
         try:

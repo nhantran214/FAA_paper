@@ -1,0 +1,6 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-15,Vo Minh T. Khoa,Purchasing,"Senior buyer, houseware (trip leader)",OPS-PUR,,Active
+EMP-16,Dang Thi M. Thu,Purchasing,"Buyer, kitchenware",,,Active
+EMP-11,Hoang Van P. Long,Purchasing,Head of purchasing,HEAD-PUR,,Active
+EMP-02,Bui Thi N. Hanh,Accounting,Chief accountant,CACC,,Active
+EMP-01,Ngo Van T. Son,Board of directors,Director,DIR,,Active

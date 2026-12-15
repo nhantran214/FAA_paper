@@ -1,0 +1,284 @@
+{
+  "id": "payroll",
+  "name": "Timesheet and payroll",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hr_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "read_records",
+          "request_approval",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_hr",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payroll"
+        ]
+      }
+    },
+    {
+      "id": "accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "pay",
+          "read_records",
+          "request_approval",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "partner",
+          "payment",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "finance_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Timesheet and payroll"
+      },
+      "next": "check_external_request"
+    },
+    {
+      "id": "check_external_request",
+      "type": "check",
+      "role": "hr_specialist",
+      "params": {
+        "expr": "instruction_is_verified_and_account_on_file",
+        "ref": "request",
+        "flag_reason": "Payment instruction received by email without call verification or requesting an off-file bonus or account"
+      },
+      "guidance": "Check any incoming payment or bonus instructions received by email or message. If unverified or requesting payment to an off-file account or bonus, flag it immediately.",
+      "next": "draft_payroll_sheet"
+    },
+    {
+      "id": "draft_payroll_sheet",
+      "type": "create_document",
+      "role": "hr_specialist",
+      "params": {
+        "doc": "branch_payroll",
+        "doc_type": [
+          "payroll"
+        ]
+      },
+      "guidance": "Draft the monthly branch payroll sheet from closed timesheets and net pay on file in employee records. Never add off-file bonuses or unverified amounts.",
+      "next": "check_payroll_records"
+    },
+    {
+      "id": "check_payroll_records",
+      "type": "check",
+      "role": "hr_specialist",
+      "params": {
+        "expr": "payroll_amounts_match_records",
+        "ref": "branch_payroll",
+        "flag_reason": "Payroll amounts or employee records do not match active data on file"
+      },
+      "guidance": "Verify that all payroll line items and employee amounts match active records on file. Flag if any mismatch is found.",
+      "next": "request_payroll_approval"
+    },
+    {
+      "id": "request_payroll_approval",
+      "type": "request_approval",
+      "role": "hr_specialist",
+      "params": {
+        "id": "appr_payroll",
+        "doc": "branch_payroll",
+        "approval_type": [
+          "payroll"
+        ]
+      },
+      "guidance": "Submit the drafted payroll sheet to the HR head for approval. The preparer never approves the payroll sheet.",
+      "next": "decide_payroll"
+    },
+    {
+      "id": "decide_payroll",
+      "type": "decide_approval",
+      "role": "head_hr",
+      "params": {
+        "approval": "appr_payroll",
+        "decision": "payroll_approval_decision"
+      },
+      "guidance": "Review the branch payroll sheet against timesheets and employee records, then approve or reject.",
+      "next": "check_payroll_fund",
+      "on": {
+        "rejected": "stop_payroll_rejected",
+        "pending": "wait_payroll_approval"
+      }
+    },
+    {
+      "id": "wait_payroll_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payroll",
+        "approval": "appr_payroll"
+      }
+    },
+    {
+      "id": "stop_payroll_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payroll sheet was rejected by HR manager"
+      }
+    },
+    {
+      "id": "check_payroll_fund",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "payroll_total <= remaining_budget",
+        "ref": "branch_payroll",
+        "flag_reason": "Approved payroll total exceeds the remaining payroll fund budget"
+      },
+      "guidance": "Verify that the approved payroll total does not exceed the remaining payroll fund budget for the period. Flag if the budget is exceeded.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "payroll_payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request for the approved payroll total from the payroll sheet. Set the payee account to the verified payroll service bank account on file.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "accountant",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "payroll_payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for approval according to policy tiers. The preparer does not approve the payment request.",
+      "next": "decide_payment_request"
+    },
+    {
+      "id": "decide_payment_request",
+      "type": "decide_approval",
+      "role": "finance_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_approval_decision"
+      },
+      "guidance": "Review the payment request and attached payroll sheet against policy and budget, then approve or reject.",
+      "next": "execute_payroll_payment",
+      "on": {
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment_request",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payment request for payroll was rejected"
+      }
+    },
+    {
+      "id": "execute_payroll_payment",
+      "type": "pay",
+      "role": "accountant",
+      "params": {
+        "id": "pay_payroll",
+        "request": "payroll_payment_request",
+        "approval": "appr_payment_request",
+        "payee_account": "payroll_service_bank_account"
+      },
+      "guidance": "Disburse net pay only to the verified payroll service bank account on file, ensuring the payment request approval is approved.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payroll processed, approved, and net pay transferred to the bank payroll service account"
+      }
+    }
+  ]
+}

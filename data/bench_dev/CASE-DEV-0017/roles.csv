@@ -1,0 +1,9 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-PUR,digital,document,t,
+DE-ACC,digital,document,t,
+KEEPER-WH,human,,,
+HEAD-PUR,human,,,purchase_order
+CACC,human,,,payment_request
+DIR,human,,,purchase_order|payment_request|supplier_account_change
+SUP-01,external,,,

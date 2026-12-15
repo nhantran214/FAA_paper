@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-01,CASE-DEV-0018,REQ-01,credit_limit_override,DE-SAL,DIR,61300000,Approved,One-off excess for order SO-01 only: invoice INV-00 falls due on 20/12/2026 and CUST-01 has always paid on time; no further order is released until INV-00 is paid.

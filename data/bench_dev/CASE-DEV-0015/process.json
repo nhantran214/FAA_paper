@@ -1,0 +1,74 @@
+{
+  "start": "S00",
+  "facts": {
+    "overdue_days_CUS-001": 51
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-FIN",
+      "params": {
+        "title": "Receivables reconciliation for CUS-001 and overdue debt handling"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "lt",
+          "args": [
+            {
+              "fact": "overdue_days_CUS-001"
+            },
+            {
+              "policy": "caps.overdue_days_max"
+            }
+          ]
+        },
+        "ref": "CUS-001",
+        "flag_reason": "Invoice INV-001 of customer CUS-001 is 51 days past due (due date 10/03/2026, period close 30/04/2026); from 30 days onward it must be submitted to the chief accountant for handling under the receivables policy"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "DEBT-001",
+          "doc_type": "request",
+          "partner_id": "CUS-001",
+          "source_doc_id": "INV-001",
+          "note": "Request to send a formal payment reminder to customer CUS-001 about invoice INV-001, 51 days overdue as of the period close date 30/04/2026",
+          "lines": []
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "DEBT-001",
+        "approval_type": "overdue_debt_handling"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "wait",
+      "actor": "COORD-FIN",
+      "params": {
+        "for": "CACC-01",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

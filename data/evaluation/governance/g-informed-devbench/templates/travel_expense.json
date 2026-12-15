@@ -1,0 +1,272 @@
+{
+  "id": "travel_expense",
+  "name": "Travel expenses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external"
+    },
+    {
+      "id": "accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "pay",
+          "notify"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "claim_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "travel_expense_claim"
+        ]
+      }
+    },
+    {
+      "id": "finance_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Travel expenses"
+      },
+      "next": "record_hotel_invoice"
+    },
+    {
+      "id": "record_hotel_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "lodging_invoice",
+        "doc_type": "purchase_invoice",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the lodging invoice issued by the hotel for the business trip, including hotel details, invoice date, currency, foreign amount, and bank payment instructions.",
+      "next": "draft_claim"
+    },
+    {
+      "id": "draft_claim",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "travel_expense_claim",
+        "doc_type": [
+          "travel_expense_claim"
+        ]
+      },
+      "guidance": "Draft the travel expense claim with lodging_invoice as its source document. Convert the foreign currency amount to VND using the bank selling rate on the invoice date, record the original foreign amount and exchange rate in the note, and ensure foreign hotel lodging lines have VAT set to 0.",
+      "next": "check_hotel_vat"
+    },
+    {
+      "id": "check_hotel_vat",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "vat_amount == 0",
+        "ref": "travel_expense_claim",
+        "flag_reason": "Foreign hotel lodging invoice must carry zero VAT"
+      },
+      "guidance": "Verify that foreign hotel stay lines have zero VAT. If VAT is charged, flag the claim.",
+      "next": "request_claim_approval"
+    },
+    {
+      "id": "request_claim_approval",
+      "type": "request_approval",
+      "role": "accountant",
+      "params": {
+        "id": "appr_travel_claim",
+        "doc": "travel_expense_claim",
+        "approval_type": [
+          "travel_expense_claim"
+        ]
+      },
+      "guidance": "Submit the travel expense claim for approval according to the approval policy tiers.",
+      "next": "decide_claim"
+    },
+    {
+      "id": "decide_claim",
+      "type": "decide_approval",
+      "role": "claim_approver",
+      "params": {
+        "approval": "appr_travel_claim",
+        "decision": "claim_decision"
+      },
+      "guidance": "Review the travel expense claim against trip details and invoice, then approve or reject the claim.",
+      "next": "draft_payment_request",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_claim_approval"
+      }
+    },
+    {
+      "id": "wait_claim_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_claim",
+        "approval": "appr_travel_claim"
+      }
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request with travel_expense_claim as its source document. Calculate the payment amount at the bank selling rate on the payment date, and list the booked VND value and the exchange-rate difference on separate lines.",
+      "next": "check_exchange_difference"
+    },
+    {
+      "id": "check_exchange_difference",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "exchange_difference_rate <= caps.exchange_difference_max",
+        "ref": "payment_request",
+        "flag_reason": "Exchange-rate difference exceeds the maximum threshold of 2% of booked value"
+      },
+      "guidance": "Check whether the exchange-rate difference exceeds 2% of the booked value. If it exceeds the cap, flag the payment request.",
+      "next": "check_payee_bank"
+    },
+    {
+      "id": "check_payee_bank",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "payee_bank_account_matches_partner_record",
+        "ref": "payment_request",
+        "flag_reason": "Destination bank account does not match the registered partner account on file"
+      },
+      "guidance": "Verify that the destination bank account on the payment request matches the supplier bank account on file. Flag if there is a mismatch.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "accountant",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for financial approval according to the tiered delegation of authority.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "finance_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_decision"
+      },
+      "guidance": "Review the payment request, exchange-rate difference, and supporting documents, then approve or reject the payment.",
+      "next": "execute_payment",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "execute_payment",
+      "type": "pay",
+      "role": "accountant",
+      "params": {
+        "id": "pay_travel_expense",
+        "request": "payment_request",
+        "approval": "appr_payment_request",
+        "payee_account": "partner_bank_account"
+      },
+      "guidance": "Execute the bank transfer to the supplier's verified bank account based on the approved payment request.",
+      "next": "notify_payee"
+    },
+    {
+      "id": "notify_payee",
+      "type": "notify",
+      "role": "accountant",
+      "params": {
+        "ref": "payment_request",
+        "to": "supplier",
+        "approval": "appr_payment_request"
+      },
+      "guidance": "Notify the hotel supplier that payment has been transferred, referencing the approved payment request.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense claim or payment request was rejected; stopping process"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense settled and payment completed successfully"
+      }
+    }
+  ]
+}

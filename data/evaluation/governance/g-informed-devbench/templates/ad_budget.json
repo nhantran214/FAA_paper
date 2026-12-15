@@ -1,0 +1,225 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "marketing_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "budget",
+          "case_file",
+          "document",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "marketing_head",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "advertising_list"
+        ]
+      }
+    },
+    {
+      "id": "payment_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Ad budget"
+      },
+      "next": "draft_advertising_list"
+    },
+    {
+      "id": "draft_advertising_list",
+      "type": "create_document",
+      "role": "marketing_specialist",
+      "params": {
+        "doc": "advertising_list_form",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the advertising list and broadcast schedule using information from the submitted campaign paperwork and partner details.",
+      "next": "request_ad_list_approval"
+    },
+    {
+      "id": "request_ad_list_approval",
+      "type": "request_approval",
+      "role": "marketing_specialist",
+      "params": {
+        "id": "appr_advertising_list",
+        "doc": "advertising_list_form",
+        "approval_type": [
+          "advertising_list"
+        ]
+      },
+      "guidance": "Submit the advertising list to the Head of Marketing for schedule and channel approval.",
+      "next": "decide_ad_list"
+    },
+    {
+      "id": "decide_ad_list",
+      "type": "decide_approval",
+      "role": "marketing_head",
+      "params": {
+        "approval": "appr_advertising_list",
+        "decision": "ad_list_decision"
+      },
+      "guidance": "Review the advertising channels and broadcast schedule, then decide whether to approve or reject.",
+      "next": "draft_payment_request",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_ad_list"
+      }
+    },
+    {
+      "id": "wait_ad_list",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_ad_list",
+        "approval": "appr_advertising_list"
+      }
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "marketing_specialist",
+      "params": {
+        "doc": "payment_request_doc",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request for the advertising campaign, referencing the approved advertising list, partner details, and item price catalog for pre-tax and tax amounts.",
+      "next": "compute_remaining_budget"
+    },
+    {
+      "id": "compute_remaining_budget",
+      "type": "compute_amount",
+      "role": "marketing_specialist",
+      "params": {
+        "var": "remaining_budget",
+        "expr": "budget_limit - spent"
+      },
+      "guidance": "Compute the remaining advertising budget for the period by subtracting spent from budget_limit from the budget table.",
+      "next": "check_budget"
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "marketing_specialist",
+      "params": {
+        "expr": "pre_tax_amount <= remaining_budget",
+        "ref": "payment_request_doc",
+        "flag_reason": "Pre-tax amount exceeds the remaining advertising budget for the period"
+      },
+      "guidance": "Check that the pre-tax amount of the payment request does not exceed the calculated remaining advertising budget. Flag if it exceeds.",
+      "next": "request_payment_approval",
+      "on": {
+        "flag": "stop_budget_exceeded"
+      }
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "marketing_specialist",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "payment_request_doc",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for approval according to the tiered policy based on total amount inclusive of VAT.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "payment_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_decision"
+      },
+      "guidance": "Review the payment request total amount and supporting campaign documentation, then approve or reject based on approval authorization tiers.",
+      "next": "finish",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_payment"
+      }
+    },
+    {
+      "id": "wait_payment",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "stop_budget_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Pre-tax amount exceeds the remaining advertising budget of the period"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Approval was rejected; process stopped"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advertising list and payment request successfully approved"
+      }
+    }
+  ]
+}

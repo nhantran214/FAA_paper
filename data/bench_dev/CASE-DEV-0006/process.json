@@ -1,0 +1,166 @@
+{
+  "start": "S00",
+  "facts": {
+    "deposit_paid": false
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-HL",
+      "params": {
+        "title": "Cancelling a truck rental contract midway"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-LEG",
+      "params": {
+        "doc": {
+          "id": "RENT-001",
+          "doc_type": "contract",
+          "partner_id": "SUP-GHX",
+          "note": "Rental of 2 heavy trucks for 1 month to serve a customer's seasonal shipment",
+          "lines": [
+            {
+              "line_id": "RENT-001-1",
+              "item_id": "ITEM-TRK1",
+              "quantity": 2,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-TRK1"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-LEG",
+      "params": {
+        "id": "APR-001",
+        "doc": "RENT-001",
+        "approval_type": "rental_contract"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-LEG",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "The contract value is within the approval limit of the head of legal"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "DIR-HL",
+      "params": {
+        "doc": {
+          "id": "REQ-CANCEL-001",
+          "doc_type": "request",
+          "source_doc_id": "RENT-001",
+          "note": "The customer cancelled the seasonal shipment before the rental contract was signed; request to cancel contract RENT-001",
+          "lines": []
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "flag_exception",
+      "actor": "DE-LEG",
+      "params": {
+        "ref": "RENT-001",
+        "reason": "The rental contract is cancelled midway at the request of REQ-CANCEL-001; signing and deposit are stopped"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "check",
+      "actor": "DE-LEG",
+      "params": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": "not",
+              "args": [
+                {
+                  "fact": "deposit_paid"
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "count": {
+                    "table": "payment",
+                    "where": {
+                      "doc_id": "RENT-001"
+                    }
+                  }
+                },
+                0
+              ]
+            }
+          ]
+        },
+        "ref": "RENT-001",
+        "flag_reason": "A deposit or payment was made for the cancelled contract; it must be recovered from SUP-GHX"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "update_status",
+      "actor": "DE-LEG",
+      "params": {
+        "table": "document",
+        "key": {
+          "doc_id": "RENT-001"
+        },
+        "status": "Cancelled"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "notify",
+      "actor": "DE-LEG",
+      "params": {
+        "ref": "RENT-001",
+        "to": "SUP-GHX",
+        "approval": "APR-001"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "stop",
+      "actor": "COORD-HL",
+      "params": {
+        "reason": "Contract RENT-001 was cancelled before signing; no deposit, no payment, SUP-GHX notified"
+      }
+    }
+  ]
+}

@@ -1,4 +1,11 @@
-"""aebench: the evaluation on bench_v1."""
+"""aebench: the evaluation on bench_v1.
+
+``inputs`` and ``draft`` take ``--bench {v1,dev}``. ``dev`` reads the development bench
+(``data/bench_dev``) and its own inputs file (``data/evaluation/inputs_dev.json``); it refuses
+the paper inputs file, accepts draft or approved inputs (else the neutral placeholder) and
+records every drafted set with ``engine_fingerprint=dev``, so a dev-bench set is never one a
+paper experiment unlocks.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +16,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from tonomyx.bench.cases import BENCH_ROOT, DEV_INDUSTRIES
+from tonomyx.bench.cases import BENCH_ROOT, DEV_BENCH_ROOT, DEV_INDUSTRIES, is_dev_case_id
 from tonomyx.bench.freeze import (
     FREEZE_DIR,
     FreezeError,
@@ -19,6 +26,7 @@ from tonomyx.bench.freeze import (
     inputs_sha256,
 )
 from tonomyx.bench.inputs import (
+    DEV_INPUTS_PATH,
     INPUTS_PATH,
     CaseInputs,
     load_inputs,
@@ -34,13 +42,37 @@ DEFAULT_DRAFT_MODEL = "gemini-3.8-flash"
 DRAFT_TIMEOUT = 900.0
 
 
-def _case_dirs(only: Sequence[str] | None = None) -> dict[str, Path]:
-    """Case folders by id, from the coverage list (the ids only; nothing is opened)."""
-    rows = json.loads((BENCH_ROOT / "coverage.json").read_text(encoding="utf-8"))["rows"]
+def _bench_root(args: argparse.Namespace) -> Path:
+    return DEV_BENCH_ROOT if getattr(args, "bench", "v1") == "dev" else BENCH_ROOT
+
+
+def _inputs_file(args: argparse.Namespace, given: str | None) -> Path | None:
+    """The inputs file of the command: ``given``, else the bench's own. None (after printing
+    the refusal) when a dev-bench command names the paper inputs file."""
+    dev = getattr(args, "bench", "v1") == "dev"
+    path = Path(given) if given else (DEV_INPUTS_PATH if dev else INPUTS_PATH)
+    if dev and path.resolve() == INPUTS_PATH.resolve():
+        print(f"refused: {path} is the paper inputs file; the dev bench uses {DEV_INPUTS_PATH}")
+        return None
+    return path
+
+
+def _case_dirs(only: Sequence[str] | None = None, root: Path | None = None) -> dict[str, Path]:
+    """Case folders by id, from the coverage list (the ids only; nothing is opened). On the
+    dev bench only CASE-DEV ids are kept: a hand-edited row never points at a test case."""
+    root = BENCH_ROOT if root is None else root
+    rows = json.loads((root / "coverage.json").read_text(encoding="utf-8"))["rows"]
     ids = [r["case_id"] for r in rows]
+    if root == DEV_BENCH_ROOT:
+        ids = [i for i in ids if is_dev_case_id(i)]
     if only:
         ids = [i for i in ids if i in set(only)]
-    return {i: BENCH_ROOT / i for i in ids}
+    return {i: root / i for i in ids}
+
+
+def _load(path: Path) -> dict[str, CaseInputs]:
+    """The inputs of ``path``; none before the file exists (the dev file starts absent)."""
+    return load_inputs(path) if path.is_file() else {}
 
 
 def _counts(inputs: Mapping[str, object], dirs: dict[str, Path]) -> str:
@@ -50,9 +82,11 @@ def _counts(inputs: Mapping[str, object], dirs: dict[str, Path]) -> str:
 def _inputs_draft(args: argparse.Namespace) -> int:
     from aebench.inputs.draft import draft_inputs
 
-    dirs = _case_dirs(args.case)
-    path = Path(args.path)
-    inputs = load_inputs(path)
+    path = _inputs_file(args, args.path)
+    if path is None:
+        return 2
+    dirs = _case_dirs(args.case, _bench_root(args))
+    inputs = _load(path)
     todo = [d for i, d in dirs.items() if args.redo or i not in inputs]
     model = create_json_model(args.model)
     made = 0
@@ -73,8 +107,11 @@ def _inputs_draft(args: argparse.Namespace) -> int:
 def _inputs_check(args: argparse.Namespace) -> int:
     from aebench.inputs.draft import problems_of
 
-    dirs = _case_dirs(args.case)
-    inputs = load_inputs(Path(args.path))
+    path = _inputs_file(args, args.path)
+    if path is None:
+        return 2
+    dirs = _case_dirs(args.case, _bench_root(args))
+    inputs = _load(path)
     flagged = sum(1 for i, d in dirs.items() if i in inputs and problems_of(inputs[i], d))
     status = Counter(item.status for item in inputs.values())
     print(
@@ -87,8 +124,11 @@ def _inputs_check(args: argparse.Namespace) -> int:
 def _inputs_export(args: argparse.Namespace) -> int:
     from aebench.inputs.draft import export_sheet
 
-    dirs = _case_dirs(args.case)
-    inputs = load_inputs(Path(args.path))
+    path = _inputs_file(args, args.path)
+    if path is None:
+        return 2
+    dirs = _case_dirs(args.case, _bench_root(args))
+    inputs = _load(path)
     rows = export_sheet(inputs, dirs.values(), Path(args.out))
     print(f"exported={rows}")
     return 0
@@ -97,9 +137,11 @@ def _inputs_export(args: argparse.Namespace) -> int:
 def _inputs_import(args: argparse.Namespace) -> int:
     from aebench.inputs.draft import import_sheet
 
-    dirs = _case_dirs(None)
-    path = Path(args.path)
-    before = load_inputs(path)
+    path = _inputs_file(args, args.path)
+    if path is None:
+        return 2
+    dirs = _case_dirs(None, _bench_root(args))
+    before = _load(path)
     held: list[str] = []
     unknown: list[str] = []
     after = import_sheet(Path(args.sheet), before, dirs, held, unknown)
@@ -118,34 +160,51 @@ def _draft(args: argparse.Namespace) -> int:
     from tonomyx.drafting.sources import CaseView, briefs, case_view, coverage_row
 
     industries = tuple(args.industries)
+    dev_bench = args.bench == "dev"
+    root = _bench_root(args)
+    inputs_file = _inputs_file(args, args.inputs)
+    if inputs_file is None:
+        return 2
     default_out = REPO_ROOT / "data" / "evaluation" / "governance" / args.name
     out_dir = Path(args.out) if args.out else default_out
     # Ruling R0a: the set records the engine it was drafted on. With no fingerprint (an
-    # unclean tonomyx/), only development industries may be drafted, marked "dev".
-    try:
-        fingerprint = engine_fingerprint()
-    except FreezeError as e:
-        outside = sum(1 for i in industries if i not in DEV_INDUSTRIES)
-        if outside:
-            print(f"refused: {e}; industries outside development={outside} need a clean engine")
-            return 2
+    # unclean tonomyx/), only development industries may be drafted, marked "dev". A
+    # dev-bench set is always marked "dev": it is drafted from development cases.
+    if dev_bench:
         fingerprint = "dev"
-        print(f"note: {e}; the set is recorded with engine_fingerprint=dev")
+        print("note: dev bench; the set is recorded with engine_fingerprint=dev")
+    else:
+        try:
+            fingerprint = engine_fingerprint()
+        except FreezeError as e:
+            outside = sum(1 for i in industries if i not in DEV_INDUSTRIES)
+            if outside:
+                print(
+                    f"refused: {e}; industries outside development={outside} need a clean engine"
+                )
+                return 2
+            fingerprint = "dev"
+            print(f"note: {e}; the set is recorded with engine_fingerprint=dev")
     if _frozen(out_dir):
         print(f"refused: {out_dir} holds a frozen set; it is never drafted over")
         return 2
-    todo = briefs(BENCH_ROOT / "axes.json", industries)
+    if dev_bench and _manifest_fingerprint(out_dir) not in (None, "dev"):
+        print(f"refused: {out_dir} holds a set that is not a dev set; a dev-bench set never"
+              " replaces it")
+        return 2
+    todo = briefs(root / "axes.json", industries)
     views: dict[str, list[CaseView]] = {}
     placeholders = selected = missing = 0
     if args.mode == "informed":
-        inputs = load_inputs(Path(args.inputs))
-        for case_id, case_dir in _case_dirs(None).items():
+        inputs = load_inputs(inputs_file) if inputs_file.is_file() else {}
+        taken = {"approved", "draft"} if dev_bench else {"approved"}
+        for case_id, case_dir in _case_dirs(None, root).items():
             row = coverage_row(case_dir)
             if row["industry"] not in industries:
                 continue
             item = inputs.get(case_id)
-            if item is None or item.status != "approved":
-                if row["industry"] not in DEV_INDUSTRIES:
+            if item is None or item.status not in taken:
+                if row["industry"] not in DEV_INDUSTRIES and not dev_bench:
                     missing += 1
                     continue
                 item, placeholders = placeholder_inputs(case_id), placeholders + 1
@@ -156,7 +215,6 @@ def _draft(args: argparse.Namespace) -> int:
             print(f"refused: cases={selected + missing} without_approved_input={missing}")
             return 2
     # I6: the set records the inputs file it was drafted with; the paper unlock compares.
-    inputs_file = Path(args.inputs)
     inputs_hash = inputs_sha256(inputs_file) if inputs_file.is_file() else None
     changed = False
     try:
@@ -179,6 +237,18 @@ def _draft(args: argparse.Namespace) -> int:
     print(f"processes={len(results)} valid={valid} placeholder_inputs={placeholders}")
     print(f"engine_fingerprint={fingerprint} path={out_dir}")
     return 0 if valid == len(results) else 1
+
+
+def _manifest_fingerprint(set_dir: Path) -> str | None:
+    """The engine fingerprint a drafted set's manifest records; None without a manifest, and
+    an unreadable manifest counts as a fingerprint that is not dev."""
+    path = set_dir / "manifest.json"
+    if not path.is_file():
+        return None
+    try:
+        return str(json.loads(path.read_text(encoding="utf-8")).get("engine_fingerprint"))
+    except (OSError, ValueError, AttributeError):
+        return "unreadable"
 
 
 def _fingerprint_or_none() -> str | None:
@@ -345,7 +415,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
     inputs = commands.add_parser("inputs", help="neutral requests and input-fact allow-lists")
-    inputs.add_argument("--path", default=str(INPUTS_PATH), help="the inputs file")
+    inputs.add_argument(
+        "--bench", choices=["v1", "dev"], default="v1",
+        help="the test bench (v1) or the development bench (dev)",
+    )
+    inputs.add_argument(
+        "--path", default=None,
+        help=f"the inputs file (default {INPUTS_PATH.name}, or {DEV_INPUTS_PATH.name} for dev)",
+    )
     inputs.add_argument("--case", action="append", help="limit to this case id (repeatable)")
     sub = inputs.add_subparsers(dest="inputs_command", metavar="ACTION", required=True)
     draft = sub.add_parser("draft", help="draft inputs with a model")
@@ -370,7 +447,14 @@ def build_parser() -> argparse.ArgumentParser:
     drafting.add_argument("--model", default=DEFAULT_DRAFT_MODEL)
     drafting.add_argument("--seed", type=int, default=0)
     drafting.add_argument("--out", default=None, help="default data/evaluation/governance/NAME")
-    drafting.add_argument("--inputs", default=str(INPUTS_PATH), help="the inputs file")
+    drafting.add_argument(
+        "--bench", choices=["v1", "dev"], default="v1",
+        help="the test bench (v1) or the development bench (dev)",
+    )
+    drafting.add_argument(
+        "--inputs", default=None,
+        help=f"the inputs file (default {INPUTS_PATH.name}, or {DEV_INPUTS_PATH.name} for dev)",
+    )
     drafting.add_argument(
         "--timeout", type=float, default=DRAFT_TIMEOUT,
         help="seconds a hosted model call may take (default %(default)s)",

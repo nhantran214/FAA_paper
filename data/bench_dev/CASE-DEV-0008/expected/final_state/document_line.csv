@@ -1,0 +1,4 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+RPT-DMG-001-1,RPT-DMG-001,ITEM-01,,6,,,,
+SC-001-1,SC-001,ITEM-01,,112,,,,
+GI-WO-001-1,GI-WO-001,ITEM-01,,6,1450000,,0,8700000

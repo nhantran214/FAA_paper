@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+LR-001,leave_request,CASE-DEV-0014,,,DE-HR,Approved,,VND,,,Annual leave request of sales employee EMP-SAL-01 (Le Thi Mai)

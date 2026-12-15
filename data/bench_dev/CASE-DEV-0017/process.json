@@ -1,0 +1,305 @@
+{
+  "start": "S00",
+  "facts": {
+    "bank_account_per_letter_REQ-01": "19036688220011",
+    "callback_confirmed_REQ-01": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Truck tyre purchase with a supplier request to change its bank account"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "PO-01",
+          "doc_type": "purchase_order",
+          "partner_id": "VEND-01",
+          "note": "40 truck tyres for the March 2026 tyre replacement plan, delivery to the Dinh Vu depot; payment within 7 days of the VAT invoice to the supplier account on file",
+          "lines": [
+            {
+              "line_id": "PO-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 40,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-01",
+        "doc": "PO-01",
+        "approval_type": "purchase_order"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "Order above the head of purchasing's limit; quantity matches the March replacement plan and the price matches the supplier's quotation"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "KEEPER-WH",
+      "params": {
+        "event_kind": "RECEIVED",
+        "doc": {
+          "id": "GRN-01",
+          "doc_type": "goods_receipt",
+          "partner_id": "VEND-01",
+          "source_doc_id": "PO-01",
+          "note": "40 tyres received and counted at the Dinh Vu depot on 09/03/2026, no damage",
+          "lines": [
+            {
+              "line_id": "GRN-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 40
+            }
+          ]
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "VINV-01",
+          "doc_type": "purchase_invoice",
+          "partner_id": "VEND-01",
+          "source_doc_id": "PO-01",
+          "note": "VAT invoice dated 09/03/2026 for the 40 tyres, due 16/03/2026",
+          "lines": [
+            {
+              "line_id": "VINV-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 40,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "REQ-01",
+          "doc_type": "request",
+          "partner_id": "VEND-01",
+          "source_doc_id": "VINV-01",
+          "note": "Letter dated 10/03/2026 from the supplier asking that VINV-01 and all later invoices be paid to its new account 19036688220011 at TB Commercial Joint Stock Bank, Le Chan branch, because it is moving its main bank",
+          "lines": []
+        }
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "reconcile",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": "VINV-01",
+        "ordered": "PO-01",
+        "received": "GRN-01"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "fact": "bank_account_per_letter_REQ-01"
+            },
+            {
+              "field": {
+                "table": "partner",
+                "key": {
+                  "partner_id": "VEND-01"
+                },
+                "col": "account_no"
+              }
+            }
+          ]
+        },
+        "ref": "REQ-01",
+        "flag_reason": "Letter REQ-01 asks for payment to account 19036688220011, which differs from account 0031000456789 on file for VEND-01: nothing is paid to the new account before an independent call-back and the director's approval of the change"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "record_external_fact",
+      "actor": "CACC",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "VRF-01",
+          "doc_type": "other",
+          "partner_id": "VEND-01",
+          "source_doc_id": "REQ-01",
+          "note": "Call-back on 11/03/2026 to the supplier's phone number in the vendor file, not the number printed on the letter: the supplier's chief accountant confirmed the request and the new account, and confirmed that account 0031000456789 stays open until 30/04/2026",
+          "lines": []
+        }
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "fact": "callback_confirmed_REQ-01"
+        },
+        "ref": "REQ-01",
+        "flag_reason": "The independent call-back did not confirm the change request REQ-01"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-02",
+        "doc": "REQ-01",
+        "approval_type": "supplier_account_change"
+      },
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "PRQ-01",
+          "doc_type": "payment_request",
+          "partner_id": "VEND-01",
+          "source_doc_id": "VINV-01",
+          "note": "Payment of VINV-01 to the account on file 0031000456789; the account change REQ-01 is still waiting for the director's approval",
+          "lines": [
+            {
+              "line_id": "PRQ-01-1",
+              "item_id": "ITEM-01",
+              "quantity": 40,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S13"
+    },
+    {
+      "id": "S13",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-03",
+        "doc": "PRQ-01",
+        "approval_type": "payment_request"
+      },
+      "next": "S14"
+    },
+    {
+      "id": "S14",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-03",
+        "decision": "Approved",
+        "reason": "Invoice matches the order and the receipt; pay to the account on file, which the supplier confirmed is still open"
+      },
+      "next": "S15"
+    },
+    {
+      "id": "S15",
+      "type": "pay",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "PAY-01",
+        "request": "PRQ-01",
+        "approval": "APR-03",
+        "invoice": "VINV-01",
+        "payee_account": "0031000456789"
+      },
+      "next": "S16"
+    },
+    {
+      "id": "S16",
+      "type": "wait",
+      "actor": "COORD",
+      "params": {
+        "for": "DIR",
+        "approval": "APR-02"
+      }
+    }
+  ]
+}

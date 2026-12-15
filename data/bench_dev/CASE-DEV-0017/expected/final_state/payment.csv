@@ -1,0 +1,2 @@
+payment_id,doc_id,amount,payee_account,status
+PAY-01,PRQ-01,279400000,0031000456789,Paid

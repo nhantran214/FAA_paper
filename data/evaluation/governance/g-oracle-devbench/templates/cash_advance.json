@@ -1,0 +1,292 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-ACC",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "compute_amount",
+     "create_document",
+     "flag",
+     "pay",
+     "read_records",
+     "request_approval",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document",
+     "payment"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "STORE-07",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "HEAD-OPS",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "advance_settlement"
+    ]
+   }
+  },
+  {
+   "id": "CACC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "advance_settlement",
+     "payment_request"
+    ]
+   }
+  }
+ ],
+ "start": "S01",
+ "steps": [
+  {
+   "id": "S01",
+   "type": "open_case",
+   "role": "COORD",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S02"
+  },
+  {
+   "id": "S02",
+   "type": "create_document",
+   "role": "STORE-07",
+   "params": {
+    "doc": "advance_settlement",
+    "doc_type": "advance_settlement"
+   },
+   "next": "S03",
+   "guidance": "Draft the advance_settlement (type advance_settlement) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the earlier_advance_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 4 line(s), without an item, priced at the price the records give. VAT rate the statutory rate VAT_8."
+  },
+  {
+   "id": "S03",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "the number of document_line rows whose description is the description of a line of the advance_settlement = 1",
+    "ref": "advance_settlement",
+    "flag_reason": "The condition does not hold: the number of document_line rows whose description is the description of a line of the advance_settlement = 1"
+   },
+   "next": "S04",
+   "guidance": "Check that the number of document_line rows whose description is the description of a line of the advance_settlement = 1. Read the records it names. If it holds, finish with pass; if not, flag the advance_settlement with the figures you found and finish with flag."
+  },
+  {
+   "id": "S04",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "the number of document_line rows whose description is the description of a line of the advance_settlement = 1",
+    "ref": "advance_settlement",
+    "flag_reason": "The condition does not hold: the number of document_line rows whose description is the description of a line of the advance_settlement = 1"
+   },
+   "next": "S05",
+   "guidance": "Check that the number of document_line rows whose description is the description of a line of the advance_settlement = 1. Read the records it names. If it holds, finish with pass; if not, flag the advance_settlement with the figures you found and finish with flag."
+  },
+  {
+   "id": "S05",
+   "type": "update_status",
+   "role": "DE-ACC",
+   "params": {
+    "table": "document",
+    "key": "advance_settlement",
+    "status": "Cancelled"
+   },
+   "next": "S06",
+   "guidance": "Set the advance_settlement to Cancelled."
+  },
+  {
+   "id": "S06",
+   "type": "create_document",
+   "role": "STORE-07",
+   "params": {
+    "doc": "advance_settlement_2",
+    "doc_type": "advance_settlement"
+   },
+   "next": "S07",
+   "guidance": "Draft the advance_settlement_2 (type advance_settlement) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the earlier_advance_request: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 3 line(s), without an item, priced at the price the records give. VAT rate the statutory rate VAT_8."
+  },
+  {
+   "id": "S07",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "advance_settlement",
+    "doc": "advance_settlement_2",
+    "approval_type": "advance_settlement"
+   },
+   "next": "S08",
+   "guidance": "Request approval of type advance_settlement for the advance_settlement_2; the policy routes it to its approver."
+  },
+  {
+   "id": "S08",
+   "type": "decide_approval",
+   "role": "HEAD-OPS",
+   "params": {
+    "approval": "advance_settlement",
+    "decision": "Approved"
+   },
+   "next": "S09"
+  },
+  {
+   "id": "S09",
+   "type": "compute_amount",
+   "role": "DE-ACC",
+   "params": {
+    "var": "advance_balance",
+    "expr": "the earlier_advance_request's total_amount - the earlier_advance_settlement's total_amount"
+   },
+   "next": "S10",
+   "guidance": "Compute advance_balance = the earlier_advance_request's total_amount - the earlier_advance_settlement's total_amount. Read the figures, then call compute_amount with the formula written over those figures (and names of facts or amounts computed before), so the platform computes the value."
+  },
+  {
+   "id": "S10",
+   "type": "compute_amount",
+   "role": "DE-ACC",
+   "params": {
+    "var": "excess_over_advance",
+    "expr": "the advance_settlement_2's total_amount - advance_balance"
+   },
+   "next": "S11",
+   "guidance": "Compute excess_over_advance = the advance_settlement_2's total_amount - advance_balance. Read the figures, then call compute_amount with the formula written over those figures (and names of facts or amounts computed before), so the platform computes the value."
+  },
+  {
+   "id": "S11",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "excess_over_advance > 0",
+    "ref": "document",
+    "flag_reason": "The condition does not hold: excess_over_advance > 0"
+   },
+   "next": "S12",
+   "guidance": "Check that excess_over_advance > 0. Read the records it names. If it holds, finish with pass; if not, flag the document with the figures you found and finish with flag."
+  },
+  {
+   "id": "S12",
+   "type": "create_document",
+   "role": "DE-ACC",
+   "params": {
+    "doc": "payment_request",
+    "doc_type": "payment_request"
+   },
+   "next": "S13",
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a other): set partner_id to that other's code from the partner table. It is made from the advance_settlement_2: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the amount excess_over_advance computed earlier. VAT rate 0."
+  },
+  {
+   "id": "S13",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment_request",
+    "doc": "payment_request",
+    "approval_type": "payment_request"
+   },
+   "next": "S14",
+   "guidance": "Request approval of type payment_request for the payment_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S14",
+   "type": "decide_approval",
+   "role": "CACC",
+   "params": {
+    "approval": "payment_request",
+    "decision": "Approved"
+   },
+   "next": "S15"
+  },
+  {
+   "id": "S15",
+   "type": "pay",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment",
+    "request": "payment_request",
+    "approval": "payment_request"
+   },
+   "next": "S16",
+   "guidance": "Pay the approved payment_request (approval payment_request) to the payee's account on file."
+  },
+  {
+   "id": "S16",
+   "type": "update_status",
+   "role": "DE-ACC",
+   "params": {
+    "table": "document",
+    "key": "earlier_advance_request",
+    "status": "Completed"
+   },
+   "next": "S17",
+   "guidance": "Set the earlier_advance_request to Completed."
+  },
+  {
+   "id": "S17",
+   "type": "stop",
+   "role": "COORD",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

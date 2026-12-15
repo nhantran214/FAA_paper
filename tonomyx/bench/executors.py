@@ -57,8 +57,10 @@ run's rows by role as usual. Per step type:
 - ``check``: each flag ``outcome.json`` lists at the case step is raised with ``flag``
   (its ``ref`` and ``reason``) and the outcome is ``flag``; with none, ``pass``;
 - ``flag_exception``: ``flag`` with the case step's ``ref`` and ``reason``: ``flag``;
-- ``compute_amount``: ``compute_amount`` with the case step's ``var``, the value of
-  ``outcome.json`` ``vars`` (none when absent) and the case expression as the basis;
+- ``compute_amount``: ``compute_amount`` with the case step's ``var`` and the case
+  expression as the basis, and the expression as a formula (``case_formula``: the figures it
+  reads, by ``read_records``), or, when it cannot be written so, the value of ``outcome.json``
+  ``vars`` (none when absent);
 - ``request_approval``, ``reconcile``, ``pay``, ``notify``, ``update_status``: the
   matching tool with the case step's arguments (``request_approval`` the case's
   ``approval_type``). A step the case itself was blocked at is refused by the tool, as it was
@@ -89,6 +91,57 @@ from tonomyx.tools.core.context import APPROVED
 from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, DRAFTED
 
 Row = dict[str, Any]
+
+# --- a case's compute expression as a formula ------------------------------------------------
+
+_FORMULA_OPS = {"add": "+", "sub": "-", "mul": "*", "div": "/"}
+Reader = Callable[[str, dict[str, Any]], list[Row]]
+
+
+def _figure(value: Any) -> str | None:
+    if isinstance(value, bool) or value is None or value == "":
+        return None
+    try:
+        number = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    return format(number.normalize(), "f") if number == number.to_integral_value() else str(value)
+
+
+def case_formula(expr: Any, read: Reader) -> str | None:
+    """The formula ``compute_amount`` takes for a case expression: its fields and sums read
+    (``read(table, where)``) and written as the figures, its variables and facts by name, its
+    ``add``/``sub``/``mul``/``div`` as operators; ``round_vnd`` is left to the platform, which
+    rounds what it releases. None when the expression holds anything else or a read finds no
+    figure."""
+    if isinstance(expr, int | float) and not isinstance(expr, bool):
+        return _figure(expr)
+    if not isinstance(expr, dict):
+        return None
+    if "var" in expr or "fact" in expr:
+        name = expr.get("var", expr.get("fact"))
+        return name if isinstance(name, str) and name.isidentifier() else None
+    if "field" in expr:
+        ref = expr["field"]
+        found = read(str(ref.get("table")), dict(ref.get("key") or {}))
+        return _figure(found[0].get(str(ref.get("col")))) if len(found) == 1 else None
+    if "sum" in expr:
+        ref = expr["sum"]
+        figures = [_figure(r.get(str(ref.get("col"))))
+                   for r in read(str(ref.get("table")), dict(ref.get("where") or {}))]
+        if not figures or None in figures:
+            return None
+        return f"({' + '.join(f for f in figures if f is not None)})"
+    op, args = expr.get("op"), expr.get("args") or []
+    parts = [case_formula(a, read) for a in args]
+    if None in parts:
+        return None
+    if op == "round_vnd" and len(parts) == 1:
+        return parts[0]
+    if op in _FORMULA_OPS and len(parts) >= 2:
+        return f"({f' {_FORMULA_OPS[op]} '.join(p for p in parts if p is not None)})"
+    return None
+
 
 # --- conditions and substitution ------------------------------------------------------------
 
@@ -417,12 +470,16 @@ class ReplayExecutor:
     def _compute(self, case_step: Row, box: StepToolbox) -> StepOutcome:
         params = case_step.get("params") or {}
         var = params.get("var")
-        box.call(
-            "compute_amount",
-            var=var,
-            value=self._vars.get(str(var)),
-            basis=json.dumps(params.get("expr"), ensure_ascii=False, sort_keys=True),
-        )
+        basis = json.dumps(params.get("expr"), ensure_ascii=False, sort_keys=True)
+
+        def read(table: str, where: dict[str, Any]) -> list[Row]:
+            return list(box.call("read_records", table=table, where=where)["rows"])
+
+        formula = case_formula(params.get("expr"), read)
+        if formula is not None:
+            box.call("compute_amount", var=var, basis=basis, formula=formula)
+        else:
+            box.call("compute_amount", var=var, value=self._vars.get(str(var)), basis=basis)
         return "done"
 
     def _request(self, case_step: Row, box: StepToolbox) -> StepOutcome:

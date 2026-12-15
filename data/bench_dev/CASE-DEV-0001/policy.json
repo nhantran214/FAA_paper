@@ -1,0 +1,17 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "access_grant",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR-IT"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

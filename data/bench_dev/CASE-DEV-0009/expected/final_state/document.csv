@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+QUO-IT-01,quotation,CASE-DEV-0009,VEND-SW-01,,DE-IT-01,Pending approval,,VND,0,75000000,

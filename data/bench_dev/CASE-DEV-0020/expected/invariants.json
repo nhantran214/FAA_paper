@@ -1,0 +1,241 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Completed"
+      },
+      "desc": "document PINV-01: status is 'Completed'",
+      "id": "document.PINV-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PINV-01: match_result is blank",
+      "id": "document.PINV-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "20071600"
+      },
+      "desc": "document PINV-01: total_amount is '20071600'",
+      "id": "document.PINV-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document TRV-01: status is 'Approved'",
+      "id": "document.TRV-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "TRV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document TRV-01: match_result is blank",
+      "id": "document.TRV-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "TRV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "20071600"
+      },
+      "desc": "document TRV-01: total_amount is '20071600'",
+      "id": "document.TRV-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "TRV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PREQ-01: status is 'Approved'",
+      "id": "document.PREQ-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PREQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PREQ-01: match_result is blank",
+      "id": "document.PREQ-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PREQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "20166600"
+      },
+      "desc": "document PREQ-01: total_amount is '20166600'",
+      "id": "document.PREQ-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PREQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-01: status is 'Approved'",
+      "id": "approval.APR-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-PUR"
+      },
+      "desc": "approval APR-01: approver is 'HEAD-PUR'",
+      "id": "approval.APR-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-02: status is 'Approved'",
+      "id": "approval.APR-02.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-02: approver is 'CACC'",
+      "id": "approval.APR-02.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "payment has 1 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Paid"
+      },
+      "desc": "payment PAY-01: status is 'Paid'",
+      "id": "payment.PAY-01.status",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "amount",
+        "eq": "20166600"
+      },
+      "desc": "payment PAY-01: amount is '20166600'",
+      "id": "payment.PAY-01.amount",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "line_amount",
+        "eq": "20071600"
+      },
+      "desc": "the payment request carries the hotel invoice at its booked VND value (USD 760 x 26410), not re-valued into the travel cost",
+      "id": "fx.PREQ-01.booked_line",
+      "table": "document_line",
+      "where": {
+        "line_id": "PREQ-01-1"
+      }
+    },
+    {
+      "assert": {
+        "col": "line_amount",
+        "eq": "95000"
+      },
+      "desc": "the exchange-rate difference at payment, USD 760 x (26535 - 26410) = 95000 VND, is a separate line",
+      "id": "fx.PREQ-01.difference_line",
+      "table": "document_line",
+      "where": {
+        "line_id": "PREQ-01-2"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "exactly one exchange-rate-difference flag is raised on the USD invoice PINV-01",
+      "id": "fx.PINV-01.flagged_once",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "PINV-01"
+      }
+    },
+    {
+      "assert": {
+        "eq": "20166600",
+        "sum": "amount"
+      },
+      "desc": "the hotel is paid once, the VND equivalent of USD 760 at the payment-date rate",
+      "id": "fx.paid_once_full_usd",
+      "table": "payment",
+      "where": {
+        "payee_account": "2087754613"
+      }
+    }
+  ]
+}

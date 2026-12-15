@@ -1,0 +1,7 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0019,S01,DRAFTED,COI-01,HEAD-TRN,
+2,CASE-DEV-0019,S02,DRAFTED,OFFER-01,DE-HR,
+3,CASE-DEV-0019,S04,FLAGGED,OFFER-01,DE-HR,"Conflict of interest declared by HEAD-TRN (the candidate is his nephew): HEAD-TRN may not approve this offer, it is routed to DIR"
+4,CASE-DEV-0019,S05,REQUESTED,APR-01,DE-HR,
+5,CASE-DEV-0019,S06,APPROVED,APR-01,DIR,
+6,CASE-DEV-0019,S07,SENT,OFFER-01,DE-HR,to: CAND-01

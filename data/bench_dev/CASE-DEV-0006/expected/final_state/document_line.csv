@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+RENT-001-1,RENT-001,ITEM-TRK1,,2,18000000,,0.1,36000000

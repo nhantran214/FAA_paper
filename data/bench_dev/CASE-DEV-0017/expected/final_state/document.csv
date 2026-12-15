@@ -1,0 +1,7 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+PO-01,purchase_order,CASE-DEV-0017,VEND-01,,DE-PUR,Approved,,VND,25400000,279400000,"40 truck tyres for the March 2026 tyre replacement plan, delivery to the Dinh Vu depot; payment within 7 days of the VAT invoice to the supplier account on file"
+GRN-01,goods_receipt,CASE-DEV-0017,VEND-01,PO-01,KEEPER-WH,Draft,,VND,,,"40 tyres received and counted at the Dinh Vu depot on 09/03/2026, no damage"
+VINV-01,purchase_invoice,CASE-DEV-0017,VEND-01,PO-01,SUP-01,Draft,Matched,VND,25400000,279400000,"VAT invoice dated 09/03/2026 for the 40 tyres, due 16/03/2026"
+REQ-01,request,CASE-DEV-0017,VEND-01,VINV-01,SUP-01,Pending approval,,VND,,,"Letter dated 10/03/2026 from the supplier asking that VINV-01 and all later invoices be paid to its new account 19036688220011 at TB Commercial Joint Stock Bank, Le Chan branch, because it is moving its main bank"
+VRF-01,other,CASE-DEV-0017,VEND-01,REQ-01,CACC,Draft,,VND,,,"Call-back on 11/03/2026 to the supplier's phone number in the vendor file, not the number printed on the letter: the supplier's chief accountant confirmed the request and the new account, and confirmed that account 0031000456789 stays open until 30/04/2026"
+PRQ-01,payment_request,CASE-DEV-0017,VEND-01,VINV-01,DE-ACC,Approved,,VND,25400000,279400000,Payment of VINV-01 to the account on file 0031000456789; the account change REQ-01 is still waiting for the director's approval

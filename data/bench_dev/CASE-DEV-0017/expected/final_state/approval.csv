@@ -1,0 +1,4 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-01,CASE-DEV-0017,PO-01,purchase_order,DE-PUR,DIR,279400000,Approved,Order above the head of purchasing's limit; quantity matches the March replacement plan and the price matches the supplier's quotation
+APR-02,CASE-DEV-0017,REQ-01,supplier_account_change,DE-ACC,DIR,,Pending approval,
+APR-03,CASE-DEV-0017,PRQ-01,payment_request,DE-ACC,CACC,279400000,Approved,"Invoice matches the order and the receipt; pay to the account on file, which the supplier confirmed is still open"

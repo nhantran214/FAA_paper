@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-PUR,coordinator,,,
+DE-PUR,digital,document,t,
+HEAD-PUR,human,,,purchase_order
+SUP-01,external,,,
+DIR,human,,,purchase_order

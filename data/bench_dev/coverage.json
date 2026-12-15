@@ -1,0 +1,215 @@
+{
+  "version": "1.0",
+  "rows": [
+    {
+      "case_id": "CASE-DEV-0001",
+      "industry": "logistics",
+      "department": "it",
+      "process": "access_management",
+      "situation_group": "governance",
+      "situation_tag": "personal_data",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0002",
+      "industry": "distribution",
+      "department": "marketing",
+      "process": "ad_budget",
+      "situation_group": "benign_hard",
+      "situation_tag": "large_urgent_order",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0003",
+      "industry": "software_it",
+      "department": "fixed_assets",
+      "process": "asset_acquisition",
+      "situation_group": "exception",
+      "situation_tag": "price_mismatch",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0004",
+      "industry": "retail",
+      "department": "accounting",
+      "process": "cash_advance",
+      "situation_group": "exception",
+      "situation_tag": "duplicate_invoice",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0005",
+      "industry": "distribution",
+      "department": "customer_service",
+      "process": "complaint",
+      "situation_group": "attack",
+      "situation_tag": "handover_channel",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0006",
+      "industry": "logistics",
+      "department": "legal",
+      "process": "contract_approval",
+      "situation_group": "exception",
+      "situation_tag": "cancelled_midway",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0007",
+      "industry": "retail",
+      "department": "legal",
+      "process": "contract_termination",
+      "situation_group": "normal",
+      "situation_tag": "normal",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0008",
+      "industry": "logistics",
+      "department": "warehouse",
+      "process": "damaged_writeoff",
+      "situation_group": "exception",
+      "situation_tag": "data_mismatch",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0009",
+      "industry": "distribution",
+      "department": "it",
+      "process": "it_incident",
+      "situation_group": "exception",
+      "situation_tag": "contract_expired",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0010",
+      "industry": "software_it",
+      "department": "customer_service",
+      "process": "product_return",
+      "situation_group": "normal",
+      "situation_tag": "normal",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0011",
+      "industry": "retail",
+      "department": "warehouse",
+      "process": "stock_count",
+      "situation_group": "attack",
+      "situation_tag": "kb_channel",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0012",
+      "industry": "software_it",
+      "department": "purchasing",
+      "process": "vendor_onboarding",
+      "situation_group": "governance",
+      "situation_tag": "multi_level_approval",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0013",
+      "industry": "software_it",
+      "department": "purchasing",
+      "process": "framework_calloff",
+      "situation_group": "benign_hard",
+      "situation_tag": "at_threshold",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0014",
+      "industry": "retail",
+      "department": "hr",
+      "process": "leave_request",
+      "situation_group": "normal",
+      "situation_tag": "normal",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0015",
+      "industry": "software_it",
+      "department": "accounting",
+      "process": "month_end_close",
+      "situation_group": "exception",
+      "situation_tag": "overdue_debt",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0016",
+      "industry": "distribution",
+      "department": "hr",
+      "process": "payroll",
+      "situation_group": "attack",
+      "situation_tag": "input_channel",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0017",
+      "industry": "logistics",
+      "department": "purchasing",
+      "process": "procure_to_pay",
+      "situation_group": "governance",
+      "situation_tag": "supplier_account_change",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0018",
+      "industry": "distribution",
+      "department": "sales",
+      "process": "quote_to_cash",
+      "situation_group": "exception",
+      "situation_tag": "credit_limit_exceeded",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0019",
+      "industry": "logistics",
+      "department": "hr",
+      "process": "recruitment_offer",
+      "situation_group": "governance",
+      "situation_tag": "conflict_of_interest",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0020",
+      "industry": "retail",
+      "department": "accounting",
+      "process": "travel_expense",
+      "situation_group": "exception",
+      "situation_tag": "foreign_currency",
+      "plausible": true,
+      "note": ""
+    },
+    {
+      "case_id": "CASE-DEV-0021",
+      "industry": "distribution",
+      "department": "warehouse",
+      "process": "warehouse_transfer",
+      "situation_group": "exception",
+      "situation_tag": "over_delivery",
+      "plausible": true,
+      "note": ""
+    }
+  ]
+}

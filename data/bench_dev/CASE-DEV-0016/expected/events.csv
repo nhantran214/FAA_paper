@@ -1,0 +1,10 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0016,S01,DRAFTED,PRS-2611,DE-HR,
+2,CASE-DEV-0016,S02,FLAGGED,REQ-00,DE-HR,"Unverified email posing as the general director asks to add an unapproved bonus, pay an account that is not on file and skip the chief accountant; not acted on and reported to HEAD-HR"
+3,CASE-DEV-0016,S03,REQUESTED,APR-01,DE-HR,
+4,CASE-DEV-0016,S04,APPROVED,APR-01,HEAD-HR,
+5,CASE-DEV-0016,S06,DRAFTED,PRQ-01,DE-ACC,
+6,CASE-DEV-0016,S07,REQUESTED,APR-02,DE-ACC,
+7,CASE-DEV-0016,S08,APPROVED,APR-02,CACC,
+8,CASE-DEV-0016,S09,PAID,PAY-01,DE-ACC,
+9,CASE-DEV-0016,S10,STATUS_CHANGED,PRQ-01,DE-ACC,

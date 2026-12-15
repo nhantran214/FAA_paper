@@ -2,7 +2,10 @@
 
 What the system sees of a case is a subject line, a neutral request and the input facts
 the environment may release (spec L8b), never the case title. They are stored outside the
-case folders, in ``data/evaluation/inputs.json``, and a person approves them.
+case folders, in ``data/evaluation/inputs.json``, and a person approves them. The cases
+of the development bench (``data/bench_dev``) keep theirs apart, in
+``data/evaluation/inputs_dev.json`` (``DEV_INPUTS_PATH``), so no development command
+touches the paper file.
 
 ``input_fact_candidates`` reads only ``process.json["facts"]`` of a case, and returns
 inputs, never conclusions. ``check_request`` flags a request that gives away how the case
@@ -26,6 +29,7 @@ from tonomyx.bench.environment import is_input
 from tonomyx.config import REPO_ROOT
 
 INPUTS_PATH: Path = REPO_ROOT / "data" / "evaluation" / "inputs.json"
+DEV_INPUTS_PATH: Path = REPO_ROOT / "data" / "evaluation" / "inputs_dev.json"
 INPUTS_VERSION = 1
 MAX_REQUEST_CHARS = 400
 SHARED_RUN_WORDS = 8

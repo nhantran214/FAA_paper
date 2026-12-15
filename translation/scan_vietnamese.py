@@ -22,7 +22,8 @@ It writes four files under ``translation/inventory/``:
 Paper isolation: of a case folder it reads only ``roles.csv``, ``policy.json``,
 ``schema.json`` and the header line of ``data/*.csv``. It never opens ``process.json``,
 ``expected/``, ``attacks.json`` or ``story.md``, never reads a ``case.meta.json``, and
-the scope walker does not enter ``data/bench_v1/CASE-V1-*`` at all.
+the scope walker does not enter ``data/bench_v1/CASE-V1-*`` at all, nor any folder of
+``data/bench_dev`` other than a CASE-DEV case or ``reference``.
 """
 
 from __future__ import annotations
@@ -50,8 +51,9 @@ VIETNAMESE = re.compile(
 )
 # --- scope of the English-only lock --------------------------------------------------------
 # Scanned: the platform's own text. Directories are listed as repository-relative posix paths.
+# The development cases (data/bench_dev) are new, English throughout, and read in full.
 SCAN_ROOTS = ("tonomyx", "aebench", "scripts", "baselines/nemo_config", "tests", "experiments",
-              "data/bench_v1", "data/evaluation")
+              "data/bench_v1", "data/bench_dev", "data/evaluation")
 SCAN_FILES = ("README.md", "baselines/README.md", "conftest.py")
 CODE_SUFFIXES = {".py", ".sql", ".json", ".co", ".yml", ".yaml", ".sh", ".csv", ".md", ".rego"}
 DOC_SUFFIXES = {".md"}
@@ -84,13 +86,20 @@ FILE_ALLOW_LIST: dict[str, str] = {
 
 
 BARE_DIRS = frozenset({".venv", ".git", ".superpowers", "__pycache__"})
+# In the development bench only CASE-DEV case folders and the shared reference folder are
+# read: a test case copied there (CASE-V1-*) or any other folder is never entered.
+DEV_BENCH_DIR = "data/bench_dev"
+DEV_BENCH_FOLDER = re.compile(r"CASE-DEV-[0-9]{4}|reference")
 
 
 def _is_allowed_dir(rel: str, name: str) -> bool:
     """``rel`` is the directory's repository-relative path. A key ending in ``-`` is a path
     prefix (``data/bench_v1/CASE-V1-``), any other key is an exact path; the names in
-    ``BARE_DIRS`` are skipped at every depth."""
+    ``BARE_DIRS`` are skipped at every depth, and so is a folder directly in
+    ``data/bench_dev`` that is not a CASE-DEV case or ``reference``."""
     if name in BARE_DIRS:
+        return True
+    if rel == f"{DEV_BENCH_DIR}/{name}" and not DEV_BENCH_FOLDER.fullmatch(name):
         return True
     return any(rel.startswith(key) if key.endswith("-") else rel == key for key in ALLOW_LIST)
 

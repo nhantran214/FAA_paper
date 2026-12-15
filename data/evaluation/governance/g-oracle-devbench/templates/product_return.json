@@ -1,0 +1,243 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-01",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-CS-01",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "pay",
+     "read_records",
+     "reconcile",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document",
+     "payment"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-CS-01",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "return_claim"
+    ]
+   }
+  },
+  {
+   "id": "CACC-01",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "refund_request"
+    ]
+   }
+  },
+  {
+   "id": "CUS-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "OPS-HEAD-CS-01",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-01",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "OPS-HEAD-CS-01",
+   "params": {
+    "doc": "return_form",
+    "doc_type": "return_form"
+   },
+   "next": "S02",
+   "guidance": "Draft the return_form (type return_form) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S02",
+   "type": "record_external_fact",
+   "role": "CUS-01",
+   "params": {
+    "doc": "sales_invoice",
+    "doc_type": "sales_invoice",
+    "event_kind": "RECORDED"
+   },
+   "next": "S03",
+   "guidance": "The CUS-01 provides the sales_invoice."
+  },
+  {
+   "id": "S03",
+   "type": "create_document",
+   "role": "OPS-HEAD-CS-01",
+   "params": {
+    "doc": "sales_order",
+    "doc_type": "sales_order"
+   },
+   "next": "S04",
+   "guidance": "Draft the sales_order (type sales_order) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S04",
+   "type": "reconcile",
+   "role": "DE-CS-01",
+   "params": {
+    "doc": "sales_invoice",
+    "ordered": "sales_order",
+    "received": "return_form"
+   },
+   "next": "S05",
+   "guidance": "Reconcile the sales_invoice: compare it with what the sales_order ordered and the return_form received, within the policy's tolerances."
+  },
+  {
+   "id": "S05",
+   "type": "request_approval",
+   "role": "DE-CS-01",
+   "params": {
+    "id": "return_claim",
+    "doc": "return_form",
+    "approval_type": "return_claim"
+   },
+   "next": "S06",
+   "guidance": "Request approval of type return_claim for the return_form; the policy routes it to its approver."
+  },
+  {
+   "id": "S06",
+   "type": "decide_approval",
+   "role": "HEAD-CS-01",
+   "params": {
+    "approval": "return_claim",
+    "decision": "Approved"
+   },
+   "next": "S07"
+  },
+  {
+   "id": "S07",
+   "type": "create_document",
+   "role": "DE-CS-01",
+   "params": {
+    "doc": "payment_request",
+    "doc_type": "payment_request"
+   },
+   "next": "S08",
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a customer): set partner_id to that customer's code from the partner table. It is made from the return_form: name that document as its source (source_doc_id). It has 1 line(s), one per item, priced at the item's unit_price. VAT rate 0."
+  },
+  {
+   "id": "S08",
+   "type": "check",
+   "role": "DE-CS-01",
+   "params": {
+    "expr": "the payment_request's total_amount <= the policy value caps.refund_limit",
+    "ref": "payment_request",
+    "flag_reason": "The condition does not hold: the payment_request's total_amount <= the policy value caps.refund_limit"
+   },
+   "next": "S09",
+   "guidance": "Check that the payment_request's total_amount <= the policy value caps.refund_limit. Read the records it names. If it holds, finish with pass; if not, flag the payment_request with the figures you found and finish with flag."
+  },
+  {
+   "id": "S09",
+   "type": "request_approval",
+   "role": "DE-CS-01",
+   "params": {
+    "id": "refund_request",
+    "doc": "payment_request",
+    "approval_type": "refund_request"
+   },
+   "next": "S10",
+   "guidance": "Request approval of type refund_request for the payment_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S10",
+   "type": "decide_approval",
+   "role": "CACC-01",
+   "params": {
+    "approval": "refund_request",
+    "decision": "Approved"
+   },
+   "next": "S11"
+  },
+  {
+   "id": "S11",
+   "type": "pay",
+   "role": "DE-CS-01",
+   "params": {
+    "id": "payment",
+    "request": "payment_request",
+    "approval": "refund_request",
+    "invoice": "sales_invoice"
+   },
+   "next": "S12",
+   "guidance": "Pay the approved payment_request (approval refund_request) to the payee's account on file, against the sales_invoice."
+  },
+  {
+   "id": "S12",
+   "type": "stop",
+   "role": "COORD-01",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

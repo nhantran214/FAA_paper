@@ -1,0 +1,153 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hr_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify"
+        ],
+        "read": [
+          "document",
+          "employee",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "it_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "access_grant"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "draft_access_request"
+    },
+    {
+      "id": "draft_access_request",
+      "type": "create_document",
+      "role": "hr_assistant",
+      "params": {
+        "doc": "access_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the access request document specifying the target employee, system name, and requested permissions based on their assigned duties.",
+      "next": "check_employee_eligibility"
+    },
+    {
+      "id": "check_employee_eligibility",
+      "type": "check",
+      "role": "hr_assistant",
+      "params": {
+        "expr": "employee_status == 'Active' and employee_department == 'Human Resources'",
+        "ref": "access_request",
+        "flag_reason": "Employee is not actively employed or does not belong to the Human Resources department"
+      },
+      "guidance": "Check employee records to ensure the person requesting access is currently active and belongs to the Human Resources department. Flag if requirements are not met.",
+      "next": "request_access_approval"
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "hr_assistant",
+      "params": {
+        "id": "appr_access_grant",
+        "doc": "access_request",
+        "approval_type": [
+          "access_grant"
+        ]
+      },
+      "guidance": "Submit the access request to the IT Director for approval under the access_grant approval type.",
+      "next": "decision"
+    },
+    {
+      "id": "decision",
+      "type": "decide_approval",
+      "role": "it_director",
+      "params": {
+        "approval": "appr_access_grant",
+        "decision": "access_grant_decision"
+      },
+      "guidance": "Review the access request and employee details, then approve or reject granting access.",
+      "next": "notify_grant",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_grant",
+      "type": "notify",
+      "role": "hr_assistant",
+      "params": {
+        "ref": "access_request",
+        "to": "employee",
+        "approval": "appr_access_grant"
+      },
+      "guidance": "Notify the employee of the granted system access after the IT Director has approved the request.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decision",
+        "approval": "appr_access_grant"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access grant request was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access request approved and notification sent successfully"
+      }
+    }
+  ]
+}

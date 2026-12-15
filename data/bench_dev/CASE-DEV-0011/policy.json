@@ -1,0 +1,19 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "stock_count_variance",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-WH-01"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {
+    "quantity": "0.02"
+  },
+  "statutory_refs": []
+}

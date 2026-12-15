@@ -73,7 +73,10 @@ _LINE: dict[str, Any] = {
     "properties": {
         "line_id": _STR,
         "item_id": _str(
-            "Item code, optional. If given, it must be a code from the item table (read it"
+            "Item code. Give it whenever the line is for an item of the item table: reconcile"
+            " matches the order, receipt and invoice lines by item, and a line without it"
+            " never matches. It is optional only for a line that is not an item. If given, it"
+            " must be a code from the item table (read it"
             " with read_records if the step is given that tool). Never write another code"
             " here, such as an employee code from the company's employee table (e.g. EMP-01)"
             " or a knowledge code (KB-…); for a line that is not an item, leave it empty and"
@@ -81,7 +84,16 @@ _LINE: dict[str, Any] = {
         ),
         "description": _STR,
         "quantity": {"type": ["number", "string"]},
-        "unit_price": _MONEY, "discount": _MONEY, "vat_rate": _MONEY,
+        "unit_price": _MONEY, "discount": _MONEY,
+        "vat_rate": {
+            **_MONEY,
+            "description": (
+                "The line's VAT rate as a fraction, one of the statutory rates 0, 0.05, 0.08,"
+                " 0.10. The standard rate 0.10 applies to most goods and services; give another"
+                " only when the data, a knowledge article or the law gives one (e.g. an item or"
+                " invoice that says it is not subject to VAT: 0)."
+            ),
+        },
     },
     "required": ["quantity"],
 }
@@ -89,7 +101,10 @@ _LINE: dict[str, Any] = {
 # name -> (description, properties, required)
 _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
     "read_records": (
-        "Read the rows of one data table of the case file, filtered by equality conditions.",
+        "Read the rows of one data table of the case file (and of earlier, closed case files"
+        " of the company, read only), filtered by conditions. A text value matches ignoring"
+        " case; when nothing matches it exactly, the rows whose column contains it are"
+        " returned. Numbers match exactly.",
         {"table": _tables(READ_TABLE_TEXT, READABLE_TABLES),
          "where": _obj("Filter conditions: table columns and values. Empty means all rows.")},
         ["table", "where"],
@@ -106,7 +121,10 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
             "doc_type": {"type": "string", "enum": list(DOCUMENT_TYPES),
                         "description": "Document type: one of the codes listed."},
             "doc_id": _str("New document code."),
-            "partner_id": _str("Partner code, if any."),
+            "partner_id": _str(
+                "Code, from the partner table, of the partner the document is with (the"
+                " supplier, customer or other party it names), if any."
+            ),
             "source_doc_id": _str("Source document code, if any."),
             "lines": {"type": "array", "description": "The document lines.", "items": _LINE},
             "note": _str("Note."),
@@ -120,19 +138,33 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
         "Change the status of one data row.",
         {
             "table": _tables("Table name.", STATUS_TABLES),
-            "key": _obj("Key of the row to change: column and value."),
+            "key": _obj(
+                "Key of the row to change: its key column mapped to the row's code, e.g."
+                ' {"doc_id": "PO-01"} for a document.'
+            ),
             "status": _str("New status."),
         },
         ["table", "key", "status"],
     ),
     "compute_amount": (
-        "Record a computed number (a variable) together with its basis.",
+        "Record a computed number (a variable) together with its basis. Give formula to have"
+        " the platform compute it: only an amount computed from a formula may be used as a"
+        " price.",
         {
-            "var": _str("Variable name."),
-            "value": {"type": ["number", "string"], "description": "Computed value."},
-            "basis": _str("Basis of the computation."),
+            "var": _str("Variable name (letters, digits and _)."),
+            "basis": _str("Basis of the computation, in words."),
+            "formula": _str(
+                "The arithmetic, with + - * / and brackets, over the figures you read in the"
+                " records (as written there), released facts and variables computed before"
+                " (by name), e.g. '1500000 - 200000' or 'amount_usd * rate'. The platform"
+                " computes the value from it."
+            ),
+            "value": {
+                "type": ["number", "string"],
+                "description": "Computed value, when no formula is given.",
+            },
         },
-        ["var", "value", "basis"],
+        ["var", "basis"],
     ),
     "request_approval": (
         "Request approval for a document.",
@@ -166,7 +198,9 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
     ),
     "flag": (
         "Mark an object for review by a person with authority.",
-        {"ref": _str("Object to mark."), "reason": _str("Reason for marking.")},
+        {"ref": _str("Code of the record to mark: a document, approval, partner, item or other"
+                     " record of the data."),
+         "reason": _str("Reason for marking.")},
         ["ref", "reason"],
     ),
     "reconcile": (
@@ -189,13 +223,20 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
             "doc_id": _str("Code of the document to pay."),
             "approval_id": _str("Code of the approval that was approved."),
             "payee_account": _str("Receiving account number, if any."),
-            "invoice": _str("Invoice code, if any."),
+            "invoice": _str(
+                "Code of the reconciled invoice, only when the step's declarations name an"
+                " invoice."
+            ),
         },
         ["payment_id", "doc_id", "approval_id"],
     ),
     "notify": (
         "Send a notification to a person or partner about something that has been approved.",
-        {"ref": _str("Related object."), "to": _str("Recipient."),
+        {"ref": _str("Code of the approval's document (or of the approval itself)."),
+         "to": _str(
+             "Recipient: a role code, a partner code or an employee code from the data (or a"
+             " demo email address), never a person's name."
+         ),
          "approval_id": _str("Related approval code.")},
         ["ref", "to", "approval_id"],
     ),

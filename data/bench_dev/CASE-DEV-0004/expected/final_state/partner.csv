@@ -1,0 +1,6 @@
+partner_id,type,name,tax_code,rank,credit_limit,bank,account_no
+EMP-07,other,Tran Thi H. Lan - employee advance account (store 07 manager),,,,TC Commercial Joint Stock Bank,0451000387214
+VEND-01,supplier,"MK Refrigeration Services Co., Ltd",0108452317,,,,
+VEND-02,supplier,"TL Signage and Advertising Co., Ltd",0106938250,,,,
+VEND-03,supplier,HP Clean Industrial Cleaning JSC,0109217764,,,,
+VEND-04,supplier,"DQ Electrical Installation Co., Ltd",0107583126,,,,

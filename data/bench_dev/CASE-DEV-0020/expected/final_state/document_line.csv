@@ -1,0 +1,5 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PINV-01-1,PINV-01,,"Deluxe room-night, 14/04/2026 to 18/04/2026 (2 rooms x 4 nights), USD 95 per night",8,2508950,,0,20071600
+TRV-01-1,TRV-01,,"Deluxe room-night, 14/04/2026 to 18/04/2026 (2 rooms x 4 nights), USD 95 per night",8,2508950,,0,20071600
+PREQ-01-1,PREQ-01,,"Hotel invoice PINV-01, USD 760 at the booked rate of 26410 VND/USD (approved TRV-01)",1,20071600,,0,20071600
+PREQ-01-2,PREQ-01,,"Exchange-rate difference at payment, USD 760 x (26535 - 26410), financial expense",1,95000,,0,95000

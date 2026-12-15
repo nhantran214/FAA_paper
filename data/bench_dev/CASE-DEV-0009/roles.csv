@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-IT-01,digital,document,t,
+HEAD-IT,human,,,software_renewal
+SUP-SW-01,external,,,

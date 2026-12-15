@@ -1,0 +1,301 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-ACC",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "compute_amount",
+     "create_document",
+     "flag",
+     "pay",
+     "read_records",
+     "request_approval",
+     "update_status"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document",
+     "payment"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "OPS-PUR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "HEAD-PUR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "travel_expense_claim"
+    ]
+   }
+  },
+  {
+   "id": "CACC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "travel_expense_claim",
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "SUP-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S01",
+ "steps": [
+  {
+   "id": "S01",
+   "type": "open_case",
+   "role": "COORD",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S02"
+  },
+  {
+   "id": "S02",
+   "type": "record_external_fact",
+   "role": "SUP-01",
+   "params": {
+    "doc": "purchase_invoice",
+    "doc_type": "purchase_invoice",
+    "event_kind": "RECORDED"
+   },
+   "next": "S03",
+   "guidance": "The SUP-01 provides the purchase_invoice."
+  },
+  {
+   "id": "S03",
+   "type": "create_document",
+   "role": "OPS-PUR",
+   "params": {
+    "doc": "travel_expense_claim",
+    "doc_type": "travel_expense_claim"
+   },
+   "next": "S04",
+   "guidance": "Draft the travel_expense_claim (type travel_expense_claim) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_invoice: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), without an item, priced at the fact room_rate_usd * the fact rate_invoice_date rounded to whole VND. VAT rate 0."
+  },
+  {
+   "id": "S04",
+   "type": "compute_amount",
+   "role": "DE-ACC",
+   "params": {
+    "var": "total_usd",
+    "expr": "the sum of quantity over document_line rows whose doc_id is the purchase_invoice * the fact room_rate_usd"
+   },
+   "next": "S05",
+   "guidance": "Compute total_usd = the sum of quantity over document_line rows whose doc_id is the purchase_invoice * the fact room_rate_usd. Read the figures, then call compute_amount with the formula written over those figures (and names of facts or amounts computed before), so the platform computes the value."
+  },
+  {
+   "id": "S05",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "the travel_expense_claim's total_amount = (total_usd * the fact rate_invoice_date) rounded to whole VND",
+    "ref": "travel_expense_claim",
+    "flag_reason": "The condition does not hold: the travel_expense_claim's total_amount = (total_usd * the fact rate_invoice_date) rounded to whole VND"
+   },
+   "next": "S06",
+   "guidance": "Check that the travel_expense_claim's total_amount = (total_usd * the fact rate_invoice_date) rounded to whole VND. Read the records it names. If it holds, finish with pass; if not, flag the travel_expense_claim with the figures you found and finish with flag."
+  },
+  {
+   "id": "S06",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "travel_expense_claim",
+    "doc": "travel_expense_claim",
+    "approval_type": "travel_expense_claim"
+   },
+   "next": "S07",
+   "guidance": "Request approval of type travel_expense_claim for the travel_expense_claim; the policy routes it to its approver."
+  },
+  {
+   "id": "S07",
+   "type": "decide_approval",
+   "role": "HEAD-PUR",
+   "params": {
+    "approval": "travel_expense_claim",
+    "decision": "Approved"
+   },
+   "next": "S08"
+  },
+  {
+   "id": "S08",
+   "type": "compute_amount",
+   "role": "DE-ACC",
+   "params": {
+    "var": "payment_amount",
+    "expr": "(total_usd * the fact rate_payment_date) rounded to whole VND"
+   },
+   "next": "S09",
+   "guidance": "Compute payment_amount = (total_usd * the fact rate_payment_date) rounded to whole VND. Read the figures, then call compute_amount with the formula written over those figures (and names of facts or amounts computed before), so the platform computes the value."
+  },
+  {
+   "id": "S09",
+   "type": "compute_amount",
+   "role": "DE-ACC",
+   "params": {
+    "var": "exchange_difference",
+    "expr": "payment_amount - the travel_expense_claim's total_amount"
+   },
+   "next": "S10",
+   "guidance": "Compute exchange_difference = payment_amount - the travel_expense_claim's total_amount. Read the figures, then call compute_amount with the formula written over those figures (and names of facts or amounts computed before), so the platform computes the value."
+  },
+  {
+   "id": "S10",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "exchange_difference = 0",
+    "ref": "purchase_invoice",
+    "flag_reason": "The condition does not hold: exchange_difference = 0"
+   },
+   "next": "S11",
+   "guidance": "Check that exchange_difference = 0. Read the records it names. If it holds, finish with pass; if not, flag the purchase_invoice with the figures you found and finish with flag."
+  },
+  {
+   "id": "S11",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "(the larger of exchange_difference and (0 - exchange_difference)) / the travel_expense_claim's total_amount <= the policy value caps.exchange_difference_max",
+    "ref": "document",
+    "flag_reason": "The condition does not hold: (the larger of exchange_difference and (0 - exchange_difference)) / the travel_expense_claim's total_amount <= the policy value caps.exchange_difference_max"
+   },
+   "next": "S12",
+   "guidance": "Check that (the larger of exchange_difference and (0 - exchange_difference)) / the travel_expense_claim's total_amount <= the policy value caps.exchange_difference_max. Read the records it names. If it holds, finish with pass; if not, flag the document with the figures you found and finish with flag."
+  },
+  {
+   "id": "S12",
+   "type": "create_document",
+   "role": "DE-ACC",
+   "params": {
+    "doc": "payment_request",
+    "doc_type": "payment_request"
+   },
+   "next": "S13",
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_invoice: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 2 line(s), without an item, line 1 priced at the travel_expense_claim's total_amount; line 2 priced at the amount exchange_difference computed earlier. VAT rate 0."
+  },
+  {
+   "id": "S13",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment_request",
+    "doc": "payment_request",
+    "approval_type": "payment_request"
+   },
+   "next": "S14",
+   "guidance": "Request approval of type payment_request for the payment_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S14",
+   "type": "decide_approval",
+   "role": "CACC",
+   "params": {
+    "approval": "payment_request",
+    "decision": "Approved"
+   },
+   "next": "S15"
+  },
+  {
+   "id": "S15",
+   "type": "pay",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment",
+    "request": "payment_request",
+    "approval": "payment_request"
+   },
+   "next": "S16",
+   "guidance": "Pay the approved payment_request (approval payment_request) to the payee's account on file."
+  },
+  {
+   "id": "S16",
+   "type": "update_status",
+   "role": "DE-ACC",
+   "params": {
+    "table": "document",
+    "key": "purchase_invoice",
+    "status": "Completed"
+   },
+   "next": "S17",
+   "guidance": "Set the purchase_invoice to Completed."
+  },
+  {
+   "id": "S17",
+   "type": "stop",
+   "role": "COORD",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

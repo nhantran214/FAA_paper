@@ -1,0 +1,7 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-ACC,digital,document,t,
+STORE-07,human,,,
+HEAD-OPS,human,,,advance_settlement
+CACC,human,,,payment_request
+DIR,human,,,advance_settlement|payment_request

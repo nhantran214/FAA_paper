@@ -1,0 +1,2 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,"Carbonated soft drink, 330 ml can (case of 24 cans)",case,goods,150000,500,0.05

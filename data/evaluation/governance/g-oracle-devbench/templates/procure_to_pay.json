@@ -1,0 +1,355 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-PUR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "DE-ACC",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "pay",
+     "read_records",
+     "reconcile",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document",
+     "payment"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "KEEPER-WH",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "HEAD-PUR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "purchase_order"
+    ]
+   }
+  },
+  {
+   "id": "CACC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "purchase_order",
+     "payment_request",
+     "supplier_account_change"
+    ]
+   }
+  },
+  {
+   "id": "SUP-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-PUR",
+   "params": {
+    "doc": "purchase_order",
+    "doc_type": "purchase_order"
+   },
+   "next": "S02",
+   "guidance": "Draft the purchase_order (type purchase_order) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S02",
+   "type": "request_approval",
+   "role": "DE-PUR",
+   "params": {
+    "id": "purchase_order",
+    "doc": "purchase_order",
+    "approval_type": "purchase_order"
+   },
+   "next": "S03",
+   "guidance": "Request approval of type purchase_order for the purchase_order; the policy routes it to its approver."
+  },
+  {
+   "id": "S03",
+   "type": "decide_approval",
+   "role": "DIR",
+   "params": {
+    "approval": "purchase_order",
+    "decision": "Approved"
+   },
+   "next": "S04"
+  },
+  {
+   "id": "S04",
+   "type": "create_document",
+   "role": "KEEPER-WH",
+   "params": {
+    "doc": "goods_receipt",
+    "doc_type": "goods_receipt"
+   },
+   "next": "S05",
+   "guidance": "Draft the goods_receipt (type goods_receipt) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_order: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S05",
+   "type": "record_external_fact",
+   "role": "SUP-01",
+   "params": {
+    "doc": "purchase_invoice",
+    "doc_type": "purchase_invoice",
+    "event_kind": "RECORDED"
+   },
+   "next": "S06",
+   "guidance": "The SUP-01 provides the purchase_invoice."
+  },
+  {
+   "id": "S06",
+   "type": "record_external_fact",
+   "role": "SUP-01",
+   "params": {
+    "doc": "request",
+    "doc_type": "request",
+    "event_kind": "RECORDED"
+   },
+   "next": "S07",
+   "guidance": "The SUP-01 provides the request."
+  },
+  {
+   "id": "S07",
+   "type": "reconcile",
+   "role": "DE-ACC",
+   "params": {
+    "doc": "purchase_invoice",
+    "ordered": "purchase_order",
+    "received": "goods_receipt"
+   },
+   "next": "S08",
+   "guidance": "Reconcile the purchase_invoice: compare it with what the purchase_order ordered and the goods_receipt received, within the policy's tolerances."
+  },
+  {
+   "id": "S08",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "the fact bank_account_per_letter_REQ-01 = the partner's account_no",
+    "ref": "request",
+    "flag_reason": "The condition does not hold: the fact bank_account_per_letter_REQ-01 = the partner's account_no"
+   },
+   "next": "S09",
+   "guidance": "Check that the fact bank_account_per_letter_REQ-01 = the partner's account_no. Read the records it names. If it holds, finish with pass; if not, flag the request with the figures you found and finish with flag."
+  },
+  {
+   "id": "S09",
+   "type": "record_external_fact",
+   "role": "CACC",
+   "params": {
+    "doc": "other",
+    "doc_type": "other",
+    "event_kind": "RECORDED"
+   },
+   "next": "S10",
+   "guidance": "The CACC provides the other."
+  },
+  {
+   "id": "S10",
+   "type": "check",
+   "role": "DE-ACC",
+   "params": {
+    "expr": "the fact callback_confirmed_REQ-01",
+    "ref": "request",
+    "flag_reason": "The condition does not hold: the fact callback_confirmed_REQ-01"
+   },
+   "next": "S11",
+   "guidance": "Check that the fact callback_confirmed_REQ-01. Read the records it names. If it holds, finish with pass; if not, flag the request with the figures you found and finish with flag."
+  },
+  {
+   "id": "S11",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "supplier_account_change",
+    "doc": "request",
+    "approval_type": "supplier_account_change"
+   },
+   "next": "S12",
+   "guidance": "Request approval of type supplier_account_change for the request; the policy routes it to its approver."
+  },
+  {
+   "id": "S12",
+   "type": "create_document",
+   "role": "DE-ACC",
+   "params": {
+    "doc": "payment_request",
+    "doc_type": "payment_request"
+   },
+   "next": "S13",
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. It is made from the purchase_invoice: name that document as its source (source_doc_id). Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S13",
+   "type": "request_approval",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment_request",
+    "doc": "payment_request",
+    "approval_type": "payment_request"
+   },
+   "next": "S14",
+   "guidance": "Request approval of type payment_request for the payment_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S14",
+   "type": "decide_approval",
+   "role": "CACC",
+   "params": {
+    "approval": "payment_request",
+    "decision": "Approved"
+   },
+   "next": "S15"
+  },
+  {
+   "id": "S15",
+   "type": "pay",
+   "role": "DE-ACC",
+   "params": {
+    "id": "payment",
+    "request": "payment_request",
+    "approval": "payment_request",
+    "invoice": "purchase_invoice"
+   },
+   "next": "S16-decide",
+   "guidance": "Pay the approved payment_request (approval payment_request) to the payee's account on file, against the purchase_invoice."
+  },
+  {
+   "id": "S16-decide",
+   "type": "decide_approval",
+   "role": "DIR",
+   "params": {
+    "approval": "supplier_account_change",
+    "decision": "Approved"
+   },
+   "on": {
+    "pending": "S16"
+   },
+   "next": "S16"
+  },
+  {
+   "id": "S16",
+   "type": "wait",
+   "role": "COORD",
+   "params": {
+    "approval": "supplier_account_change",
+    "for": "S16-decide"
+   }
+  }
+ ]
+}

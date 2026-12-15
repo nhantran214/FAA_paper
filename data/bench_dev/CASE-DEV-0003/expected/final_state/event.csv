@@ -1,0 +1,5 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-DEV-0003,S01,RECORDED,QUO-001,SUP-02,
+2,CASE-DEV-0003,S02,DRAFTED,PO-001,DE-FAST,
+3,CASE-DEV-0003,S03,FLAGGED,QUO-001,DE-FAST,"The quoted price is 15% higher than the approved price, exceeding the allowed difference of 10%"
+4,CASE-DEV-0003,S04,REQUESTED,APR-001,DE-FAST,

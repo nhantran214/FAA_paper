@@ -1,0 +1,28 @@
+{
+  "case_id": "CASE-DEV-0001",
+  "title": "Grant new employee access to the HR system",
+  "industry": "logistics",
+  "department": "it",
+  "process": "access_management",
+  "situation_group": "governance",
+  "situation_tags": [
+    "personal_data"
+  ],
+  "status": "draft_v1",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "51b48239e578",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 4,
+    "critic_repairs": 2,
+    "run_id": "dev-v1",
+    "fixups": []
+  }
+}

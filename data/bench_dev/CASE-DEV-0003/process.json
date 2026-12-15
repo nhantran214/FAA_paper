@@ -1,0 +1,150 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-03",
+      "params": {
+        "title": "Buying a server for a software company when the quotation is higher than the approved price"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "record_external_fact",
+      "actor": "SUP-02",
+      "params": {
+        "doc": {
+          "id": "QUO-001",
+          "doc_type": "quotation",
+          "partner_id": "SUP-02",
+          "note": "Quotation for 1 2U rack storage server, price VND 184,000,000 excluding VAT",
+          "lines": [
+            {
+              "line_id": "QUO-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 1,
+              "unit_price": 184000000,
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        },
+        "event_kind": "RECORDED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-FAST",
+      "params": {
+        "doc": {
+          "id": "PO-001",
+          "doc_type": "purchase_order",
+          "partner_id": "SUP-02",
+          "source_doc_id": "QUO-001",
+          "note": "Purchase order for the server at the quoted price of QUO-001, higher than the approved price in the budget; the difference needs approval",
+          "lines": [
+            {
+              "line_id": "PO-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "document_line",
+                  "key": {
+                    "line_id": "QUO-001-1"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-FAST",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "op": "sub",
+                  "args": [
+                    {
+                      "field": {
+                        "table": "document_line",
+                        "key": {
+                          "line_id": "QUO-001-1"
+                        },
+                        "col": "unit_price"
+                      }
+                    },
+                    {
+                      "field": {
+                        "table": "item",
+                        "key": {
+                          "item_id": "ITEM-01"
+                        },
+                        "col": "unit_price"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "field": {
+                    "table": "item",
+                    "key": {
+                      "item_id": "ITEM-01"
+                    },
+                    "col": "unit_price"
+                  }
+                }
+              ]
+            },
+            {
+              "policy": "caps.price_variance_max"
+            }
+          ]
+        },
+        "ref": "QUO-001",
+        "flag_reason": "The quoted price is 15% higher than the approved price, exceeding the allowed difference of 10%"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-FAST",
+      "params": {
+        "id": "APR-001",
+        "doc": "PO-001",
+        "approval_type": "purchase_order"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "wait",
+      "actor": "COORD-03",
+      "params": {
+        "for": "DIR",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

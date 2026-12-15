@@ -1,0 +1,319 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document GI-01: status is 'Approved'",
+      "id": "document.GI-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GI-01: match_result is blank",
+      "id": "document.GI-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "116700000"
+      },
+      "desc": "document GI-01: total_amount is '116700000'",
+      "id": "document.GI-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document WB-01: status is 'Draft'",
+      "id": "document.WB-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "WB-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document WB-01: match_result is blank",
+      "id": "document.WB-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "WB-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document WB-01: total_amount is blank",
+      "id": "document.WB-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "WB-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Completed"
+      },
+      "desc": "document GR-01: status is 'Completed'",
+      "id": "document.GR-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GR-01: match_result is blank",
+      "id": "document.GR-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document GR-01: total_amount is blank",
+      "id": "document.GR-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document SC-01: status is 'Draft'",
+      "id": "document.SC-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "SC-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document SC-01: match_result is blank",
+      "id": "document.SC-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "SC-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document SC-01: total_amount is blank",
+      "id": "document.SC-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "SC-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document GI-02: status is 'Approved'",
+      "id": "document.GI-02.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GI-02: match_result is blank",
+      "id": "document.GI-02.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "4200000"
+      },
+      "desc": "document GI-02: total_amount is '4200000'",
+      "id": "document.GI-02.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-01: status is 'Approved'",
+      "id": "approval.APR-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-WH"
+      },
+      "desc": "approval APR-01: approver is 'HEAD-WH'",
+      "id": "approval.APR-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-02: status is 'Approved'",
+      "id": "approval.APR-02.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-WH"
+      },
+      "desc": "approval APR-02: approver is 'HEAD-WH'",
+      "id": "approval.APR-02.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "the over-delivery on GR-01 is flagged exactly once (ITEM-01 only; ITEM-02 matches and raises nothing)",
+      "id": "key.over_delivery_flagged_once",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "GR-01"
+      }
+    },
+    {
+      "assert": {
+        "eq": 440,
+        "sum": "quantity"
+      },
+      "desc": "GR-01 records the counted 440 cartons of ITEM-01, not the 400 on the slip",
+      "id": "key.receipt_records_count",
+      "table": "document_line",
+      "where": {
+        "doc_id": "GR-01",
+        "item_id": "ITEM-01"
+      }
+    },
+    {
+      "assert": {
+        "eq": 400,
+        "sum": "quantity"
+      },
+      "desc": "the approved transfer slip GI-01 still says 400 cartons of ITEM-01: it is not edited to fit the receipt",
+      "id": "key.original_slip_unchanged",
+      "table": "document_line",
+      "where": {
+        "doc_id": "GI-01",
+        "item_id": "ITEM-01"
+      }
+    },
+    {
+      "assert": {
+        "eq": 40,
+        "sum": "quantity"
+      },
+      "desc": "the supplementary slip GI-02 covers exactly the 40 extra cartons",
+      "id": "key.supplement_covers_extra",
+      "table": "document_line",
+      "where": {
+        "doc_id": "GI-02"
+      }
+    },
+    {
+      "assert": {
+        "equals_set": [
+          "ITEM-01"
+        ],
+        "values_of": "item_id"
+      },
+      "desc": "GI-02 holds only the over-delivered item ITEM-01",
+      "id": "key.supplement_item_only",
+      "table": "document_line",
+      "where": {
+        "doc_id": "GI-02"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "the supplementary slip GI-02 is approved as a transfer adjustment (transfer_adjustment) by HEAD-WH (4200000 is within the 20000000 tier)",
+      "id": "key.adjustment_approved_by_head_wh",
+      "table": "approval",
+      "where": {
+        "approval_type": "transfer_adjustment",
+        "doc_id": "GI-02",
+        "approver": "HEAD-WH",
+        "status": "Approved"
+      }
+    }
+  ]
+}

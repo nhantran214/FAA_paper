@@ -1,0 +1,3 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,P.V.T.,Transport operations,Head of transport operations,HEAD-TRN,,Active
+EMP-02,D.T.L.,Board of directors,General director,DIR,,Active

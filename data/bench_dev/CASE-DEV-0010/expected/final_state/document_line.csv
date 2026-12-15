@@ -1,0 +1,5 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PDR-2026-03001-1,PDR-2026-03001,ITEM-SW-01,,1,,,,
+INV-2026-03001-1,INV-2026-03001,ITEM-SW-01,,1,2000000,,0,2000000
+SO-2026-03001-1,SO-2026-03001,ITEM-SW-01,,1,,,,
+RF-2026-03001-1,RF-2026-03001,ITEM-SW-01,,1,2000000,,0,2000000

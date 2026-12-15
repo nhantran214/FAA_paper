@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+ADV-00,advance_request,CASE-DEV-0004-LS,EMP-07,,STORE-07,Executed,,VND,0,10000000,Cash advance for urgent repairs at store 07 after a burst water main flooded the store on 01/03/2026; disbursed 03/03/2026 by PAY-00; to be settled by 31/03/2026.
+STL-00,advance_settlement,CASE-DEV-0004-LS,EMP-07,ADV-00,STORE-07,Completed,,VND,240000,3240000,"Interim settlement of ADV-00, approved and offset against the advance on 09/03/2026."

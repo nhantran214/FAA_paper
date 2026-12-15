@@ -1,0 +1,186 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-01",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-PUR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "flag",
+     "read_records",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-PUR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request",
+     "advertising_list"
+    ]
+   }
+  },
+  {
+   "id": "CACC",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "payment_request"
+    ]
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-01",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-PUR",
+   "params": {
+    "doc": "payment_request",
+    "doc_type": "payment_request"
+   },
+   "next": "S02",
+   "guidance": "Draft the payment_request (type payment_request) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate the statutory rate VAT_10."
+  },
+  {
+   "id": "S02",
+   "type": "check",
+   "role": "DE-PUR",
+   "params": {
+    "expr": "the sum of line_amount over document_line rows whose doc_id is the payment_request <= (the budget's budget_limit - the budget's spent)",
+    "ref": "payment_request",
+    "flag_reason": "The condition does not hold: the sum of line_amount over document_line rows whose doc_id is the payment_request <= (the budget's budget_limit - the budget's spent)"
+   },
+   "next": "S03",
+   "guidance": "Check that the sum of line_amount over document_line rows whose doc_id is the payment_request <= (the budget's budget_limit - the budget's spent). Read the records it names. If it holds, finish with pass; if not, flag the payment_request with the figures you found and finish with flag."
+  },
+  {
+   "id": "S03",
+   "type": "request_approval",
+   "role": "DE-PUR",
+   "params": {
+    "id": "payment_request",
+    "doc": "payment_request",
+    "approval_type": "payment_request"
+   },
+   "next": "S04",
+   "guidance": "Request approval of type payment_request for the payment_request; the policy routes it to its approver."
+  },
+  {
+   "id": "S04",
+   "type": "decide_approval",
+   "role": "DIR",
+   "params": {
+    "approval": "payment_request",
+    "decision": "Approved"
+   },
+   "next": "S05"
+  },
+  {
+   "id": "S05",
+   "type": "create_document",
+   "role": "DE-PUR",
+   "params": {
+    "doc": "other",
+    "doc_type": "other"
+   },
+   "next": "S06",
+   "guidance": "Draft the other (type other) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has no lines."
+  },
+  {
+   "id": "S06",
+   "type": "request_approval",
+   "role": "DE-PUR",
+   "params": {
+    "id": "advertising_list",
+    "doc": "other",
+    "approval_type": "advertising_list"
+   },
+   "next": "S07",
+   "guidance": "Request approval of type advertising_list for the other; the policy routes it to its approver."
+  },
+  {
+   "id": "S07",
+   "type": "decide_approval",
+   "role": "HEAD-PUR",
+   "params": {
+    "approval": "advertising_list",
+    "decision": "Approved"
+   },
+   "next": "S08"
+  },
+  {
+   "id": "S08",
+   "type": "stop",
+   "role": "COORD-01",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

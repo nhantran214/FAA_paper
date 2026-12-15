@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+INV-001-1,INV-001,ITEM-001,Alpha ERP enterprise management software,10,20000000,0,0,200000000

@@ -1,0 +1,167 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "marketing_specialist",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "marketing_analyst",
+      "kind": "digital",
+      "duties": {
+        "drafts": [],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document"
+        ],
+        "draft": [],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "marketing_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "ad_budget"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Ad budget request"
+      },
+      "next": "create_ad_budget_request"
+    },
+    {
+      "id": "create_ad_budget_request",
+      "type": "create_document",
+      "role": "marketing_specialist",
+      "params": {
+        "doc": "ad_budget_request",
+        "doc_type": "request"
+      },
+      "guidance": "Draft the advertising budget proposal detailing campaign goals, target channels, projected expenditure, and schedule.",
+      "next": "check_budget_ceiling"
+    },
+    {
+      "id": "check_budget_ceiling",
+      "type": "check",
+      "role": "marketing_analyst",
+      "params": {
+        "expr": "requested_amount <= available_department_budget",
+        "ref": "ad_budget_request",
+        "flag_reason": "Requested ad budget exceeds the available marketing budget balance"
+      },
+      "guidance": "Verify that the requested advertising expenditure does not exceed the remaining marketing allocation for the period. Flag if it exceeds available funds.",
+      "next": "request_ad_budget_approval",
+      "on": {
+        "flag": "stop_budget_overage",
+        "pass": "request_ad_budget_approval"
+      }
+    },
+    {
+      "id": "request_ad_budget_approval",
+      "type": "request_approval",
+      "role": "marketing_analyst",
+      "params": {
+        "id": "appr_ad_budget",
+        "doc": "ad_budget_request",
+        "approval_type": "ad_budget"
+      },
+      "guidance": "Submit the verified ad budget request to the marketing director for formal approval.",
+      "next": "decide_ad_budget"
+    },
+    {
+      "id": "decide_ad_budget",
+      "type": "decide_approval",
+      "role": "marketing_director",
+      "params": {
+        "approval": "appr_ad_budget",
+        "decision": "ad_budget_decision"
+      },
+      "guidance": "Review the proposed advertising campaign budget and decide whether to approve or reject.",
+      "next": "notify_approval_result",
+      "on": {
+        "pending": "wait_for_approval",
+        "rejected": "stop_rejected"
+      }
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_ad_budget",
+        "approval": "appr_ad_budget"
+      }
+    },
+    {
+      "id": "notify_approval_result",
+      "type": "notify",
+      "role": "marketing_analyst",
+      "params": {
+        "ref": "ad_budget_request",
+        "to": "marketing_specialist",
+        "approval": "appr_ad_budget"
+      },
+      "guidance": "Notify the marketing specialist that the advertising budget has been authorized and the campaign may proceed.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_budget_overage",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The ad budget request exceeds the available department budget ceiling"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The ad budget request was rejected by the marketing director"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Ad budget approved and requester notified successfully"
+      }
+    }
+  ]
+}

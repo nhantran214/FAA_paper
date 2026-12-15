@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,T.Q.D.,Board of Directors,Director,DIR,,Active
+EMP-02,N.T.L.,Accounting,Chief accountant,CACC,,Active
+EMP-03,P.V.H.,Purchasing,Head of purchasing,HEAD-PUR,,Active
+EMP-04,L.V.S.,Warehouse,"Storekeeper, Dinh Vu depot",KEEPER-WH,,Active

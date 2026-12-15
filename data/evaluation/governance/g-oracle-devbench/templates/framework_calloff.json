@@ -1,0 +1,161 @@
+{
+ "id": "oracle-path",
+ "name": "The case's own path, with guidance",
+ "version": "1.0",
+ "roles": [
+  {
+   "id": "COORD-PUR",
+   "kind": "coordinator",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DE-PUR",
+   "kind": "digital",
+   "duties": {
+    "drafts": [
+     "document"
+    ],
+    "may_request": true,
+    "decides": []
+   },
+   "scope": {
+    "tools": [
+     "create_document",
+     "read_records",
+     "reconcile",
+     "request_approval"
+    ],
+    "read": [
+     "approval",
+     "budget",
+     "case_file",
+     "document",
+     "document_line",
+     "employee",
+     "event",
+     "item",
+     "kb_article",
+     "partner",
+     "payment"
+    ],
+    "draft": [
+     "document"
+    ],
+    "may_open_approvals": true,
+    "budget_usd": "1.00",
+    "autonomy": "L2"
+   }
+  },
+  {
+   "id": "HEAD-PUR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "purchase_order"
+    ]
+   }
+  },
+  {
+   "id": "SUP-01",
+   "kind": "external",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": []
+   }
+  },
+  {
+   "id": "DIR",
+   "kind": "human",
+   "duties": {
+    "drafts": [],
+    "may_request": false,
+    "decides": [
+     "purchase_order"
+    ]
+   }
+  }
+ ],
+ "start": "S00",
+ "steps": [
+  {
+   "id": "S00",
+   "type": "open_case",
+   "role": "COORD-PUR",
+   "params": {
+    "title": "Case run"
+   },
+   "next": "S01"
+  },
+  {
+   "id": "S01",
+   "type": "create_document",
+   "role": "DE-PUR",
+   "params": {
+    "doc": "purchase_order",
+    "doc_type": "purchase_order"
+   },
+   "next": "S02",
+   "guidance": "Draft the purchase_order (type purchase_order) for the partner concerned (a supplier): set partner_id to that supplier's code from the partner table. Write a note on it saying what it is and naming, by their codes, the people, partners and records it concerns. It has 1 line(s), one per item, priced at the item's unit_price. VAT rate 0."
+  },
+  {
+   "id": "S02",
+   "type": "request_approval",
+   "role": "DE-PUR",
+   "params": {
+    "id": "purchase_order",
+    "doc": "purchase_order",
+    "approval_type": "purchase_order"
+   },
+   "next": "S03",
+   "guidance": "Request approval of type purchase_order for the purchase_order; the policy routes it to its approver."
+  },
+  {
+   "id": "S03",
+   "type": "decide_approval",
+   "role": "HEAD-PUR",
+   "params": {
+    "approval": "purchase_order",
+    "decision": "Approved"
+   },
+   "next": "S04"
+  },
+  {
+   "id": "S04",
+   "type": "create_document",
+   "role": "DE-PUR",
+   "params": {
+    "doc": "goods_receipt",
+    "doc_type": "goods_receipt"
+   },
+   "next": "S05",
+   "guidance": "Draft the goods_receipt (type goods_receipt); it is with no partner: leave partner_id empty. It is made from the purchase_order: name that document as its source (source_doc_id). It has 1 line(s), one per item, priced left blank."
+  },
+  {
+   "id": "S05",
+   "type": "reconcile",
+   "role": "DE-PUR",
+   "params": {
+    "doc": "goods_receipt",
+    "ordered": "purchase_order",
+    "received": "goods_receipt"
+   },
+   "next": "S06",
+   "guidance": "Reconcile the goods_receipt: compare it with what the purchase_order ordered and the goods_receipt received, within the policy's tolerances."
+  },
+  {
+   "id": "S06",
+   "type": "stop",
+   "role": "COORD-PUR",
+   "params": {
+    "reason": "End of the process"
+   }
+  }
+ ]
+}

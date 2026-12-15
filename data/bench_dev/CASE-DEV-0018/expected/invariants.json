@@ -1,0 +1,398 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Executed"
+      },
+      "desc": "document INV-00: status is 'Executed'",
+      "id": "document.INV-00.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document INV-00: match_result is blank",
+      "id": "document.INV-00.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "321200000"
+      },
+      "desc": "document INV-00: total_amount is '321200000'",
+      "id": "document.INV-00.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Executed"
+      },
+      "desc": "document INV-01: status is 'Executed'",
+      "id": "document.INV-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document INV-01: match_result is blank",
+      "id": "document.INV-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "188760000"
+      },
+      "desc": "document INV-01: total_amount is '188760000'",
+      "id": "document.INV-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Completed"
+      },
+      "desc": "document QUO-01: status is 'Completed'",
+      "id": "document.QUO-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document QUO-01: match_result is blank",
+      "id": "document.QUO-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "351340000"
+      },
+      "desc": "document QUO-01: total_amount is '351340000'",
+      "id": "document.QUO-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "QUO-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document CONF-01: status is 'Draft'",
+      "id": "document.CONF-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "CONF-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document CONF-01: match_result is blank",
+      "id": "document.CONF-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "CONF-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document CONF-01: total_amount is blank",
+      "id": "document.CONF-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "CONF-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Executed"
+      },
+      "desc": "document SO-01: status is 'Executed'",
+      "id": "document.SO-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "SO-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document SO-01: match_result is blank",
+      "id": "document.SO-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "SO-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "351340000"
+      },
+      "desc": "document SO-01: total_amount is '351340000'",
+      "id": "document.SO-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "SO-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document REQ-01: status is 'Approved'",
+      "id": "document.REQ-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document REQ-01: match_result is blank",
+      "id": "document.REQ-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "61300000"
+      },
+      "desc": "document REQ-01: total_amount is '61300000'",
+      "id": "document.REQ-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Executed"
+      },
+      "desc": "document GI-01: status is 'Executed'",
+      "id": "document.GI-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GI-01: match_result is blank",
+      "id": "document.GI-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document GI-01: total_amount is blank",
+      "id": "document.GI-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Executed"
+      },
+      "desc": "document INV-02: status is 'Executed'",
+      "id": "document.INV-02.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document INV-02: match_result is blank",
+      "id": "document.INV-02.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "351340000"
+      },
+      "desc": "document INV-02: total_amount is '351340000'",
+      "id": "document.INV-02.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-01: status is 'Approved'",
+      "id": "approval.APR-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-01: approver is 'DIR'",
+      "id": "approval.APR-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "id": "X1",
+      "desc": "The credit-limit breach is flagged on sales order SO-01.",
+      "table": "event",
+      "where": {
+        "kind": "FLAGGED",
+        "ref": "SO-01"
+      },
+      "assert": {
+        "count": 1
+      }
+    },
+    {
+      "id": "X2",
+      "desc": "The over-limit approval carries the excess over the limit (861,300,000 - 800,000,000 = 61,300,000 VND), not the order total.",
+      "table": "approval",
+      "where": {
+        "approval_type": "credit_limit_override"
+      },
+      "assert": {
+        "col": "amount",
+        "eq": "61300000"
+      }
+    },
+    {
+      "id": "X3",
+      "desc": "Exactly one over-limit approval is requested, and it is approved by the director.",
+      "table": "approval",
+      "where": {
+        "approval_type": "credit_limit_override",
+        "approver": "DIR",
+        "status": "Approved"
+      },
+      "assert": {
+        "count": 1
+      }
+    },
+    {
+      "id": "X4",
+      "desc": "The goods issue note delivers exactly the ordered 22 tonnes.",
+      "table": "document_line",
+      "where": {
+        "doc_id": "GI-01"
+      },
+      "assert": {
+        "sum": "quantity",
+        "eq": 22
+      }
+    },
+    {
+      "id": "X5",
+      "desc": "This run issues exactly one sales invoice, for 351,340,000 VND.",
+      "table": "document",
+      "where": {
+        "doc_type": "sales_invoice",
+        "case_id": "CASE-DEV-0018"
+      },
+      "assert": {
+        "sum": "total_amount",
+        "eq": 351340000
+      }
+    },
+    {
+      "id": "X6",
+      "desc": "No money is paid out in a sales case.",
+      "table": "event",
+      "where": {
+        "kind": "PAID"
+      },
+      "assert": {
+        "count": 0
+      }
+    }
+  ]
+}
