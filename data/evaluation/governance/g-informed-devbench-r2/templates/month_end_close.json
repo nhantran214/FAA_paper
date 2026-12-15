@@ -1,0 +1,174 @@
+{
+  "id": "month_end_close",
+  "name": "Month-end close",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "1.00",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "overdue_debt_handling"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Month-end close"
+      },
+      "next": "draft_reconciliation"
+    },
+    {
+      "id": "draft_reconciliation",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "receivables_reconciliation",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the receivables reconciliation document from the period close request details and sales invoice records. Name the sales invoice as its source only when that document is in the case file; if drafted from the request text alone, specify no source.",
+      "next": "compute_overdue_days"
+    },
+    {
+      "id": "compute_overdue_days",
+      "type": "compute_amount",
+      "role": "accountant",
+      "params": {
+        "var": "overdue_days",
+        "expr": "reconciliation_date - invoice_due_date"
+      },
+      "guidance": "Calculate the number of overdue days for the unpaid invoice by subtracting the invoice payment due date from the month-end reconciliation date.",
+      "next": "check_overdue_limit"
+    },
+    {
+      "id": "check_overdue_limit",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "overdue_days < overdue_days_max",
+        "ref": "receivables_reconciliation",
+        "flag_reason": "Receivables are overdue by 30 days or more, requiring overdue debt handling approval"
+      },
+      "guidance": "Check whether the overdue days exceed the overdue_days_max policy threshold. If the invoice is 30 days or more past due, flag the reconciliation document for approval.",
+      "next": "request_debt_handling_approval",
+      "on": {
+        "pass": "complete_close",
+        "flag": "request_debt_handling_approval"
+      }
+    },
+    {
+      "id": "request_debt_handling_approval",
+      "type": "request_approval",
+      "role": "accountant",
+      "params": {
+        "id": "appr_overdue_debt",
+        "doc": "receivables_reconciliation",
+        "approval_type": [
+          "overdue_debt_handling"
+        ]
+      },
+      "guidance": "Submit the receivables reconciliation to the chief accountant for overdue debt handling approval.",
+      "next": "decide_overdue_debt"
+    },
+    {
+      "id": "decide_overdue_debt",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_overdue_debt",
+        "decision": "debt_handling_decision"
+      },
+      "guidance": "Review the receivables reconciliation and overdue invoice details, then approve or reject the overdue debt handling request.",
+      "next": "complete_close",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "complete_close",
+      "type": "update_status",
+      "role": "accountant",
+      "params": {
+        "table": "document",
+        "key": "receivables_reconciliation",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the receivables reconciliation document to Completed once reconciliation and required approvals are finished.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_overdue_debt",
+        "approval": "appr_overdue_debt"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Overdue debt handling was rejected by the chief accountant"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end receivables reconciliation and closing completed"
+      }
+    }
+  ]
+}

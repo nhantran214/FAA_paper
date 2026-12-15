@@ -308,3 +308,48 @@ def test_the_system_prompt_states_the_step_rules() -> None:
 def test_the_toy_example_gives_its_checking_role_the_flag_tool() -> None:
     roles = {r["id"]: r for r in TOY_TEMPLATE["roles"]}
     assert "flag" in roles["receptionist"]["scope"]["tools"]
+
+
+def _hand_in_template(optional: bool) -> dict[str, Any]:
+    """The toy with its form handed in by the visitor (an outside party) instead of drafted."""
+    t = good_template()
+    t["roles"].append({"id": "visitor", "kind": "external", "duties": {"drafts": ["document"]}})
+    form = next(s for s in t["steps"] if s["id"] == "draft_form")
+    form.update({"type": "record_external_fact", "role": "visitor",
+                 "params": {"doc": "visitor_registration_form", "doc_type": ["request"],
+                            "event_kind": "RECEIVED"}})
+    if optional:
+        form["optional"] = True
+    return t
+
+
+def test_a_hand_in_step_that_is_not_optional_is_sent_back_for_repair(tmp_path: Path) -> None:
+    """A document a person or an outside party hands in may not exist in a company's case
+    (the request text may be all there is): its step must be optional, so that a run skips
+    it and goes on."""
+    model = Fake([_hand_in_template(optional=False), _hand_in_template(optional=True)])
+    [result] = run(model, tmp_path)
+    assert result.status == "valid" and result.rounds == 2
+    assert "draft_form" in model.calls[1][1] and "optional=true" in model.calls[1][1]
+
+
+def test_a_digital_drafting_step_need_not_be_optional(tmp_path: Path) -> None:
+    [result] = run(Fake([good_template()]), tmp_path)
+    assert result.status == "valid" and result.rounds == 1
+
+
+def test_the_system_prompt_says_the_request_may_be_all_there_is() -> None:
+    text = system_prompt()
+    assert "The request that opens the case file reaches every step as text" in text
+    assert "of a human or external role optional=true" in text
+
+
+def test_the_system_prompt_names_a_source_only_when_it_is_in_the_case_file() -> None:
+    text = system_prompt()
+    assert "names that document as its source only when that document is in the case file" in text
+    assert "a document drafted from the request text alone has no source" in text
+
+
+def test_the_system_prompt_keeps_guidance_to_documents_that_exist() -> None:
+    text = system_prompt()
+    assert "Guidance names only documents that an earlier step of the template makes" in text

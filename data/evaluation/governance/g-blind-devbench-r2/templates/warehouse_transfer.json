@@ -1,0 +1,234 @@
+{
+  "id": "warehouse_transfer",
+  "name": "Transfer between warehouses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "inventory_clerk",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "warehouse_transfer"
+        ]
+      }
+    },
+    {
+      "id": "receiving_clerk",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Transfer between warehouses"
+      },
+      "next": "draft_transfer_request"
+    },
+    {
+      "id": "draft_transfer_request",
+      "type": "create_document",
+      "role": "inventory_clerk",
+      "params": {
+        "doc": "transfer_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the transfer request from the request text, specifying source warehouse, destination warehouse, requested items, and quantities. Because it is drafted from the request text alone, specify no source document.",
+      "next": "check_source_stock"
+    },
+    {
+      "id": "check_source_stock",
+      "type": "check",
+      "role": "inventory_clerk",
+      "params": {
+        "expr": "source_stock_available >= requested_quantity",
+        "ref": "transfer_request",
+        "flag_reason": "Source warehouse inventory is insufficient for one or more requested items"
+      },
+      "guidance": "Verify that available stock at the source warehouse satisfies the requested quantities for all items in transfer_request. If insufficient, flag the document.",
+      "next": "request_transfer_approval"
+    },
+    {
+      "id": "request_transfer_approval",
+      "type": "request_approval",
+      "role": "inventory_clerk",
+      "params": {
+        "id": "appr_transfer",
+        "doc": "transfer_request",
+        "approval_type": [
+          "warehouse_transfer"
+        ]
+      },
+      "guidance": "Submit the transfer request for approval to the warehouse manager according to policy; the maker does not approve it.",
+      "next": "decide_transfer"
+    },
+    {
+      "id": "decide_transfer",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_transfer",
+        "decision": "transfer_decision"
+      },
+      "guidance": "The warehouse manager reviews the transfer request details and decides whether to approve or reject the transfer.",
+      "next": "draft_goods_issue",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_transfer",
+        "approval": "appr_transfer"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Warehouse transfer request was rejected"
+      }
+    },
+    {
+      "id": "draft_goods_issue",
+      "type": "create_document",
+      "role": "inventory_clerk",
+      "params": {
+        "doc": "outbound_goods_issue",
+        "doc_type": [
+          "goods_issue"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the outbound goods issue document naming transfer_request as its source if it is in the case file; if drafted from request text alone, name no source document. Detail items and quantities dispatched.",
+      "next": "record_goods_receipt"
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "create_document",
+      "role": "receiving_clerk",
+      "params": {
+        "doc": "inbound_goods_receipt",
+        "doc_type": [
+          "goods_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the physical receipt of goods at the destination warehouse, noting actual received items and quantities.",
+      "optional": true,
+      "next": "reconcile_transfer"
+    },
+    {
+      "id": "reconcile_transfer",
+      "type": "reconcile",
+      "role": "inventory_clerk",
+      "params": {
+        "doc": "inbound_goods_receipt",
+        "ordered": "outbound_goods_issue",
+        "received": "inbound_goods_receipt"
+      },
+      "guidance": "Reconcile the items and quantities in inbound_goods_receipt against outbound_goods_issue. If inbound_goods_receipt was skipped, reconcile outbound_goods_issue against the request.",
+      "next": "check_reconciliation"
+    },
+    {
+      "id": "check_reconciliation",
+      "type": "check",
+      "role": "inventory_clerk",
+      "params": {
+        "expr": "transfer_quantities_match",
+        "ref": "outbound_goods_issue",
+        "flag_reason": "Quantity mismatch detected between dispatched goods and received goods"
+      },
+      "guidance": "Check whether all transferred items and quantities match between dispatch and receipt. Flag if any variance is found.",
+      "next": "complete_transfer"
+    },
+    {
+      "id": "complete_transfer",
+      "type": "update_status",
+      "role": "inventory_clerk",
+      "params": {
+        "table": "document",
+        "key": "transfer_request",
+        "status": "Completed"
+      },
+      "guidance": "Update the transfer_request document status to Completed now that the goods have been issued and reconciled.",
+      "next": "notify_transfer_completed"
+    },
+    {
+      "id": "notify_transfer_completed",
+      "type": "notify",
+      "role": "inventory_clerk",
+      "params": {
+        "ref": "transfer_request",
+        "to": "warehouse_manager",
+        "approval": "appr_transfer"
+      },
+      "guidance": "Notify the warehouse manager that the inter-warehouse transfer has been completed and reconciled, referencing the approved transfer approval.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Warehouse transfer completed successfully"
+      }
+    }
+  ]
+}

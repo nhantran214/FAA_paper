@@ -1,0 +1,167 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "it_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "access_grant_revoke"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "draft_access_ticket"
+    },
+    {
+      "id": "draft_access_ticket",
+      "type": "create_document",
+      "role": "it_officer",
+      "params": {
+        "doc": "access_request_ticket",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the access request ticket from the request text, specifying the target employee, logistics systems such as warehouse or transport management, and the action to grant or revoke. If drafted from the request text alone, leave the source empty.",
+      "next": "check_employee_status"
+    },
+    {
+      "id": "check_employee_status",
+      "type": "check",
+      "role": "it_officer",
+      "params": {
+        "expr": "employee_status_is_valid",
+        "ref": "access_request_ticket",
+        "flag_reason": "Employee status does not match requested access action"
+      },
+      "guidance": "Verify the employee record in the database. Ensure the employee is active for an access grant or marked left or transferred for a revocation. Flag if the status does not match.",
+      "next": "request_access_approval"
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "it_officer",
+      "params": {
+        "id": "appr_access",
+        "doc": "access_request_ticket",
+        "approval_type": [
+          "access_grant_revoke"
+        ]
+      },
+      "guidance": "Submit the access request ticket to the approver for authorization before applying access changes.",
+      "next": "decide_access"
+    },
+    {
+      "id": "decide_access",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_access",
+        "decision": "access_decision"
+      },
+      "guidance": "Review the access request ticket and decide whether to approve or reject the requested access modification.",
+      "next": "notify_user",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_user",
+      "type": "notify",
+      "role": "it_officer",
+      "params": {
+        "ref": "access_request_ticket",
+        "to": "employee",
+        "approval": "appr_access"
+      },
+      "guidance": "Send a notification confirming the access change to the employee and IT operations only after approval has been granted.",
+      "next": "close_ticket"
+    },
+    {
+      "id": "close_ticket",
+      "type": "update_status",
+      "role": "it_officer",
+      "params": {
+        "table": "document",
+        "key": "access_request_ticket",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the access request ticket to Completed once all notifications are sent.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_access",
+        "approval": "appr_access"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access request was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access grant or revocation completed successfully"
+      }
+    }
+  ]
+}

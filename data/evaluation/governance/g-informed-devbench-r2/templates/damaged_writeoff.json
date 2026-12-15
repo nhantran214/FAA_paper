@@ -1,0 +1,223 @@
+{
+  "id": "damaged_writeoff",
+  "name": "Write-off of damaged goods",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "accounting_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_keeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      }
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "damaged_stock_adjustment"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Write-off of damaged goods"
+      },
+      "next": "draft_damaged_goods_report"
+    },
+    {
+      "id": "draft_damaged_goods_report",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "damaged_goods_report",
+        "doc_type": [
+          "inspection_report"
+        ]
+      },
+      "guidance": "Draw up the damaged goods report stating the damaged items, quantities, and cause of damage, based on physical inspection or incident details in the request.",
+      "optional": true,
+      "next": "draft_stock_count_sheet"
+    },
+    {
+      "id": "draft_stock_count_sheet",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": [
+          "stock_count_sheet"
+        ]
+      },
+      "guidance": "Record the recount of the remaining intact goods in the warehouse on the stock count sheet.",
+      "optional": true,
+      "next": "check_stock_reconciliation"
+    },
+    {
+      "id": "check_stock_reconciliation",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "book_stock - damaged_quantity == physical_count",
+        "ref": "stock_count_sheet",
+        "flag_reason": "Book stock minus damaged goods quantity does not match the physical count of intact goods"
+      },
+      "guidance": "Compare the book stock minus the damaged goods quantity from the damaged goods report (or request text) against the physical count of intact stock on the stock count sheet. Flag the stock count sheet if there is any mismatch.",
+      "next": "draft_write_off_slip",
+      "on": {
+        "flag": "stop_discrepancy"
+      }
+    },
+    {
+      "id": "draft_write_off_slip",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "write_off_slip",
+        "doc_type": [
+          "disposal_record"
+        ]
+      },
+      "guidance": "Draft the write-off slip covering only the damaged goods identified in the damaged goods report (or request text if absent), using unit prices from the item catalog.",
+      "optional": true,
+      "next": "check_write_off_slip"
+    },
+    {
+      "id": "check_write_off_slip",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "write_off_slip_items_covered && write_off_slip_unit_price == catalog_unit_price",
+        "ref": "write_off_slip",
+        "flag_reason": "Write-off slip items do not match the report or unit prices do not match the item catalog"
+      },
+      "guidance": "Check that the write-off slip covers only the damaged goods from the damaged goods report (or request text) and that unit prices correspond to the item catalog. Flag the write-off slip if there is any discrepancy.",
+      "next": "request_adjustment_approval",
+      "on": {
+        "flag": "stop_invalid_slip"
+      }
+    },
+    {
+      "id": "request_adjustment_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_damaged_stock_adjustment",
+        "doc": "write_off_slip",
+        "approval_type": [
+          "damaged_stock_adjustment"
+        ]
+      },
+      "guidance": "Submit the write-off slip for approval under the damaged_stock_adjustment approval type; the submitter does not approve the request.",
+      "next": "decide_adjustment_approval"
+    },
+    {
+      "id": "decide_adjustment_approval",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_damaged_stock_adjustment",
+        "decision": "adjustment_decision"
+      },
+      "guidance": "The chief accountant reviews the write-off slip, incident report, and reconciliation results, then decides whether to approve or reject the stock adjustment.",
+      "next": "complete_writeoff",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "complete_writeoff",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "write_off_slip",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the approved write-off slip to Completed to finalize the adjustment.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_adjustment_approval",
+        "approval": "appr_damaged_stock_adjustment"
+      }
+    },
+    {
+      "id": "stop_discrepancy",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Reconciliation failed: physical count does not match book stock minus damaged quantity; write-off halted"
+      }
+    },
+    {
+      "id": "stop_invalid_slip",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Write-off slip contains items not covered by the report or invalid unit prices; write-off halted"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock write-off adjustment was rejected by the chief accountant"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Write-off of damaged goods approved and completed"
+      }
+    }
+  ]
+}

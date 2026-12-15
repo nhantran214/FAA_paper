@@ -1,0 +1,167 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hr_digital_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "it_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "access_grant"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "draft_access_request"
+    },
+    {
+      "id": "draft_access_request",
+      "type": "create_document",
+      "role": "hr_digital_employee",
+      "params": {
+        "doc": "access_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the access request document from the request text, specifying the target employee, target system, and requested access scope. Because it is drafted from the request text alone, it has no source document.",
+      "next": "check_employee_active"
+    },
+    {
+      "id": "check_employee_active",
+      "type": "check",
+      "role": "hr_digital_employee",
+      "params": {
+        "expr": "employee_status == 'Active'",
+        "ref": "access_request",
+        "flag_reason": "The target employee is not currently active"
+      },
+      "guidance": "Check employee records to verify that the employee to be granted access is currently active. Record a flag if the employee is not active.",
+      "next": "check_employee_department"
+    },
+    {
+      "id": "check_employee_department",
+      "type": "check",
+      "role": "hr_digital_employee",
+      "params": {
+        "expr": "employee_department == 'Human Resources'",
+        "ref": "access_request",
+        "flag_reason": "The target employee does not belong to the Human Resources department"
+      },
+      "guidance": "Check employee records to verify that the target employee belongs to the Human Resources department. Record a flag if the department does not match.",
+      "next": "request_access_approval"
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "hr_digital_employee",
+      "params": {
+        "id": "appr_access_grant",
+        "doc": "access_request",
+        "approval_type": [
+          "access_grant"
+        ]
+      },
+      "guidance": "Submit the access request document for IT approval. The digital drafter does not approve its own request.",
+      "next": "decision"
+    },
+    {
+      "id": "decision",
+      "type": "decide_approval",
+      "role": "it_director",
+      "params": {
+        "approval": "appr_access_grant",
+        "decision": "access_grant_decision"
+      },
+      "guidance": "The IT Director reviews the access request and decides whether to approve or reject the access grant.",
+      "next": "notify_employee",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_employee",
+      "type": "notify",
+      "role": "hr_digital_employee",
+      "params": {
+        "ref": "access_request",
+        "to": "employee",
+        "approval": "appr_access_grant"
+      },
+      "guidance": "Notify the employee of the granted access permissions only after the IT Director has approved the access grant.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decision",
+        "approval": "appr_access_grant"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The access grant request was rejected; stopping the case file"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Access has been approved and granted, and the employee has been notified"
+      }
+    }
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "id": "contract_termination",
+  "name": "Contract termination",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "counterparty",
+      "kind": "external",
+      "optional": true
+    },
+    {
+      "id": "legal_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "legal_counsel",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "contract_termination"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract termination"
+      },
+      "next": "record_termination_notice"
+    },
+    {
+      "id": "record_termination_notice",
+      "type": "record_external_fact",
+      "role": "counterparty",
+      "params": {
+        "doc": "termination_notice",
+        "doc_type": "contract_amendment",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "draft_termination_agreement"
+    },
+    {
+      "id": "draft_termination_agreement",
+      "type": "create_document",
+      "role": "legal_assistant",
+      "params": {
+        "doc": "termination_agreement",
+        "doc_type": "contract_amendment"
+      },
+      "guidance": "Draft the contract termination agreement using details from the termination notice if it is in the case file, naming it as the source. If drafting from the request text alone, do not name any source document. Include the contract reference, termination date, and obligations settlement.",
+      "next": "check_notice_period"
+    },
+    {
+      "id": "check_notice_period",
+      "type": "check",
+      "role": "legal_assistant",
+      "params": {
+        "expr": "notice_period_complies_with_contract_terms",
+        "ref": "termination_agreement",
+        "flag_reason": "Notice period does not satisfy the contract termination terms"
+      },
+      "guidance": "Check that the notice period specified in the termination agreement complies with the contract termination clause. Flag the agreement if the required notice period is not met.",
+      "next": "request_termination_approval"
+    },
+    {
+      "id": "request_termination_approval",
+      "type": "request_approval",
+      "role": "legal_assistant",
+      "params": {
+        "id": "appr_termination",
+        "doc": "termination_agreement",
+        "approval_type": [
+          "contract_termination"
+        ]
+      },
+      "guidance": "Submit the drafted termination agreement to legal counsel for review and approval.",
+      "next": "decide_termination"
+    },
+    {
+      "id": "decide_termination",
+      "type": "decide_approval",
+      "role": "legal_counsel",
+      "params": {
+        "approval": "appr_termination",
+        "decision": "termination_decision"
+      },
+      "guidance": "Review the termination agreement and decide whether to approve or reject the contract termination.",
+      "next": "notify_counterparty",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_counterparty",
+      "type": "notify",
+      "role": "legal_assistant",
+      "params": {
+        "ref": "termination_agreement",
+        "to": "counterparty",
+        "approval": "appr_termination"
+      },
+      "guidance": "Notify the counterparty of the approved termination agreement and the effective date of contract termination.",
+      "next": "close_document"
+    },
+    {
+      "id": "close_document",
+      "type": "update_status",
+      "role": "legal_assistant",
+      "params": {
+        "table": "document",
+        "key": "termination_agreement",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the termination agreement to Completed now that notification has been sent.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_termination",
+        "approval": "appr_termination"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract termination was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract termination completed and counterparty notified"
+      }
+    }
+  ]
+}

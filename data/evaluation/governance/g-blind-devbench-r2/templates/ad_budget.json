@@ -1,0 +1,177 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "marketing_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "budget",
+          "document",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.25",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "marketing_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "ad_budget_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Ad budget"
+      },
+      "next": "draft_ad_budget"
+    },
+    {
+      "id": "draft_ad_budget",
+      "type": "create_document",
+      "role": "marketing_assistant",
+      "params": {
+        "doc": "ad_budget_proposal",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the advertising budget proposal from the campaign details, target channels, and planned expenditure specified in the request text. Do not invent any amounts not provided in the request.",
+      "next": "check_budget_limits"
+    },
+    {
+      "id": "check_budget_limits",
+      "type": "check",
+      "role": "marketing_assistant",
+      "params": {
+        "expr": "requested_amount_le_available_budget",
+        "ref": "ad_budget_proposal",
+        "flag_reason": "Requested advertising budget exceeds the available marketing allocation"
+      },
+      "guidance": "Check the proposed advertising budget amount against the remaining departmental budget records. Flag the proposal if the requested amount exceeds available funds.",
+      "next": "request_ad_budget_approval",
+      "on": {
+        "flag": "stop_budget_exceeded"
+      }
+    },
+    {
+      "id": "request_ad_budget_approval",
+      "type": "request_approval",
+      "role": "marketing_assistant",
+      "params": {
+        "id": "appr_ad_budget",
+        "doc": "ad_budget_proposal",
+        "approval_type": [
+          "ad_budget_approval"
+        ]
+      },
+      "guidance": "Submit the advertising budget proposal for managerial review and approval; the creator of the proposal does not approve it.",
+      "next": "decide_ad_budget"
+    },
+    {
+      "id": "decide_ad_budget",
+      "type": "decide_approval",
+      "role": "marketing_director",
+      "params": {
+        "approval": "appr_ad_budget",
+        "decision": "ad_budget_decision"
+      },
+      "guidance": "Review the advertising budget proposal and projected channel ROI, then approve or reject the budget allocation.",
+      "next": "notify_approval",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_approval",
+      "type": "notify",
+      "role": "marketing_assistant",
+      "params": {
+        "ref": "ad_budget_proposal",
+        "to": "marketing_team",
+        "approval": "appr_ad_budget"
+      },
+      "guidance": "Notify the marketing team that the advertising budget proposal has been approved, only after approval is confirmed.",
+      "next": "mark_completed"
+    },
+    {
+      "id": "mark_completed",
+      "type": "update_status",
+      "role": "marketing_assistant",
+      "params": {
+        "table": "document",
+        "key": "ad_budget_proposal",
+        "status": "Completed"
+      },
+      "guidance": "Update the advertising budget proposal status to Completed once approval is confirmed and notifications have been sent.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_ad_budget",
+        "approval": "appr_ad_budget"
+      }
+    },
+    {
+      "id": "stop_budget_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advertising budget request exceeds available allocation limit"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advertising budget proposal was rejected"
+      }
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advertising budget proposal approved and process completed"
+      }
+    }
+  ]
+}

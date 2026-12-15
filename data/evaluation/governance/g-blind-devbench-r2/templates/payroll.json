@@ -1,0 +1,222 @@
+{
+  "id": "payroll",
+  "name": "Timesheet and payroll",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "department_supervisor",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "payroll_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "payment"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "hr_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payroll_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Timesheet and payroll"
+      },
+      "next": "submit_timesheet"
+    },
+    {
+      "id": "submit_timesheet",
+      "type": "create_document",
+      "role": "department_supervisor",
+      "optional": true,
+      "params": {
+        "doc": "timesheet_summary",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Submit the periodic timesheet summary recording worked hours and overtime for department staff.",
+      "next": "draft_payroll_register"
+    },
+    {
+      "id": "draft_payroll_register",
+      "type": "create_document",
+      "role": "payroll_specialist",
+      "params": {
+        "doc": "payroll_register",
+        "doc_type": [
+          "payroll"
+        ]
+      },
+      "guidance": "Draft the payroll register using the timesheet summary if present in the case file; if drafted from the request text alone, it has no source. List each worker, standard hours, overtime, gross earnings, and deductions.",
+      "next": "check_active_employees"
+    },
+    {
+      "id": "check_active_employees",
+      "type": "check",
+      "role": "payroll_specialist",
+      "params": {
+        "expr": "all_employees_active",
+        "ref": "payroll_register",
+        "flag_reason": "One or more listed workers are not active employees"
+      },
+      "guidance": "Check that every employee listed on the payroll register is active in the employee records. Flag the payroll register if any worker has an inactive or left status.",
+      "next": "compute_net_payroll"
+    },
+    {
+      "id": "compute_net_payroll",
+      "type": "compute_amount",
+      "role": "payroll_specialist",
+      "params": {
+        "var": "total_net_payroll",
+        "expr": "sum(gross_pay - deductions)"
+      },
+      "guidance": "Compute the total net payroll amount for all lines in the payroll register by subtracting tax and social contributions from gross pay.",
+      "next": "request_payroll_approval"
+    },
+    {
+      "id": "request_payroll_approval",
+      "type": "request_approval",
+      "role": "payroll_specialist",
+      "params": {
+        "id": "appr_payroll",
+        "doc": "payroll_register",
+        "approval_type": [
+          "payroll_approval"
+        ]
+      },
+      "guidance": "Submit the payroll register for approval under payroll approval policy before initiating payment.",
+      "next": "decide_payroll"
+    },
+    {
+      "id": "decide_payroll",
+      "type": "decide_approval",
+      "role": "hr_director",
+      "params": {
+        "approval": "appr_payroll",
+        "decision": "payroll_decision"
+      },
+      "guidance": "Review the payroll register and timesheet calculations, then approve or reject the payroll run.",
+      "next": "disburse_salaries",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payroll",
+        "approval": "appr_payroll"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payroll register was rejected by management"
+      }
+    },
+    {
+      "id": "disburse_salaries",
+      "type": "pay",
+      "role": "payroll_specialist",
+      "params": {
+        "id": "pay_salaries",
+        "request": "payroll_register",
+        "approval": "appr_payroll"
+      },
+      "guidance": "Pay the total net wages to the employees according to the approved payroll register.",
+      "next": "update_payroll_status"
+    },
+    {
+      "id": "update_payroll_status",
+      "type": "update_status",
+      "role": "payroll_specialist",
+      "params": {
+        "table": "document",
+        "key": "payroll_register",
+        "status": "Completed"
+      },
+      "guidance": "Update the payroll register status to Completed after payment execution is confirmed.",
+      "next": "notify_employees"
+    },
+    {
+      "id": "notify_employees",
+      "type": "notify",
+      "role": "payroll_specialist",
+      "params": {
+        "ref": "payroll_register",
+        "to": "employees",
+        "approval": "appr_payroll"
+      },
+      "guidance": "Notify the employees that wage disbursement has been completed and payslips are available, referencing the approved payroll register.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Timesheet and payroll run completed and salaries disbursed successfully"
+      }
+    }
+  ]
+}

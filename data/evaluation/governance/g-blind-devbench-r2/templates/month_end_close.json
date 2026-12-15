@@ -1,0 +1,180 @@
+{
+  "id": "month_end_close",
+  "name": "Month-end close",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "finance_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "financial_controller",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "month_end_close"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Month-end close"
+      },
+      "next": "draft_close_report"
+    },
+    {
+      "id": "draft_close_report",
+      "type": "create_document",
+      "role": "finance_assistant",
+      "params": {
+        "doc": "month_end_close_report",
+        "doc_type": [
+          "other"
+        ]
+      },
+      "guidance": "Draft the month-end closing report from the information in the request; because no prior document exists in the case file, the report has no source document. Record software subscription revenue, expense accruals, and ledger account balances.",
+      "next": "compute_closing_balance"
+    },
+    {
+      "id": "compute_closing_balance",
+      "type": "compute_amount",
+      "role": "finance_assistant",
+      "params": {
+        "var": "net_closing_balance",
+        "expr": "total_recognized_revenue - total_expenses_and_accruals"
+      },
+      "guidance": "Calculate the net closing balance by subtracting total operational expenses and accrued expenses from recognized revenue for the period.",
+      "next": "check_trial_balance"
+    },
+    {
+      "id": "check_trial_balance",
+      "type": "check",
+      "role": "finance_assistant",
+      "params": {
+        "expr": "debits_equal_credits",
+        "ref": "month_end_close_report",
+        "flag_reason": "General ledger total debits do not match total credits"
+      },
+      "guidance": "Check that total debits equal total credits across all accounts in the trial balance. Flag the report if the ledger does not balance.",
+      "next": "request_close_approval"
+    },
+    {
+      "id": "request_close_approval",
+      "type": "request_approval",
+      "role": "finance_assistant",
+      "params": {
+        "id": "appr_month_end_close",
+        "doc": "month_end_close_report",
+        "approval_type": [
+          "month_end_close"
+        ]
+      },
+      "guidance": "Submit the month-end closing report for review and sign-off by the financial controller.",
+      "next": "decide_close"
+    },
+    {
+      "id": "decide_close",
+      "type": "decide_approval",
+      "role": "financial_controller",
+      "params": {
+        "approval": "appr_month_end_close",
+        "decision": "close_decision"
+      },
+      "guidance": "The financial controller reviews the closing report, journals, and reconciliation results, then approves or rejects the month-end close.",
+      "next": "close_report_status",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_close",
+        "approval": "appr_month_end_close"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close was rejected by the financial controller"
+      }
+    },
+    {
+      "id": "close_report_status",
+      "type": "update_status",
+      "role": "finance_assistant",
+      "params": {
+        "table": "document",
+        "key": "month_end_close_report",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the month-end closing report to Completed once the controller's approval is granted.",
+      "next": "notify_team"
+    },
+    {
+      "id": "notify_team",
+      "type": "notify",
+      "role": "finance_assistant",
+      "params": {
+        "ref": "month_end_close_report",
+        "to": "finance_team",
+        "approval": "appr_month_end_close"
+      },
+      "guidance": "Notify the finance team that the month-end close has been successfully approved and finalized.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close process completed successfully"
+      }
+    }
+  ]
+}

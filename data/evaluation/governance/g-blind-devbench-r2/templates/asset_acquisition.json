@@ -1,0 +1,179 @@
+{
+  "id": "asset_acquisition",
+  "name": "Asset acquisition",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "optional": true
+    },
+    {
+      "id": "asset_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "budget",
+          "case_file",
+          "document",
+          "item"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "asset_purchase"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Asset acquisition"
+      },
+      "next": "record_vendor_quotation"
+    },
+    {
+      "id": "record_vendor_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "optional": true,
+      "params": {
+        "doc": "vendor_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECORDED"
+      },
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "asset_specialist",
+      "params": {
+        "doc": "asset_purchase_order",
+        "doc_type": "purchase_order"
+      },
+      "guidance": "Draft the asset purchase order from the vendor quotation if it is in the case file, naming it as the source. If no vendor quotation is present, draft the purchase order directly from the request text without a source document. Fill in required hardware or software specs and prices from records.",
+      "next": "check_asset_budget"
+    },
+    {
+      "id": "check_asset_budget",
+      "type": "check",
+      "role": "asset_specialist",
+      "params": {
+        "expr": "order_amount <= available_budget",
+        "ref": "asset_purchase_order",
+        "flag_reason": "Order amount exceeds the available IT asset acquisition budget"
+      },
+      "guidance": "Verify that the total amount on the asset purchase order does not exceed the remaining IT asset budget. Flag the order if budget is insufficient.",
+      "next": "request_acquisition_approval"
+    },
+    {
+      "id": "request_acquisition_approval",
+      "type": "request_approval",
+      "role": "asset_specialist",
+      "params": {
+        "id": "appr_asset_purchase",
+        "doc": "asset_purchase_order",
+        "approval_type": "asset_purchase"
+      },
+      "guidance": "Submit the asset purchase order for management approval before procurement.",
+      "next": "decide_acquisition"
+    },
+    {
+      "id": "decide_acquisition",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_asset_purchase",
+        "decision": "purchase_decision"
+      },
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "asset_specialist",
+      "params": {
+        "ref": "asset_purchase_order",
+        "to": "supplier",
+        "approval": "appr_asset_purchase"
+      },
+      "guidance": "Send the approved purchase order to the vendor once approval is granted.",
+      "next": "close_purchase_order"
+    },
+    {
+      "id": "close_purchase_order",
+      "type": "update_status",
+      "role": "asset_specialist",
+      "params": {
+        "table": "document",
+        "key": "asset_purchase_order",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the asset purchase order to Completed now that ordering work is finished.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_acquisition",
+        "approval": "appr_asset_purchase"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset acquisition was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset purchase order approved, sent to vendor, and acquisition process completed"
+      }
+    }
+  ]
+}

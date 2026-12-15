@@ -1,0 +1,291 @@
+{
+  "id": "cash_advance",
+  "name": "Cash advance and settlement",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "employee",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "finance_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "payment"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "payment"
+        ],
+        "draft": [
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "finance_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "cash_advance_approval",
+          "settlement_approval"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Cash advance and settlement"
+      },
+      "next": "submit_advance_request"
+    },
+    {
+      "id": "submit_advance_request",
+      "type": "create_document",
+      "role": "employee",
+      "params": {
+        "doc": "advance_request_doc",
+        "doc_type": "advance_request",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The employee submits an advance request specifying the cash amount needed and purpose.",
+      "optional": true,
+      "next": "check_employee_active"
+    },
+    {
+      "id": "check_employee_active",
+      "type": "check",
+      "role": "finance_assistant",
+      "params": {
+        "expr": "applicant_is_active_employee",
+        "ref": "advance_request_doc",
+        "flag_reason": "The applicant is not recorded as an active employee"
+      },
+      "guidance": "Verify against employee records that the applicant is an active employee. If not, flag the step with the reason.",
+      "optional": false,
+      "next": "check_advance_limit"
+    },
+    {
+      "id": "check_advance_limit",
+      "type": "check",
+      "role": "finance_assistant",
+      "params": {
+        "expr": "advance_amount_within_policy_limit",
+        "ref": "advance_request_doc",
+        "flag_reason": "The requested cash advance amount exceeds the allowable policy threshold"
+      },
+      "guidance": "Check that the advance amount stated in the advance request document or request text does not exceed the standard cash advance limit. Flag if it exceeds.",
+      "optional": false,
+      "next": "request_advance_approval"
+    },
+    {
+      "id": "request_advance_approval",
+      "type": "request_approval",
+      "role": "finance_assistant",
+      "params": {
+        "id": "appr_cash_advance",
+        "doc": "advance_request_doc",
+        "approval_type": [
+          "cash_advance_approval"
+        ]
+      },
+      "guidance": "Submit the cash advance request for managerial review and approval.",
+      "optional": false,
+      "next": "decide_advance"
+    },
+    {
+      "id": "decide_advance",
+      "type": "decide_approval",
+      "role": "finance_manager",
+      "params": {
+        "approval": "appr_cash_advance",
+        "decision": "advance_decision"
+      },
+      "guidance": "Review the requested advance amount and purpose, then approve or reject.",
+      "optional": false,
+      "next": "disburse_advance",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_advance_approval"
+      }
+    },
+    {
+      "id": "wait_advance_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_advance",
+        "approval": "appr_cash_advance"
+      }
+    },
+    {
+      "id": "disburse_advance",
+      "type": "pay",
+      "role": "finance_assistant",
+      "params": {
+        "id": "pay_cash_advance",
+        "request": "advance_request_doc",
+        "approval": "appr_cash_advance"
+      },
+      "guidance": "Disburse the cash advance amount specified in the approved advance request. Do not disburse without approved authorization.",
+      "optional": false,
+      "next": "submit_settlement"
+    },
+    {
+      "id": "submit_settlement",
+      "type": "create_document",
+      "role": "employee",
+      "params": {
+        "doc": "settlement_doc",
+        "doc_type": "advance_settlement",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The employee submits the advance settlement document detailing actual expenses and receipts.",
+      "optional": true,
+      "next": "reconcile_advance_settlement"
+    },
+    {
+      "id": "reconcile_advance_settlement",
+      "type": "reconcile",
+      "role": "finance_assistant",
+      "params": {
+        "doc": "settlement_doc",
+        "ordered": "advance_request_doc",
+        "received": "settlement_doc"
+      },
+      "guidance": "Reconcile the settlement expense amounts against the disbursed advance to determine any unspent cash or reimbursement due.",
+      "optional": false,
+      "next": "request_settlement_approval"
+    },
+    {
+      "id": "request_settlement_approval",
+      "type": "request_approval",
+      "role": "finance_assistant",
+      "params": {
+        "id": "appr_settlement",
+        "doc": "settlement_doc",
+        "approval_type": [
+          "settlement_approval"
+        ]
+      },
+      "guidance": "Submit the reconciled advance settlement for manager review.",
+      "optional": false,
+      "next": "decide_settlement"
+    },
+    {
+      "id": "decide_settlement",
+      "type": "decide_approval",
+      "role": "finance_manager",
+      "params": {
+        "approval": "appr_settlement",
+        "decision": "settlement_decision"
+      },
+      "guidance": "Review the advance settlement reconciliation and approve or reject.",
+      "optional": false,
+      "next": "close_settlement_doc",
+      "on": {
+        "rejected": "stop_settlement_rejected",
+        "pending": "wait_settlement_approval"
+      }
+    },
+    {
+      "id": "wait_settlement_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_settlement",
+        "approval": "appr_settlement"
+      }
+    },
+    {
+      "id": "close_settlement_doc",
+      "type": "update_status",
+      "role": "finance_assistant",
+      "params": {
+        "table": "document",
+        "key": "settlement_doc",
+        "status": "Completed"
+      },
+      "guidance": "Update the advance settlement document status to Completed after approval.",
+      "optional": false,
+      "next": "notify_employee"
+    },
+    {
+      "id": "notify_employee",
+      "type": "notify",
+      "role": "finance_assistant",
+      "params": {
+        "ref": "settlement_doc",
+        "to": "applicant",
+        "approval": "appr_settlement"
+      },
+      "guidance": "Notify the applicant that their cash advance settlement has been approved and settled.",
+      "optional": false,
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Cash advance request was rejected"
+      }
+    },
+    {
+      "id": "stop_settlement_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advance settlement was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Cash advance and settlement process completed successfully"
+      }
+    }
+  ]
+}

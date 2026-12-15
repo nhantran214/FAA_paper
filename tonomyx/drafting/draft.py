@@ -24,7 +24,7 @@ from tonomyx.bench.cases import company_pack_from_case
 from tonomyx.drafting.prompts import repair_prompt, system_prompt, user_prompt
 from tonomyx.drafting.sources import CaseView, ProcessBrief
 from tonomyx.governance.pack import CompanyPack, load_policy, load_roles
-from tonomyx.governance.template import TemplateError, load_template
+from tonomyx.governance.template import ProcessTemplate, TemplateError, load_template
 from tonomyx.governance.validate import validate
 from tonomyx.models.identity import ModelIdentity, model_identity
 from tonomyx.models.json_model import JsonModel, ModelError, ModelUnavailable
@@ -67,6 +67,7 @@ def _check(
     warnings: list[str] = []
     if template.id != process_id:
         errors.append(f"id is {template.id!r}, it must be {process_id!r}")
+    errors += _hand_in_faults(template)
     for n, pack in enumerate(packs, start=1):
         prefix = "" if pack is None else f"company {n}: "
         for f in validate(template, pack):
@@ -75,6 +76,24 @@ def _check(
             line = f"{prefix}{f.code} {f.where}: {f.message}"
             (errors if f.level == "error" else warnings).append(line)
     return list(dict.fromkeys(errors)), list(dict.fromkeys(warnings))
+
+
+# Steps by which a document enters the case file.
+_MAKING_STEPS = frozenset({"create_document", "record_external_fact"})
+_HANDING_KINDS = frozenset({"human", "external"})
+
+
+def _hand_in_faults(template: ProcessTemplate) -> list[str]:
+    """A document a person or an outside party hands in may not exist in a company's case
+    (the request text may be all there is), so its step must be optional: a run then
+    skips it and goes on instead of stopping."""
+    kinds = {r.id: r.kind for r in template.roles}
+    return [
+        f"HAND_IN_NOT_OPTIONAL step {s.id}: a document a person or an outside party hands in "
+        "may not exist in a company's case; mark the step optional=true"
+        for s in template.steps.values()
+        if s.type in _MAKING_STEPS and kinds.get(s.role) in _HANDING_KINDS and not s.optional
+    ]
 
 
 def _sha(path: Path) -> str:

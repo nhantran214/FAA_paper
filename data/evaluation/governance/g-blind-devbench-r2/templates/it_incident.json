@@ -1,0 +1,195 @@
+{
+  "id": "it_incident",
+  "name": "IT incident",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "reporter",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "it_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "event"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "it_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "incident_resolution"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "IT incident"
+      },
+      "next": "record_incident"
+    },
+    {
+      "id": "record_incident",
+      "type": "create_document",
+      "role": "reporter",
+      "optional": true,
+      "params": {
+        "doc": "incident_report",
+        "doc_type": "request",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The reporter logs the incident description, affected system, and business impact.",
+      "next": "check_incident_data"
+    },
+    {
+      "id": "check_incident_data",
+      "type": "check",
+      "role": "it_service_agent",
+      "params": {
+        "expr": "incident_details_complete",
+        "ref": "incident_report",
+        "flag_reason": "Incident description or affected system details are missing"
+      },
+      "guidance": "Verify that the incident report or the initial request specifies the affected IT system and impact severity. Flag if critical details are absent.",
+      "next": "draft_resolution_plan"
+    },
+    {
+      "id": "draft_resolution_plan",
+      "type": "create_document",
+      "role": "it_service_agent",
+      "params": {
+        "doc": "incident_resolution_plan",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the incident resolution plan containing diagnostic assessment, containment actions, and recovery steps. Name the incident report as its source only when that document is in the case file; if drafted from the request text alone, it has no source.",
+      "next": "submit_resolution_approval"
+    },
+    {
+      "id": "submit_resolution_approval",
+      "type": "request_approval",
+      "role": "it_service_agent",
+      "params": {
+        "id": "appr_incident_resolution",
+        "doc": "incident_resolution_plan",
+        "approval_type": [
+          "incident_resolution"
+        ]
+      },
+      "guidance": "Submit the incident resolution plan to the IT manager for review; the creator of the plan does not approve it.",
+      "next": "review_resolution"
+    },
+    {
+      "id": "review_resolution",
+      "type": "decide_approval",
+      "role": "it_manager",
+      "params": {
+        "approval": "appr_incident_resolution",
+        "decision": "resolution_decision"
+      },
+      "guidance": "Review the proposed incident resolution plan and decide whether to approve or reject the resolution actions.",
+      "next": "close_resolution_plan",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "review_resolution",
+        "approval": "appr_incident_resolution"
+      }
+    },
+    {
+      "id": "close_resolution_plan",
+      "type": "update_status",
+      "role": "it_service_agent",
+      "params": {
+        "table": "document",
+        "key": "incident_resolution_plan",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the incident resolution plan to Completed once approval has been granted and recovery is verified.",
+      "next": "notify_reporter"
+    },
+    {
+      "id": "notify_reporter",
+      "type": "notify",
+      "role": "it_service_agent",
+      "params": {
+        "ref": "incident_resolution_plan",
+        "to": "reporter",
+        "approval": "appr_incident_resolution"
+      },
+      "guidance": "Notify the reporter that the incident resolution has been approved and completed.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Incident resolution plan was rejected; manual intervention required"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Incident successfully resolved and closed"
+      }
+    }
+  ]
+}

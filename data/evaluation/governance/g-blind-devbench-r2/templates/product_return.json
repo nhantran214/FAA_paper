@@ -1,0 +1,188 @@
+{
+  "id": "product_return",
+  "name": "Product return",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "customer_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer_service_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "product_return"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Product return"
+      },
+      "next": "receive_return_request"
+    },
+    {
+      "id": "receive_return_request",
+      "type": "record_external_fact",
+      "role": "customer",
+      "optional": true,
+      "params": {
+        "doc": "customer_return_request",
+        "doc_type": "return_form",
+        "event_kind": "RECEIVED"
+      },
+      "next": "draft_return_record"
+    },
+    {
+      "id": "draft_return_record",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "return_record",
+        "doc_type": "return_form",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the return record using customer and product details from customer_return_request if available in the case file, or from the initial request text if no document was provided. If drafted from the request text alone, specify no source document.",
+      "next": "check_return_eligibility"
+    },
+    {
+      "id": "check_return_eligibility",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "is_within_return_policy_window",
+        "ref": "return_record",
+        "flag_reason": "The return request is outside the eligible return period or product license is invalid"
+      },
+      "guidance": "Check whether the product return meets standard eligibility criteria including return window and active license entitlement. If not compliant, flag the return_record and state the reason.",
+      "next": "request_return_approval"
+    },
+    {
+      "id": "request_return_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_return",
+        "doc": "return_record",
+        "approval_type": [
+          "product_return"
+        ]
+      },
+      "guidance": "Submit the return_record to the customer service manager for approval under the product_return approval type. The digital employee does not approve returns.",
+      "next": "decide_return"
+    },
+    {
+      "id": "decide_return",
+      "type": "decide_approval",
+      "role": "customer_service_manager",
+      "params": {
+        "approval": "appr_return",
+        "decision": "return_decision"
+      },
+      "next": "notify_customer",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "customer_service_agent",
+      "params": {
+        "ref": "return_record",
+        "to": "customer",
+        "approval": "appr_return"
+      },
+      "guidance": "Notify the customer of the approved return and provide deactivation and refund processing details, only after the return approval has been granted.",
+      "next": "complete_return_record"
+    },
+    {
+      "id": "complete_return_record",
+      "type": "update_status",
+      "role": "customer_service_agent",
+      "params": {
+        "table": "document",
+        "key": "return_record",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of return_record to Completed after customer notification is successfully sent.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_return",
+        "approval": "appr_return"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The product return request was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The product return was approved, processed, and the customer was notified"
+      }
+    }
+  ]
+}

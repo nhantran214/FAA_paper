@@ -1,0 +1,202 @@
+{
+  "id": "leave_request",
+  "name": "Leave request",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "employee",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "hr_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "store_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "leave_approval"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Leave request"
+      },
+      "next": "submit_leave_application"
+    },
+    {
+      "id": "submit_leave_application",
+      "type": "create_document",
+      "role": "employee",
+      "params": {
+        "doc": "leave_application",
+        "doc_type": "leave_request"
+      },
+      "guidance": "The employee submits the initial leave request with intended dates and leave category.",
+      "optional": true,
+      "next": "prepare_leave_record"
+    },
+    {
+      "id": "prepare_leave_record",
+      "type": "create_document",
+      "role": "hr_assistant",
+      "params": {
+        "doc": "leave_request_record",
+        "doc_type": "leave_request"
+      },
+      "guidance": "Draft the leave request record from the leave application if present in the case file; if absent, draft it from the request text alone with no source. Record the employee identifier, leave type, start date, end date, and requested duration.",
+      "next": "check_active_employee"
+    },
+    {
+      "id": "check_active_employee",
+      "type": "check",
+      "role": "hr_assistant",
+      "params": {
+        "expr": "employee_status == 'Active'",
+        "ref": "leave_request_record",
+        "flag_reason": "Employee is not currently listed as active"
+      },
+      "guidance": "Check the employee master record to confirm the employee status is Active. Flag if the employee is on probation, suspended, or inactive.",
+      "next": "check_leave_balance"
+    },
+    {
+      "id": "check_leave_balance",
+      "type": "check",
+      "role": "hr_assistant",
+      "params": {
+        "expr": "available_leave_balance >= requested_days",
+        "ref": "leave_request_record",
+        "flag_reason": "Insufficient leave balance for the requested duration"
+      },
+      "guidance": "Compare the requested days against the employee's accrued balance for the selected leave type. Flag if the balance is insufficient.",
+      "next": "submit_for_approval"
+    },
+    {
+      "id": "submit_for_approval",
+      "type": "request_approval",
+      "role": "hr_assistant",
+      "params": {
+        "id": "appr_leave_request",
+        "doc": "leave_request_record",
+        "approval_type": "leave_approval"
+      },
+      "guidance": "Submit the leave request record for manager approval; the digital assistant does not decide approvals.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "store_manager",
+      "params": {
+        "approval": "appr_leave_request",
+        "decision": "manager_decision"
+      },
+      "guidance": "The store manager evaluates coverage and approves or rejects the leave request.",
+      "next": "notify_employee",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_manager_decision"
+      }
+    },
+    {
+      "id": "notify_employee",
+      "type": "notify",
+      "role": "hr_assistant",
+      "params": {
+        "ref": "leave_request_record",
+        "to": "employee",
+        "approval": "appr_leave_request"
+      },
+      "guidance": "Notify the employee that their leave request has been approved after the manager approval is confirmed.",
+      "next": "complete_leave_record"
+    },
+    {
+      "id": "complete_leave_record",
+      "type": "update_status",
+      "role": "hr_assistant",
+      "params": {
+        "table": "document",
+        "key": "leave_request_record",
+        "status": "Completed"
+      },
+      "guidance": "Update the leave request record status to Completed once notification has been issued.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "wait_manager_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_leave_request"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Leave request was rejected by the store manager"
+      }
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Leave request was approved, employee was notified, and record is completed"
+      }
+    }
+  ]
+}

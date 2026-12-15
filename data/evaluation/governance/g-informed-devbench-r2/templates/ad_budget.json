@@ -1,0 +1,222 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "marketing_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "budget",
+          "case_file",
+          "document",
+          "employee",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_marketing",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "advertising_list"
+        ]
+      }
+    },
+    {
+      "id": "financial_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Ad budget"
+      },
+      "next": "draft_advertising_list"
+    },
+    {
+      "id": "draft_advertising_list",
+      "type": "create_document",
+      "role": "marketing_assistant",
+      "params": {
+        "doc": "advertising_list",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the list of advertising channels and broadcast schedule from the campaign details in the request.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "marketing_assistant",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request based on the request text and partner information, including pre-tax amount and total amount inclusive of VAT.",
+      "next": "check_budget"
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "marketing_assistant",
+      "params": {
+        "expr": "pre_tax_amount <= budget_limit - spent",
+        "ref": "payment_request",
+        "flag_reason": "Pre-tax value of the payment request exceeds the remaining advertising budget of the period"
+      },
+      "guidance": "Check the pre-tax value of the payment request against the remaining advertising budget of the period (limit minus spent from budget records). If the amount exceeds the remaining budget, flag the step.",
+      "next": "request_ad_list_approval",
+      "on": {
+        "flag": "stop_budget_exceeded"
+      }
+    },
+    {
+      "id": "request_ad_list_approval",
+      "type": "request_approval",
+      "role": "marketing_assistant",
+      "params": {
+        "id": "appr_advertising_list",
+        "doc": "advertising_list",
+        "approval_type": [
+          "advertising_list"
+        ]
+      },
+      "guidance": "Submit the advertising list and broadcast schedule to the head of marketing for approval.",
+      "next": "decide_ad_list"
+    },
+    {
+      "id": "decide_ad_list",
+      "type": "decide_approval",
+      "role": "head_of_marketing",
+      "params": {
+        "approval": "appr_advertising_list",
+        "decision": "ad_list_decision"
+      },
+      "guidance": "Review the advertising channels and broadcast schedule, then approve or reject the advertising list.",
+      "next": "request_payment_approval",
+      "on": {
+        "rejected": "stop_ad_list_rejected",
+        "pending": "wait_ad_list_approval"
+      }
+    },
+    {
+      "id": "wait_ad_list_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_ad_list",
+        "approval": "appr_advertising_list"
+      }
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "marketing_assistant",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for financial approval according to the approval tier rules; the maker of the document does not approve it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "financial_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_decision"
+      },
+      "guidance": "Review the payment request total amount inclusive of VAT against policy limits, then approve or reject.",
+      "next": "finish",
+      "on": {
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "stop_budget_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Pre-tax amount exceeds the remaining advertising budget for the period"
+      }
+    },
+    {
+      "id": "stop_ad_list_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advertising list was rejected by marketing management"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The payment request was rejected during financial approval"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advertising list and payment request have been approved"
+      }
+    }
+  ]
+}

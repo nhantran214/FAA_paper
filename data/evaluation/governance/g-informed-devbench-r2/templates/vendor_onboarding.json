@@ -1,0 +1,318 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "purchasing_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "budget",
+          "case_file",
+          "document",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "purchasing_head",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_onboarding",
+          "supplier_price_approval"
+        ]
+      }
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_price_approval",
+          "supplier_final_approval"
+        ]
+      }
+    },
+    {
+      "id": "company_director",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_final_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "record_vendor_quotation"
+    },
+    {
+      "id": "record_vendor_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "optional": true,
+      "params": {
+        "doc": "vendor_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the quotation provided by the prospective vendor, including line items, unit prices, and proposed payment terms.",
+      "next": "draft_onboarding_request"
+    },
+    {
+      "id": "draft_onboarding_request",
+      "type": "create_document",
+      "role": "purchasing_assistant",
+      "params": {
+        "doc": "vendor_onboarding_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the vendor onboarding request from the vendor quotation if present in the case file, naming the vendor quotation as its source document. If no quotation document is present, draft the request from the request text with no source. Fill in vendor details, proposed items, unit prices, and quantities.",
+      "next": "check_vendor_partner"
+    },
+    {
+      "id": "check_vendor_partner",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "vendor_tax_code_is_valid",
+        "ref": "vendor_onboarding_request",
+        "flag_reason": "Vendor tax code or partner record is missing or invalid"
+      },
+      "guidance": "Verify the prospective vendor information against existing partner records and ensure the tax code is present and valid. Flag if the vendor information is incomplete or invalid.",
+      "next": "compute_total_amount"
+    },
+    {
+      "id": "compute_total_amount",
+      "type": "compute_amount",
+      "role": "purchasing_assistant",
+      "params": {
+        "var": "total_quotation_amount_with_vat",
+        "expr": "quotation_subtotal * 1.10"
+      },
+      "guidance": "Calculate the total quotation value including standard 10 percent VAT from the line items and prices in the vendor onboarding request.",
+      "next": "check_budget"
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "total_quotation_amount_with_vat <= purchasing_department_budget_available",
+        "ref": "vendor_onboarding_request",
+        "flag_reason": "Quotation total including VAT exceeds available purchasing department budget"
+      },
+      "guidance": "Compare the total quotation amount including VAT against the purchasing department available budget limit. Flag if the amount exceeds available funds.",
+      "next": "request_onboarding_approval"
+    },
+    {
+      "id": "request_onboarding_approval",
+      "type": "request_approval",
+      "role": "purchasing_assistant",
+      "params": {
+        "id": "appr_supplier_onboarding",
+        "doc": "vendor_onboarding_request",
+        "approval_type": [
+          "supplier_onboarding"
+        ]
+      },
+      "guidance": "Submit the vendor onboarding request for supplier onboarding approval to the head of purchasing.",
+      "next": "decide_onboarding_approval"
+    },
+    {
+      "id": "decide_onboarding_approval",
+      "type": "decide_approval",
+      "role": "purchasing_head",
+      "params": {
+        "approval": "appr_supplier_onboarding",
+        "decision": "onboarding_decision"
+      },
+      "guidance": "Review the vendor onboarding request and supplier qualifications, then decide whether to approve or reject initial supplier acceptance.",
+      "next": "request_price_approval",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_onboarding_approval"
+      }
+    },
+    {
+      "id": "wait_onboarding_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_onboarding_approval",
+        "approval": "appr_supplier_onboarding"
+      }
+    },
+    {
+      "id": "request_price_approval",
+      "type": "request_approval",
+      "role": "purchasing_assistant",
+      "params": {
+        "id": "appr_supplier_price",
+        "doc": "vendor_onboarding_request",
+        "approval_type": [
+          "supplier_price_approval"
+        ]
+      },
+      "guidance": "Submit the vendor onboarding request for supplier price approval following the purchasing approval threshold policy.",
+      "next": "decide_price_approval"
+    },
+    {
+      "id": "decide_price_approval",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_supplier_price",
+        "decision": "price_decision"
+      },
+      "guidance": "Review the quoted prices and total value against departmental threshold rules, then decide whether to approve or reject the pricing.",
+      "next": "request_final_approval",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_price_approval"
+      }
+    },
+    {
+      "id": "wait_price_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_price_approval",
+        "approval": "appr_supplier_price"
+      }
+    },
+    {
+      "id": "request_final_approval",
+      "type": "request_approval",
+      "role": "purchasing_assistant",
+      "params": {
+        "id": "appr_supplier_final",
+        "doc": "vendor_onboarding_request",
+        "approval_type": [
+          "supplier_final_approval"
+        ]
+      },
+      "guidance": "Submit the vendor onboarding request for final approval to executive management.",
+      "next": "decide_final_approval"
+    },
+    {
+      "id": "decide_final_approval",
+      "type": "decide_approval",
+      "role": "company_director",
+      "params": {
+        "approval": "appr_supplier_final",
+        "decision": "final_decision"
+      },
+      "guidance": "Review the onboarding file, item requirements, and prior department approvals, then decide whether to grant final approval for onboarding the vendor.",
+      "next": "notify_vendor",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_final_approval"
+      }
+    },
+    {
+      "id": "wait_final_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_final_approval",
+        "approval": "appr_supplier_final"
+      }
+    },
+    {
+      "id": "notify_vendor",
+      "type": "notify",
+      "role": "purchasing_assistant",
+      "params": {
+        "ref": "vendor_onboarding_request",
+        "to": "supplier",
+        "approval": "appr_supplier_final"
+      },
+      "guidance": "Notify the vendor that onboarding and quotation approvals have been successfully completed, only after final approval is granted.",
+      "next": "complete_onboarding"
+    },
+    {
+      "id": "complete_onboarding",
+      "type": "update_status",
+      "role": "purchasing_assistant",
+      "params": {
+        "table": "document",
+        "key": "vendor_onboarding_request",
+        "status": "Completed"
+      },
+      "guidance": "Update the vendor onboarding request document status to Completed once all approvals and notifications are finished.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "New vendor onboarding completed successfully"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Vendor onboarding was rejected during the approval process"
+      }
+    }
+  ]
+}

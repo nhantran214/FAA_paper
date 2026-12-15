@@ -1,0 +1,182 @@
+{
+  "id": "asset_acquisition",
+  "name": "Asset acquisition",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "asset_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "document",
+          "employee",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "purchase_order"
+        ]
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external"
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Asset acquisition"
+      },
+      "next": "record_supplier_quotation"
+    },
+    {
+      "id": "record_supplier_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the quotation received from the supplier with item specifications, quoted unit price, and commercial terms.",
+      "optional": true,
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "asset_specialist",
+      "params": {
+        "doc": "purchase_order",
+        "doc_type": "purchase_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the purchase order for the requested asset. If the quotation is in the case file, name it as the source for item details and pricing; if drafted from the request text alone, record no source. Look up the item catalog to confirm approved specifications.",
+      "next": "check_price_variance"
+    },
+    {
+      "id": "check_price_variance",
+      "type": "check",
+      "role": "asset_specialist",
+      "params": {
+        "expr": "price_variance <= price_variance_max",
+        "ref": "purchase_order",
+        "flag_reason": "Quoted unit price variance exceeds price_variance_max"
+      },
+      "guidance": "Compare the supplier quoted unit price against the item catalog approved unit price. If the relative variance exceeds price_variance_max, record a flag on the purchase order with the reason.",
+      "next": "compute_total_amount"
+    },
+    {
+      "id": "compute_total_amount",
+      "type": "compute_amount",
+      "role": "asset_specialist",
+      "params": {
+        "var": "total_amount_incl_vat",
+        "expr": "order_amount * 1.10"
+      },
+      "guidance": "Compute the total purchase order amount including VAT based on the purchase order line items and statutory tax rate.",
+      "next": "request_po_approval"
+    },
+    {
+      "id": "request_po_approval",
+      "type": "request_approval",
+      "role": "asset_specialist",
+      "params": {
+        "id": "appr_purchase_order",
+        "doc": "purchase_order",
+        "approval_type": "purchase_order"
+      },
+      "guidance": "Submit the purchase order for management approval under the purchase_order approval type. Any price variance flag is included with the approval request.",
+      "next": "decide_po_approval"
+    },
+    {
+      "id": "decide_po_approval",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_purchase_order",
+        "decision": "po_decision"
+      },
+      "guidance": "The designated approver reviews the purchase order details, total amount, and any price variance flag, then decides whether to approve or reject the order.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_po_approval",
+        "approval": "appr_purchase_order"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "asset_specialist",
+      "params": {
+        "ref": "purchase_order",
+        "to": "supplier",
+        "approval": "appr_purchase_order"
+      },
+      "guidance": "Notify the supplier of the approved purchase order details, only after the purchase order approval is approved.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Purchase order was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset purchase order approved and supplier notified"
+      }
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "id": "recruitment_offer",
+  "name": "Recruitment and offer",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hiring_manager",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      }
+    },
+    {
+      "id": "hr_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "employee",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "hr_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "offer_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Recruitment and offer"
+      },
+      "next": "submit_hiring_request"
+    },
+    {
+      "id": "submit_hiring_request",
+      "type": "create_document",
+      "role": "hiring_manager",
+      "optional": true,
+      "params": {
+        "doc": "hiring_request_doc",
+        "doc_type": [
+          "hiring_request"
+        ]
+      },
+      "next": "check_budget_and_headcount"
+    },
+    {
+      "id": "check_budget_and_headcount",
+      "type": "check",
+      "role": "hr_specialist",
+      "params": {
+        "expr": "headcount_allocated_and_salary_within_budget",
+        "ref": "hiring_request_doc",
+        "flag_reason": "Proposed position exceeds approved department headcount or budget band"
+      },
+      "guidance": "Check the department headcount and compensation limits in the budget records against the hiring request or request text. Flag if headcount is exceeded or proposed salary is out of range.",
+      "next": "draft_offer_letter"
+    },
+    {
+      "id": "draft_offer_letter",
+      "type": "create_document",
+      "role": "hr_specialist",
+      "params": {
+        "doc": "offer_letter_doc",
+        "doc_type": [
+          "offer_letter"
+        ]
+      },
+      "guidance": "Draft the offer letter with candidate details, role title, salary, and start date. If hiring_request_doc exists in the case file, name it as source; otherwise draft from the request text without a source document.",
+      "next": "request_offer_approval"
+    },
+    {
+      "id": "request_offer_approval",
+      "type": "request_approval",
+      "role": "hr_specialist",
+      "params": {
+        "id": "appr_offer_letter",
+        "doc": "offer_letter_doc",
+        "approval_type": [
+          "offer_approval"
+        ]
+      },
+      "guidance": "Submit the drafted offer letter for HR director approval. Ensure all required terms and compensation details are attached.",
+      "next": "decide_offer"
+    },
+    {
+      "id": "decide_offer",
+      "type": "decide_approval",
+      "role": "hr_director",
+      "params": {
+        "approval": "appr_offer_letter",
+        "decision": "offer_decision"
+      },
+      "next": "notify_candidate",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_offer",
+        "approval": "appr_offer_letter"
+      }
+    },
+    {
+      "id": "notify_candidate",
+      "type": "notify",
+      "role": "hr_specialist",
+      "params": {
+        "ref": "offer_letter_doc",
+        "to": "candidate",
+        "approval": "appr_offer_letter"
+      },
+      "guidance": "Send the finalized offer letter to the selected candidate only after the offer approval has been granted.",
+      "next": "complete_offer_doc"
+    },
+    {
+      "id": "complete_offer_doc",
+      "type": "update_status",
+      "role": "hr_specialist",
+      "params": {
+        "table": "document",
+        "key": "offer_letter_doc",
+        "status": "Completed"
+      },
+      "guidance": "Mark the offer letter document as Completed once sent to the candidate.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Recruitment offer was rejected during approval"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Recruitment offer successfully approved and dispatched"
+      }
+    }
+  ]
+}

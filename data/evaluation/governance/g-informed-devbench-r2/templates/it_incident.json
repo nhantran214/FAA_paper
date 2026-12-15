@@ -1,0 +1,177 @@
+{
+  "id": "it_incident",
+  "name": "IT incident",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "software_vendor",
+      "kind": "external"
+    },
+    {
+      "id": "it_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "employee",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_it",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "software_renewal"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "IT incident"
+      },
+      "next": "record_vendor_quotation"
+    },
+    {
+      "id": "record_vendor_quotation",
+      "type": "record_external_fact",
+      "role": "software_vendor",
+      "params": {
+        "doc": "vendor_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the quotation received from the software vendor for the license renewal, including unit price and validity terms.",
+      "optional": true,
+      "next": "draft_renewal_request"
+    },
+    {
+      "id": "draft_renewal_request",
+      "type": "create_document",
+      "role": "it_officer",
+      "params": {
+        "doc": "renewal_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the software license renewal request. If vendor_quotation exists in the case file, name it as the source document; otherwise draft from the request text and item records with no source.",
+      "next": "check_cost_limit"
+    },
+    {
+      "id": "check_cost_limit",
+      "type": "check",
+      "role": "it_officer",
+      "params": {
+        "expr": "renewal_cost <= 100000000",
+        "ref": "renewal_request",
+        "flag_reason": "Software renewal cost exceeds the maximum allowable limit of 100,000,000 VND"
+      },
+      "guidance": "Verify that the renewal cost does not exceed the policy limit of 100,000,000 VND. Flag the renewal request if the amount exceeds the limit.",
+      "next": "request_renewal_approval"
+    },
+    {
+      "id": "request_renewal_approval",
+      "type": "request_approval",
+      "role": "it_officer",
+      "params": {
+        "id": "appr_software_renewal",
+        "doc": "renewal_request",
+        "approval_type": [
+          "software_renewal"
+        ]
+      },
+      "guidance": "Submit the software license renewal request to the Head of IT for approval. The author of the request may not approve it.",
+      "next": "decide_renewal"
+    },
+    {
+      "id": "decide_renewal",
+      "type": "decide_approval",
+      "role": "head_of_it",
+      "params": {
+        "approval": "appr_software_renewal",
+        "decision": "software_renewal_decision"
+      },
+      "guidance": "Review the renewal request against department requirements and budget, then approve or reject the software renewal.",
+      "next": "complete_request",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "complete_request",
+      "type": "update_status",
+      "role": "it_officer",
+      "params": {
+        "table": "document",
+        "key": "renewal_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the renewal request by updating its status to Completed after approval has been granted.",
+      "next": "stop_approved"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_renewal",
+        "approval": "appr_software_renewal"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Software license renewal request was rejected"
+      }
+    },
+    {
+      "id": "stop_approved",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Software license renewal has been approved and completed"
+      }
+    }
+  ]
+}

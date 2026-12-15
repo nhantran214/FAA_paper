@@ -1,0 +1,235 @@
+{
+  "id": "contract_termination",
+  "name": "Contract termination",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "legal_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "partner",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_legal",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "termination_confirmation"
+        ]
+      }
+    },
+    {
+      "id": "director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "termination_form"
+        ]
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external"
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract termination"
+      },
+      "next": "draft_liquidation_minutes"
+    },
+    {
+      "id": "draft_liquidation_minutes",
+      "type": "create_document",
+      "role": "legal_officer",
+      "params": {
+        "doc": "contract_liquidation_minutes",
+        "doc_type": [
+          "contract"
+        ]
+      },
+      "guidance": "Draft the contract liquidation minutes from the request text. If the contract document exists in the case file, name it as the source; if drafted from the request text alone, specify no source.",
+      "next": "check_obligations_settled"
+    },
+    {
+      "id": "check_obligations_settled",
+      "type": "check",
+      "role": "legal_officer",
+      "params": {
+        "expr": "delivery_and_payment_settled",
+        "ref": "contract_liquidation_minutes",
+        "flag_reason": "Contract obligations or financial balances are not fully settled"
+      },
+      "guidance": "Check that all delivery and payment obligations have been settled and no debt remains. If any obligation remains unresolved, flag the liquidation minutes.",
+      "next": "request_legal_confirmation"
+    },
+    {
+      "id": "request_legal_confirmation",
+      "type": "request_approval",
+      "role": "legal_officer",
+      "params": {
+        "id": "appr_termination_confirmation",
+        "doc": "contract_liquidation_minutes",
+        "approval_type": [
+          "termination_confirmation"
+        ]
+      },
+      "guidance": "Submit the contract liquidation minutes to the Head of Legal for termination confirmation.",
+      "next": "decide_legal_confirmation"
+    },
+    {
+      "id": "decide_legal_confirmation",
+      "type": "decide_approval",
+      "role": "head_of_legal",
+      "params": {
+        "approval": "appr_termination_confirmation",
+        "decision": "legal_confirmation_decision"
+      },
+      "guidance": "Review the minutes to confirm compliance with the contract termination clause and verify that no outstanding debt remains.",
+      "next": "request_director_approval",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_legal_confirmation"
+      }
+    },
+    {
+      "id": "wait_legal_confirmation",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_legal_confirmation",
+        "approval": "appr_termination_confirmation"
+      }
+    },
+    {
+      "id": "request_director_approval",
+      "type": "request_approval",
+      "role": "legal_officer",
+      "params": {
+        "id": "appr_termination_form",
+        "doc": "contract_liquidation_minutes",
+        "approval_type": [
+          "termination_form"
+        ]
+      },
+      "guidance": "Submit the termination form to the Director for formal approval after legal confirmation has been obtained.",
+      "next": "decide_director_approval"
+    },
+    {
+      "id": "decide_director_approval",
+      "type": "decide_approval",
+      "role": "director",
+      "params": {
+        "approval": "appr_termination_form",
+        "decision": "director_decision"
+      },
+      "guidance": "Review and approve the termination of the contract.",
+      "next": "send_minutes_to_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_director_approval"
+      }
+    },
+    {
+      "id": "wait_director_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_director_approval",
+        "approval": "appr_termination_form"
+      }
+    },
+    {
+      "id": "send_minutes_to_supplier",
+      "type": "notify",
+      "role": "legal_officer",
+      "params": {
+        "ref": "contract_liquidation_minutes",
+        "to": "supplier",
+        "approval": "appr_termination_form"
+      },
+      "guidance": "Send the approved liquidation minutes to the supplier for signature, only after the Director has approved.",
+      "next": "record_supplier_confirmation"
+    },
+    {
+      "id": "record_supplier_confirmation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "optional": true,
+      "params": {
+        "doc": "supplier_confirmation",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the written confirmation and signed liquidation minutes returned by the supplier.",
+      "next": "complete_document"
+    },
+    {
+      "id": "complete_document",
+      "type": "update_status",
+      "role": "legal_officer",
+      "params": {
+        "table": "document",
+        "key": "contract_liquidation_minutes",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the contract liquidation minutes to Completed once supplier confirmation is received.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract termination was rejected during the approval process"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract termination completed and verified with supplier confirmation"
+      }
+    }
+  ]
+}

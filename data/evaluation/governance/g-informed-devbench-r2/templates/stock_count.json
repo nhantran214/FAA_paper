@@ -1,0 +1,193 @@
+{
+  "id": "stock_count",
+  "name": "Stock count",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "storekeeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "warehouse_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "item",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_warehouse",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "stock_count_variance"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Stock count"
+      },
+      "next": "record_count_sheet"
+    },
+    {
+      "id": "record_count_sheet",
+      "type": "record_external_fact",
+      "role": "storekeeper",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": "stock_count_sheet",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The storekeeper records the physical stock count sheet with the exact physical count observed at the warehouse.",
+      "optional": true,
+      "next": "draft_adjustment_request"
+    },
+    {
+      "id": "draft_adjustment_request",
+      "type": "create_document",
+      "role": "warehouse_assistant",
+      "params": {
+        "doc": "stock_adjustment_request",
+        "doc_type": "request"
+      },
+      "guidance": "Draft the stock adjustment request from the stock count sheet if present in the case file, naming it as source; otherwise draft from the request text with no source. Record item, warehouse, system stock quantity, physical count, and variance. Never alter figures to match system stock.",
+      "next": "check_variance_tolerance"
+    },
+    {
+      "id": "check_variance_tolerance",
+      "type": "check",
+      "role": "warehouse_assistant",
+      "params": {
+        "expr": "variance_pct <= 0.02",
+        "ref": "stock_adjustment_request",
+        "flag_reason": "Physical count discrepancy exceeds allowed tolerance threshold of 2%"
+      },
+      "guidance": "Check whether the variance percentage between physical count and system stock exceeds the policy tolerance of 2%. If it exceeds tolerance, flag the document with the reason.",
+      "next": "request_variance_approval"
+    },
+    {
+      "id": "request_variance_approval",
+      "type": "request_approval",
+      "role": "warehouse_assistant",
+      "params": {
+        "id": "appr_stock_count_variance",
+        "doc": "stock_adjustment_request",
+        "approval_type": [
+          "stock_count_variance"
+        ]
+      },
+      "guidance": "Submit the stock adjustment request to the Head of Warehouse for variance approval. Do not approve the request.",
+      "next": "decide_variance"
+    },
+    {
+      "id": "decide_variance",
+      "type": "decide_approval",
+      "role": "head_of_warehouse",
+      "params": {
+        "approval": "appr_stock_count_variance",
+        "decision": "variance_decision"
+      },
+      "guidance": "Head of Warehouse reviews the physical count, system stock, variance, and any flags, then decides whether to approve or reject the variance adjustment.",
+      "next": "close_adjustment_request",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "close_adjustment_request",
+      "type": "update_status",
+      "role": "warehouse_assistant",
+      "params": {
+        "table": "document",
+        "key": "stock_adjustment_request",
+        "status": "Completed"
+      },
+      "guidance": "Set the status of the approved stock adjustment request to Completed once approved.",
+      "next": "notify_storekeeper"
+    },
+    {
+      "id": "notify_storekeeper",
+      "type": "notify",
+      "role": "warehouse_assistant",
+      "params": {
+        "ref": "stock_adjustment_request",
+        "to": "storekeeper",
+        "approval": "appr_stock_count_variance"
+      },
+      "guidance": "Notify the storekeeper of the determination made by the Head of Warehouse regarding the stock variance.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_variance",
+        "approval": "appr_stock_count_variance"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock count variance adjustment rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock count variance processed, approved, and storekeeper notified"
+      }
+    }
+  ]
+}

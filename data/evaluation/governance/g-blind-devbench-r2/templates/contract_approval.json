@@ -1,0 +1,202 @@
+{
+  "id": "contract_approval",
+  "name": "Contract drafting and approval",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requester",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      }
+    },
+    {
+      "id": "legal_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "legal_counsel",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "contract_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract drafting and approval"
+      },
+      "next": "submit_contract_request"
+    },
+    {
+      "id": "submit_contract_request",
+      "type": "create_document",
+      "role": "requester",
+      "optional": true,
+      "params": {
+        "doc": "contract_request",
+        "doc_type": "request"
+      },
+      "guidance": "Submit the contract request outlining logistics service scope, counterparty information, commercial terms, and intended contract duration.",
+      "next": "draft_contract"
+    },
+    {
+      "id": "draft_contract",
+      "type": "create_document",
+      "role": "legal_specialist",
+      "params": {
+        "doc": "contract_draft",
+        "doc_type": "contract"
+      },
+      "guidance": "Draft the contract document using the contract_request if present in the case file; if contract_request is absent, draft the contract from the request text without naming a source document. Fill in counterparty details, service scope, payment terms, and liability limits from the source data without guessing.",
+      "next": "check_counterparty"
+    },
+    {
+      "id": "check_counterparty",
+      "type": "check",
+      "role": "legal_specialist",
+      "params": {
+        "expr": "counterparty_is_active_partner",
+        "ref": "contract_draft",
+        "flag_reason": "The counterparty partner record is missing, unverified, or inactive"
+      },
+      "guidance": "Verify the counterparty specified in the contract_draft against the verified partner database. If the partner is not registered or not active, flag the draft.",
+      "next": "check_liability_terms"
+    },
+    {
+      "id": "check_liability_terms",
+      "type": "check",
+      "role": "legal_specialist",
+      "params": {
+        "expr": "mandatory_clauses_present",
+        "ref": "contract_draft",
+        "flag_reason": "Standard legal clauses or cargo liability limits are missing from the draft"
+      },
+      "guidance": "Check that the contract_draft contains mandatory legal clauses including transport liability limits, dispute resolution, and termination provisions. If any clause is missing, flag the draft.",
+      "next": "submit_for_approval"
+    },
+    {
+      "id": "submit_for_approval",
+      "type": "request_approval",
+      "role": "legal_specialist",
+      "params": {
+        "id": "appr_contract",
+        "doc": "contract_draft",
+        "approval_type": "contract_approval"
+      },
+      "guidance": "Submit the contract_draft for approval to the legal counsel. The creator of the draft does not approve it.",
+      "next": "review_approval"
+    },
+    {
+      "id": "review_approval",
+      "type": "decide_approval",
+      "role": "legal_counsel",
+      "params": {
+        "approval": "appr_contract",
+        "decision": "contract_decision"
+      },
+      "guidance": "Legal counsel reviews the contract_draft and decides whether to approve or reject the contract.",
+      "next": "notify_parties",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_parties",
+      "type": "notify",
+      "role": "legal_specialist",
+      "params": {
+        "ref": "contract_draft",
+        "to": "requester",
+        "approval": "appr_contract"
+      },
+      "guidance": "Notify the requester that the contract has been approved, only after approval has been granted.",
+      "next": "close_contract_draft"
+    },
+    {
+      "id": "close_contract_draft",
+      "type": "update_status",
+      "role": "legal_specialist",
+      "params": {
+        "table": "document",
+        "key": "contract_draft",
+        "status": "Completed"
+      },
+      "guidance": "Mark the contract_draft document as Completed once drafting, approval, and notifications are finished.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "review_approval",
+        "approval": "appr_contract"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The contract draft was rejected by legal counsel"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract drafting and approval process completed successfully"
+      }
+    }
+  ]
+}

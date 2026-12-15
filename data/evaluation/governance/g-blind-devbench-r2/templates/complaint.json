@@ -1,0 +1,195 @@
+{
+  "id": "complaint",
+  "name": "Complaint",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "customer_service_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer_service_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "complaint_resolution"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Customer complaint resolution"
+      },
+      "next": "record_customer_complaint"
+    },
+    {
+      "id": "record_customer_complaint",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_complaint",
+        "doc_type": [
+          "complaint"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The customer files a complaint regarding delivered wholesale products or service quality.",
+      "optional": true,
+      "next": "verify_order_reference"
+    },
+    {
+      "id": "verify_order_reference",
+      "type": "check",
+      "role": "customer_service_specialist",
+      "params": {
+        "expr": "has_valid_sales_reference",
+        "ref": "customer_complaint",
+        "flag_reason": "No valid delivered order or sales invoice matches the complaint details"
+      },
+      "guidance": "Examine records to confirm the customer received the specified order. Flag if the referenced order cannot be verified or delivery is not confirmed.",
+      "next": "draft_resolution"
+    },
+    {
+      "id": "draft_resolution",
+      "type": "create_document",
+      "role": "customer_service_specialist",
+      "params": {
+        "doc": "complaint_resolution_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the complaint resolution request. Name customer_complaint as the source only if it exists in the case file; if drafted from the request text alone, do not name a source document. Specify the issue and proposed corrective action.",
+      "next": "request_resolution_approval"
+    },
+    {
+      "id": "request_resolution_approval",
+      "type": "request_approval",
+      "role": "customer_service_specialist",
+      "params": {
+        "id": "appr_complaint_resolution",
+        "doc": "complaint_resolution_request",
+        "approval_type": [
+          "complaint_resolution"
+        ]
+      },
+      "guidance": "Submit the drafted complaint resolution request for manager review according to company policy.",
+      "next": "decide_resolution"
+    },
+    {
+      "id": "decide_resolution",
+      "type": "decide_approval",
+      "role": "customer_service_manager",
+      "params": {
+        "approval": "appr_complaint_resolution",
+        "decision": "resolution_decision"
+      },
+      "guidance": "Review the customer complaint details and proposed resolution, then approve or reject the remedy.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "customer_service_specialist",
+      "params": {
+        "ref": "complaint_resolution_request",
+        "to": "customer",
+        "approval": "appr_complaint_resolution"
+      },
+      "guidance": "Notify the customer of the approved resolution plan and any instructions for product return or replacement.",
+      "next": "close_resolution"
+    },
+    {
+      "id": "close_resolution",
+      "type": "update_status",
+      "role": "customer_service_specialist",
+      "params": {
+        "table": "document",
+        "key": "complaint_resolution_request",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the complaint resolution request to Completed after successfully notifying the customer.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_resolution",
+        "approval": "appr_complaint_resolution"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Complaint resolution was rejected by the customer service manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Complaint resolved, approved remedy executed, and customer notified"
+      }
+    }
+  ]
+}

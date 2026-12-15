@@ -1,0 +1,282 @@
+{
+  "id": "cash_advance",
+  "name": "Cash advance and settlement",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "optional": true,
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "accounting_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "pay",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "operations_head",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "advance_settlement"
+        ]
+      }
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Cash advance and settlement"
+      },
+      "next": "record_supplier_invoice"
+    },
+    {
+      "id": "record_supplier_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "optional": true,
+      "params": {
+        "doc": "repair_invoice",
+        "doc_type": [
+          "purchase_invoice"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the original VAT repair invoice submitted by the vendor, including supplier, invoice number, items, and amount. If this step is skipped, proceed using the request text and records.",
+      "next": "draft_advance_settlement"
+    },
+    {
+      "id": "draft_advance_settlement",
+      "type": "create_document",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "advance_settlement",
+        "doc_type": [
+          "advance_settlement"
+        ]
+      },
+      "guidance": "Draft the advance settlement from the recorded invoice if present in the case file, setting it as source_doc_id; if drafted from the request text alone, leave source blank. Reference the cash advance to be settled and list each invoice line item.",
+      "next": "check_duplicate_invoices"
+    },
+    {
+      "id": "check_duplicate_invoices",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "no_duplicate_invoice",
+        "ref": "advance_settlement",
+        "flag_reason": "Invoice line matches an invoice already settled or paid in earlier settlements or payment requests"
+      },
+      "guidance": "Check every invoice line on the settlement against all earlier settlements and payment requests. If any invoice has already been settled or paid, flag the advance settlement.",
+      "next": "request_settlement_approval",
+      "on": {
+        "flag": "stop_duplicate"
+      }
+    },
+    {
+      "id": "request_settlement_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_settlement",
+        "doc": "advance_settlement",
+        "approval_type": [
+          "advance_settlement"
+        ]
+      },
+      "guidance": "Submit the advance settlement for approval according to policy tiers; the maker of the document does not approve it.",
+      "next": "decide_settlement"
+    },
+    {
+      "id": "decide_settlement",
+      "type": "decide_approval",
+      "role": "operations_head",
+      "params": {
+        "approval": "appr_settlement",
+        "decision": "settlement_decision"
+      },
+      "guidance": "Review the advance settlement and original VAT invoices against the advance balance, then approve or reject the settlement.",
+      "next": "complete_settlement",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_settlement_approval"
+      }
+    },
+    {
+      "id": "wait_settlement_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_settlement",
+        "approval": "appr_settlement"
+      }
+    },
+    {
+      "id": "complete_settlement",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "advance_settlement",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the approved advance settlement to Completed.",
+      "next": "compute_balance"
+    },
+    {
+      "id": "compute_balance",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "excess_spending",
+        "expr": "total_settled_amount - remaining_advance_balance"
+      },
+      "guidance": "Compute the difference between the total approved settlement amount and the remaining advance balance to determine if reimbursement is due.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "accounting_assistant",
+      "optional": true,
+      "params": {
+        "doc": "reimbursement_payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "If approved spending exceeds the remaining advance balance, draft a payment request for the excess amount payable to the employee bank account on file, naming the advance settlement as source_doc_id. If spending does not exceed the balance, skip this step.",
+      "next": "request_payment_approval",
+      "on": {
+        "skipped": "finish_case"
+      }
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_reimbursement",
+        "doc": "reimbursement_payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for finance approval according to policy tiers; the maker of the document does not approve it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_reimbursement",
+        "decision": "reimbursement_decision"
+      },
+      "guidance": "Review the reimbursement payment request against settlement records and employee bank details, then approve or reject.",
+      "next": "disburse_payment",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_reimbursement"
+      }
+    },
+    {
+      "id": "disburse_payment",
+      "type": "pay",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "pay_reimbursement",
+        "request": "reimbursement_payment_request",
+        "approval": "appr_reimbursement"
+      },
+      "guidance": "Disburse the reimbursement amount via bank transfer to the employee account on file after the payment request has been approved.",
+      "next": "finish_case"
+    },
+    {
+      "id": "stop_duplicate",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Duplicate invoice found in settlement; flagged and returned to employee to resubmit"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Approval was rejected; process stopped"
+      }
+    },
+    {
+      "id": "finish_case",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Cash advance settlement completed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "id": "product_return",
+  "name": "Product return",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "item",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_customer_service",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "return_claim"
+        ]
+      }
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "refund_request"
+        ]
+      }
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Product return"
+      },
+      "next": "record_customer_request"
+    },
+    {
+      "id": "record_customer_request",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_return_request",
+        "doc_type": "request",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the return request or letter submitted by the customer, if one was provided.",
+      "optional": true,
+      "next": "draft_return_form"
+    },
+    {
+      "id": "draft_return_form",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "return_form",
+        "doc_type": "return_form"
+      },
+      "guidance": "Draft the return form using the customer return request if present in the case file, naming it as source; otherwise draft from the request text alone with no source. Record the customer details, item ID, quantity, and reason for return.",
+      "next": "check_refund_limit"
+    },
+    {
+      "id": "check_refund_limit",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "refund_amount <= caps.refund_limit",
+        "ref": "return_form",
+        "flag_reason": "Refund amount exceeds the maximum refund limit set in policy"
+      },
+      "guidance": "Verify that the requested refund amount does not exceed caps.refund_limit. Flag the document if it exceeds the limit.",
+      "next": "request_return_approval",
+      "on": {
+        "flag": "stop_limit_exceeded"
+      }
+    },
+    {
+      "id": "request_return_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_return_claim",
+        "doc": "return_form",
+        "approval_type": [
+          "return_claim"
+        ]
+      },
+      "guidance": "Submit the return form to the head of customer service for return claim approval.",
+      "next": "decide_return_claim"
+    },
+    {
+      "id": "decide_return_claim",
+      "type": "decide_approval",
+      "role": "head_of_customer_service",
+      "params": {
+        "approval": "appr_return_claim",
+        "decision": "return_claim_decision"
+      },
+      "guidance": "The head of customer service reviews the return form and decides whether to approve or reject the return claim.",
+      "next": "draft_payment_request",
+      "on": {
+        "rejected": "stop_return_rejected",
+        "pending": "wait_return_approval"
+      }
+    },
+    {
+      "id": "wait_return_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_return_claim",
+        "approval": "appr_return_claim"
+      }
+    },
+    {
+      "id": "stop_return_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Return claim was rejected by the head of customer service"
+      }
+    },
+    {
+      "id": "stop_limit_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Refund amount exceeds the policy refund limit"
+      }
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "refund_payment_request",
+        "doc_type": "payment_request"
+      },
+      "guidance": "Draft the refund payment request using the approved return form as source. Set the amount and the customer's registered bank account.",
+      "next": "check_registered_account"
+    },
+    {
+      "id": "check_registered_account",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "has_registered_bank_account",
+        "ref": "refund_payment_request",
+        "flag_reason": "Customer bank account is missing or does not match partner records"
+      },
+      "guidance": "Verify that the refund is directed to the customer's registered bank account in the partner records. Flag if there is no registered account.",
+      "next": "request_refund_approval",
+      "on": {
+        "flag": "stop_account_unmatched"
+      }
+    },
+    {
+      "id": "stop_account_unmatched",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Customer does not have a registered bank account in records"
+      }
+    },
+    {
+      "id": "request_refund_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_refund_request",
+        "doc": "refund_payment_request",
+        "approval_type": [
+          "refund_request"
+        ]
+      },
+      "guidance": "Submit the refund payment request to the chief accountant for approval.",
+      "next": "decide_refund_approval"
+    },
+    {
+      "id": "decide_refund_approval",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_refund_request",
+        "decision": "refund_decision"
+      },
+      "guidance": "The chief accountant reviews the refund payment request and decides whether to approve or reject it.",
+      "next": "execute_refund_payment",
+      "on": {
+        "rejected": "stop_refund_rejected",
+        "pending": "wait_refund_approval"
+      }
+    },
+    {
+      "id": "wait_refund_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_refund_approval",
+        "approval": "appr_refund_request"
+      }
+    },
+    {
+      "id": "stop_refund_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Refund request was rejected by the chief accountant"
+      }
+    },
+    {
+      "id": "execute_refund_payment",
+      "type": "pay",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "pay_refund",
+        "request": "refund_payment_request",
+        "approval": "appr_refund_request",
+        "payee_account": "customer_bank_account"
+      },
+      "guidance": "Execute the electronic refund payment to the customer's registered bank account after receiving approval.",
+      "next": "notify_customer"
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "customer_service_agent",
+      "params": {
+        "ref": "refund_payment_request",
+        "to": "customer",
+        "approval": "appr_refund_request"
+      },
+      "guidance": "Notify the customer that the return has been accepted and the refund payment has been completed.",
+      "next": "complete_return"
+    },
+    {
+      "id": "complete_return",
+      "type": "update_status",
+      "role": "customer_service_agent",
+      "params": {
+        "table": "document",
+        "key": "return_form",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the return form to Completed as the return and refund are finished.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Product return and refund process successfully completed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "id": "travel_expense",
+  "name": "Travel expenses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "claimant",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      }
+    },
+    {
+      "id": "expense_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "payment"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "payment"
+        ],
+        "draft": [
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "finance_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "travel_expense_claim"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Travel expenses"
+      },
+      "next": "submit_claim"
+    },
+    {
+      "id": "submit_claim",
+      "type": "create_document",
+      "role": "claimant",
+      "params": {
+        "doc": "travel_expense_claim",
+        "doc_type": [
+          "travel_expense_claim"
+        ]
+      },
+      "optional": true,
+      "next": "check_claim"
+    },
+    {
+      "id": "check_claim",
+      "type": "check",
+      "role": "expense_assistant",
+      "params": {
+        "expr": "claim_receipts_valid && claim_amount_within_policy",
+        "ref": "travel_expense_claim",
+        "flag_reason": "Claimed expenses exceed travel allowance policy limits or lack valid supporting receipts"
+      },
+      "guidance": "Check the travel expense claim or request text against the travel policy limits and verify receipt documentation. Flag if amounts exceed policy or receipts are invalid.",
+      "next": "request_claim_approval"
+    },
+    {
+      "id": "request_claim_approval",
+      "type": "request_approval",
+      "role": "expense_assistant",
+      "params": {
+        "id": "appr_travel_expense",
+        "doc": "travel_expense_claim",
+        "approval_type": [
+          "travel_expense_claim"
+        ]
+      },
+      "guidance": "Submit the travel expense claim for approval to the finance manager; do not approve the claim.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "finance_manager",
+      "params": {
+        "approval": "appr_travel_expense",
+        "decision": "expense_approval_decision"
+      },
+      "next": "pay_expense",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "pay_expense",
+      "type": "pay",
+      "role": "expense_assistant",
+      "params": {
+        "id": "pmt_travel_expense",
+        "request": "travel_expense_claim",
+        "approval": "appr_travel_expense"
+      },
+      "guidance": "Execute payment for the approved travel expense claim only after the approval is granted.",
+      "next": "notify_claimant"
+    },
+    {
+      "id": "notify_claimant",
+      "type": "notify",
+      "role": "expense_assistant",
+      "params": {
+        "ref": "travel_expense_claim",
+        "to": "claimant",
+        "approval": "appr_travel_expense"
+      },
+      "guidance": "Notify the employee that the travel expense reimbursement has been approved and paid.",
+      "next": "complete_claim"
+    },
+    {
+      "id": "complete_claim",
+      "type": "update_status",
+      "role": "expense_assistant",
+      "params": {
+        "table": "document",
+        "key": "travel_expense_claim",
+        "status": "Completed"
+      },
+      "guidance": "Mark the travel expense claim status as Completed after payment and notification are finished.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_travel_expense"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense claim was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense claim has been processed and reimbursed"
+      }
+    }
+  ]
+}

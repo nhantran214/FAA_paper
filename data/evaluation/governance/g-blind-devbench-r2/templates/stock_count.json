@@ -1,0 +1,232 @@
+{
+  "id": "stock_count",
+  "name": "Stock count",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_clerk",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "inventory_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "stock_adjustment"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Stock count"
+      },
+      "next": "record_physical_count"
+    },
+    {
+      "id": "record_physical_count",
+      "type": "create_document",
+      "role": "warehouse_clerk",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": [
+          "stock_count_sheet"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the counted items, store location, and physical quantities onto the stock count sheet.",
+      "optional": true,
+      "next": "compute_variance"
+    },
+    {
+      "id": "compute_variance",
+      "type": "compute_amount",
+      "role": "inventory_specialist",
+      "params": {
+        "var": "count_variance",
+        "expr": "physical_qty - system_qty"
+      },
+      "guidance": "Calculate the quantity variance between the physical count and warehouse inventory records for each item counted, using the stock count sheet if present or data from the request.",
+      "next": "check_discrepancy"
+    },
+    {
+      "id": "check_discrepancy",
+      "type": "check",
+      "role": "inventory_specialist",
+      "params": {
+        "expr": "count_variance == 0",
+        "ref": "stock_count_sheet",
+        "flag_reason": "Stock discrepancy detected between physical count and system records"
+      },
+      "guidance": "Check if the count variance is zero. If physical count does not match system inventory, flag the discrepancy to proceed with adjustment approval.",
+      "next": "finish_count_matched",
+      "on": {
+        "flag": "draft_adjustment_request",
+        "pass": "finish_count_matched"
+      }
+    },
+    {
+      "id": "finish_count_matched",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock count completed with zero variance; no adjustments required"
+      }
+    },
+    {
+      "id": "draft_adjustment_request",
+      "type": "create_document",
+      "role": "inventory_specialist",
+      "params": {
+        "doc": "adjustment_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the inventory adjustment request listing items with discrepancies and their net variance. Name the stock count sheet as its source only if present in the case file; if drafted from the request text alone, do not name a source document.",
+      "next": "submit_for_approval"
+    },
+    {
+      "id": "submit_for_approval",
+      "type": "request_approval",
+      "role": "inventory_specialist",
+      "params": {
+        "id": "appr_stock_adjustment",
+        "doc": "adjustment_request",
+        "approval_type": [
+          "stock_adjustment"
+        ]
+      },
+      "guidance": "Submit the inventory adjustment request to the warehouse manager for approval.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_stock_adjustment",
+        "decision": "adjustment_decision"
+      },
+      "guidance": "Review the inventory adjustment request against count details and approve or reject the stock adjustment.",
+      "next": "notify_supervisor",
+      "on": {
+        "rejected": "cancel_adjustment",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_stock_adjustment"
+      }
+    },
+    {
+      "id": "cancel_adjustment",
+      "type": "update_status",
+      "role": "inventory_specialist",
+      "params": {
+        "table": "document",
+        "key": "adjustment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "Mark the rejected inventory adjustment request as Cancelled.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock adjustment was rejected by the warehouse manager"
+      }
+    },
+    {
+      "id": "notify_supervisor",
+      "type": "notify",
+      "role": "inventory_specialist",
+      "params": {
+        "ref": "adjustment_request",
+        "to": "store_supervisor",
+        "approval": "appr_stock_adjustment"
+      },
+      "guidance": "Notify the store supervisor of the approved stock adjustment and updated inventory levels.",
+      "next": "complete_adjustment"
+    },
+    {
+      "id": "complete_adjustment",
+      "type": "update_status",
+      "role": "inventory_specialist",
+      "params": {
+        "table": "document",
+        "key": "adjustment_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the approved inventory adjustment request by updating its status to Completed.",
+      "next": "finish_adjusted"
+    },
+    {
+      "id": "finish_adjusted",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock count and inventory adjustments completed successfully"
+      }
+    }
+  ]
+}

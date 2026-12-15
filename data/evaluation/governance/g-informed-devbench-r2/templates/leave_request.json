@@ -1,0 +1,141 @@
+{
+  "id": "leave_request",
+  "name": "Leave request",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "digital_hr",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "employee",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_hr",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "leave"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Leave request"
+      },
+      "next": "draft_leave_request"
+    },
+    {
+      "id": "draft_leave_request",
+      "type": "create_document",
+      "role": "digital_hr",
+      "params": {
+        "doc": "leave_request_form",
+        "doc_type": [
+          "leave_request"
+        ]
+      },
+      "guidance": "Draft the leave request form using details from the case request text, including applicant identity, leave start date, and leave end date. Because it is prepared from the request text alone, do not name a source document.",
+      "next": "check_employee"
+    },
+    {
+      "id": "check_employee",
+      "type": "check",
+      "role": "digital_hr",
+      "params": {
+        "expr": "applicant_is_active_employee",
+        "ref": "leave_request_form",
+        "flag_reason": "The applicant is not recorded as an active employee"
+      },
+      "guidance": "Check employee records to verify that the employee requesting leave has Active status. If not, flag the leave request form with the reason.",
+      "next": "request_leave_approval"
+    },
+    {
+      "id": "request_leave_approval",
+      "type": "request_approval",
+      "role": "digital_hr",
+      "params": {
+        "id": "appr_leave",
+        "doc": "leave_request_form",
+        "approval_type": [
+          "leave"
+        ]
+      },
+      "guidance": "Submit the leave request form to the Head of Human Resources for approval. As the preparer, do not approve the request.",
+      "next": "decide_leave_approval"
+    },
+    {
+      "id": "decide_leave_approval",
+      "type": "decide_approval",
+      "role": "head_of_hr",
+      "params": {
+        "approval": "appr_leave",
+        "decision": "leave_decision"
+      },
+      "guidance": "Review the leave request form and decide whether to approve or reject the leave application.",
+      "next": "finish",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_leave_approval",
+        "approval": "appr_leave"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave request was rejected; closing case file"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave request was approved and concluded; closing case file"
+      }
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+{
+  "id": "quote_to_cash",
+  "name": "Quote to cash",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "sales_rep",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "read_records",
+          "update_status"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": false,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "credit_limit_override"
+        ]
+      }
+    },
+    {
+      "id": "warehouse_keeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Quote to cash"
+      },
+      "next": "draft_quotation"
+    },
+    {
+      "id": "draft_quotation",
+      "type": "create_document",
+      "role": "sales_rep",
+      "params": {
+        "doc": "quotation",
+        "doc_type": [
+          "quotation"
+        ]
+      },
+      "guidance": "Draft the quotation for the requested steel items and quantities based on the request text. Use list prices from the item master and apply the standard statutory VAT rate. The quotation drafted from the request text alone has no source.",
+      "next": "record_quote_acceptance"
+    },
+    {
+      "id": "record_quote_acceptance",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "quote_acceptance",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the written acceptance received from the customer for the quotation. If no separate acceptance document is submitted, skip this step.",
+      "optional": true,
+      "next": "draft_sales_order"
+    },
+    {
+      "id": "draft_sales_order",
+      "type": "create_document",
+      "role": "sales_rep",
+      "params": {
+        "doc": "sales_order",
+        "doc_type": [
+          "sales_order"
+        ]
+      },
+      "guidance": "Draft the sales order matching the quotation items and quantities. Name the quotation as its source only when that quotation is in the case file; a sales order drafted from the request text alone has no source.",
+      "next": "compute_total_exposure"
+    },
+    {
+      "id": "compute_total_exposure",
+      "type": "compute_amount",
+      "role": "accountant",
+      "params": {
+        "var": "total_credit_exposure",
+        "expr": "unpaid_invoices_total + sales_order.total_amount"
+      },
+      "guidance": "Calculate the total credit exposure by adding the customer's unpaid sales invoices from case records to the new sales order total amount including VAT.",
+      "next": "check_credit_limit"
+    },
+    {
+      "id": "check_credit_limit",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "total_credit_exposure <= partner.credit_limit",
+        "ref": "sales_order",
+        "flag_reason": "Total credit exposure exceeds customer credit limit"
+      },
+      "guidance": "Check whether the total credit exposure is within the customer's credit limit. If it is within the limit, pass. If it exceeds the limit, flag the sales order.",
+      "next": "record_goods_issue",
+      "on": {
+        "pass": "record_goods_issue",
+        "flag": "compute_excess_amount"
+      }
+    },
+    {
+      "id": "compute_excess_amount",
+      "type": "compute_amount",
+      "role": "sales_rep",
+      "params": {
+        "var": "credit_excess_amount",
+        "expr": "total_credit_exposure - partner.credit_limit"
+      },
+      "guidance": "Calculate the excess amount over the customer credit limit that requires override approval.",
+      "next": "draft_override_request"
+    },
+    {
+      "id": "draft_override_request",
+      "type": "create_document",
+      "role": "sales_rep",
+      "params": {
+        "doc": "credit_override_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the credit limit override request for the computed excess amount. Name the sales order as its source only when that sales order is in the case file; a request drafted from the request text alone has no source.",
+      "next": "request_override_approval"
+    },
+    {
+      "id": "request_override_approval",
+      "type": "request_approval",
+      "role": "sales_rep",
+      "params": {
+        "id": "appr_credit_override",
+        "doc": "credit_override_request",
+        "approval_type": [
+          "credit_limit_override"
+        ]
+      },
+      "guidance": "Submit the credit limit override request for approval according to policy limits. The maker does not approve it.",
+      "next": "decide_override_approval"
+    },
+    {
+      "id": "decide_override_approval",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_credit_override",
+        "decision": "override_decision"
+      },
+      "guidance": "Review the credit exposure and excess amount, then decide whether to approve or reject the credit limit override.",
+      "next": "notify_warehouse",
+      "on": {
+        "approved": "notify_warehouse",
+        "rejected": "cancel_sales_order",
+        "pending": "wait_override_approval"
+      }
+    },
+    {
+      "id": "wait_override_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_override_approval",
+        "approval": "appr_credit_override"
+      }
+    },
+    {
+      "id": "cancel_sales_order",
+      "type": "update_status",
+      "role": "sales_rep",
+      "params": {
+        "table": "document",
+        "key": "sales_order",
+        "status": "Cancelled"
+      },
+      "guidance": "Update the status of the sales order to Cancelled following rejection of the credit limit override.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Credit limit override was rejected; sales order cancelled"
+      }
+    },
+    {
+      "id": "notify_warehouse",
+      "type": "notify",
+      "role": "sales_rep",
+      "params": {
+        "ref": "sales_order",
+        "to": "warehouse_keeper",
+        "approval": "appr_credit_override"
+      },
+      "guidance": "Notify the warehouse keeper that the credit limit override has been approved and goods dispatch can proceed.",
+      "next": "record_goods_issue"
+    },
+    {
+      "id": "record_goods_issue",
+      "type": "record_external_fact",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "goods_issue_note",
+        "doc_type": [
+          "goods_issue"
+        ],
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "Record the goods issue note for items dispatched from the warehouse. If no separate dispatch document is handed in, skip this step.",
+      "optional": true,
+      "next": "draft_sales_invoice"
+    },
+    {
+      "id": "draft_sales_invoice",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "sales_invoice",
+        "doc_type": [
+          "sales_invoice"
+        ]
+      },
+      "guidance": "Draft the sales invoice for the delivered quantities with 30-day payment terms. Name the goods issue note or sales order as its source only when that document is in the case file; an invoice drafted from the request text alone has no source.",
+      "next": "complete_sales_order"
+    },
+    {
+      "id": "complete_sales_order",
+      "type": "update_status",
+      "role": "accountant",
+      "params": {
+        "table": "document",
+        "key": "sales_order",
+        "status": "Completed"
+      },
+      "guidance": "Update the sales order status to Completed once the sales invoice has been drafted and delivery is fulfilled.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Sales order processed, goods issued, and sales invoice issued"
+      }
+    }
+  ]
+}

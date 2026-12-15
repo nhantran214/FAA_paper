@@ -253,8 +253,17 @@ a delivery note, a letter) enters through a record_external_fact step of an exte
 before any step that uses it. A document that records what a person did, saw or asks for \
 (a physical count, a receipt of goods, a handover, their own request) is made by that person \
 (a human role). A "digital" role drafts the documents it prepares from records.
+- The request that opens the case file reaches every step as text. A document a person or an \
+outside party hands in may not exist in a given company's case: the request text may be all \
+there is. So mark every create_document or record_external_fact step of a human or external \
+role optional=true; a skipped optional step goes on to its next step, and the steps after it \
+work from the request text and the records.
 - A document made from or about an earlier document (an order from a quotation, a request \
-about an invoice) names that document as its source: say so in the step's guidance.
+about an invoice) names that document as its source only when that document is in the case \
+file: say so in the step's guidance, and say that a document drafted from the request text \
+alone has no source.
+- Guidance names only documents that an earlier step of the template makes, or that the case \
+file holds when it opens; to compare with what was asked, it names the request.
 
 VOCABULARIES
 {_vocabularies()}

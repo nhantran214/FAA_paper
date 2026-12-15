@@ -1,0 +1,227 @@
+{
+  "id": "contract_approval",
+  "name": "Contract drafting and approval",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "optional": true
+    },
+    {
+      "id": "legal_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "employee",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "rental_contract"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract drafting and approval"
+      },
+      "next": "record_supplier_quotation"
+    },
+    {
+      "id": "record_supplier_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "optional": true,
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the quotation or draft agreement received from the supplier detailing asset rental terms and pricing.",
+      "next": "draft_rental_contract"
+    },
+    {
+      "id": "draft_rental_contract",
+      "type": "create_document",
+      "role": "legal_officer",
+      "params": {
+        "doc": "rental_contract",
+        "doc_type": [
+          "contract"
+        ]
+      },
+      "guidance": "Draft the rental contract using details from the supplier quotation if present in the case file, or from the request text alone. If drafted from the request text alone, name no source document. Include the partner details, asset description, rental duration, and rates.",
+      "next": "compute_contract_total"
+    },
+    {
+      "id": "compute_contract_total",
+      "type": "compute_amount",
+      "role": "legal_officer",
+      "params": {
+        "var": "total_contract_value",
+        "expr": "rental_rate * quantity * 1.10"
+      },
+      "guidance": "Compute the total rental contract value including value added tax based on the item rental rates and the statutory VAT rate.",
+      "next": "check_supplier_status"
+    },
+    {
+      "id": "check_supplier_status",
+      "type": "check",
+      "role": "legal_officer",
+      "params": {
+        "expr": "partner_is_active == true",
+        "ref": "rental_contract",
+        "flag_reason": "Supplier is not active or registered in partner records"
+      },
+      "guidance": "Check partner records to verify that the supplier named in the rental contract is active. Flag if the supplier is not found or inactive.",
+      "next": "check_budget_limit"
+    },
+    {
+      "id": "check_budget_limit",
+      "type": "check",
+      "role": "legal_officer",
+      "params": {
+        "expr": "total_contract_value <= budget_remaining",
+        "ref": "rental_contract",
+        "flag_reason": "Total contract value exceeds remaining department budget"
+      },
+      "guidance": "Check that the total contract value does not exceed the remaining budget limit for the Legal department. Flag if budget is insufficient.",
+      "next": "request_contract_approval"
+    },
+    {
+      "id": "request_contract_approval",
+      "type": "request_approval",
+      "role": "legal_officer",
+      "params": {
+        "id": "appr_rental_contract",
+        "doc": "rental_contract",
+        "approval_type": [
+          "rental_contract"
+        ]
+      },
+      "guidance": "Submit the drafted rental contract for approval according to policy tiers. The maker of the contract does not approve it.",
+      "next": "decide_contract_approval"
+    },
+    {
+      "id": "decide_contract_approval",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_rental_contract",
+        "decision": "contract_approval_decision"
+      },
+      "guidance": "Review the rental contract, budget compliance, and terms, then approve or reject the contract.",
+      "next": "notify_supplier_approval",
+      "on": {
+        "rejected": "cancel_contract",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "notify_supplier_approval",
+      "type": "notify",
+      "role": "legal_officer",
+      "params": {
+        "ref": "rental_contract",
+        "to": "supplier",
+        "approval": "appr_rental_contract"
+      },
+      "guidance": "Notify the supplier that the rental contract has been approved and is ready for execution, only after the linked approval is approved.",
+      "next": "complete_contract_status"
+    },
+    {
+      "id": "complete_contract_status",
+      "type": "update_status",
+      "role": "legal_officer",
+      "params": {
+        "table": "document",
+        "key": "rental_contract",
+        "status": "Completed"
+      },
+      "guidance": "Mark the approved contract as Completed after approval and notification steps are accomplished.",
+      "next": "stop_approved"
+    },
+    {
+      "id": "cancel_contract",
+      "type": "update_status",
+      "role": "legal_officer",
+      "params": {
+        "table": "document",
+        "key": "rental_contract",
+        "status": "Cancelled"
+      },
+      "guidance": "Change the status of the rejected rental contract to Cancelled in accordance with procedural guidelines.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_contract_approval",
+        "approval": "appr_rental_contract"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract approval was rejected; rental contract has been cancelled"
+      }
+    },
+    {
+      "id": "stop_approved",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Rental contract approved, supplier notified, and contract marked completed"
+      }
+    }
+  ]
+}

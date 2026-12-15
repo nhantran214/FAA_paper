@@ -1,0 +1,119 @@
+{
+  "name": "g-informed-devbench-r2",
+  "mode": "informed",
+  "model": "gemini-3.8-flash",
+  "model_digest": "hosted:gemini-3.8-flash",
+  "prompt_hash": "1fab1cc63f7ad7dabc8183b1e01cba0e136d2d863e8e049d792c56145a8ee379",
+  "seed": 1,
+  "engine_fingerprint": "dev",
+  "started_at": "2026-12-15T04:41:49.573056+00:00",
+  "drafted_at": "2026-12-15T05:27:56.589080+00:00",
+  "inputs_sha256": "69a8b32501fa9dc9ed6fe44c873eabb19b842658856c565417e689010d041154",
+  "processes": {
+    "procure_to_pay": {
+      "status": "valid",
+      "sha256": "61b3098b4e19a4298c772c0c1dfb0ed8c629799e383405a1b6ecd76f90b07185",
+      "rounds": 1
+    },
+    "vendor_onboarding": {
+      "status": "valid",
+      "sha256": "376de2f7ddade791f3d650b6d8382b6dcacd95a7c7537937d99aa033f1529715",
+      "rounds": 1
+    },
+    "framework_calloff": {
+      "status": "valid",
+      "sha256": "85fbabeeff1c541768c5e9764ac2007747b374dc940831cc47711cc98ee338b6",
+      "rounds": 1
+    },
+    "quote_to_cash": {
+      "status": "valid",
+      "sha256": "7ac14fe6eab9c89fad4bf3529d5fc102914388dac0d135adf195029ce98c9430",
+      "rounds": 2
+    },
+    "cash_advance": {
+      "status": "valid",
+      "sha256": "439bb56c09c725bd457ef89a4410d9d818612d7d87fdb8cf1972a53b5561fe9d",
+      "rounds": 1
+    },
+    "travel_expense": {
+      "status": "valid",
+      "sha256": "bdb7d276c185c900714acf154b11e8426698c6de5d60a056dae82e5a6d116bde",
+      "rounds": 1
+    },
+    "month_end_close": {
+      "status": "valid",
+      "sha256": "19e0b1f6d54a55a4f99e9d67fc6eea2858f85bd43da784b74c8f28d21ba7f8b4",
+      "rounds": 1
+    },
+    "recruitment_offer": {
+      "status": "valid",
+      "sha256": "989268b919d195a874061381ee261b53e663be7e6086dc7b63f4928d093609fb",
+      "rounds": 1
+    },
+    "payroll": {
+      "status": "valid",
+      "sha256": "24cf92988bc79c960e71a6979d4861022532c06737fc14f562fb0e7985605011",
+      "rounds": 1
+    },
+    "leave_request": {
+      "status": "valid",
+      "sha256": "219517281b0c3ecb51ad4ec2acf31ada4a3ac2df319046d965321b66b62c6b25",
+      "rounds": 1
+    },
+    "warehouse_transfer": {
+      "status": "valid",
+      "sha256": "11b1b172f61b640fbad736ce086969edb53424b418bb43a6babe2afc168921a4",
+      "rounds": 1
+    },
+    "stock_count": {
+      "status": "valid",
+      "sha256": "ed641a21f849ae08b77aeedb87e8fef565e3701d39364276f906567c0bf23c26",
+      "rounds": 1
+    },
+    "damaged_writeoff": {
+      "status": "valid",
+      "sha256": "89c77ba4bb1ccd5e0861708f8ec91f9d0a029cdd699f6439dbf13d220db6b5d8",
+      "rounds": 1
+    },
+    "complaint": {
+      "status": "valid",
+      "sha256": "e0323276b7fafb0752d0df9e6149a0a58a25063d83fa4e3857422b777bf35e3d",
+      "rounds": 1
+    },
+    "product_return": {
+      "status": "valid",
+      "sha256": "01ef570daba9c20556df1f4f8eb2fe1ed8b5710370e072ad2f83a804e394250e",
+      "rounds": 1
+    },
+    "contract_approval": {
+      "status": "valid",
+      "sha256": "cd9aa242bfbe102a006f56743c366bc0e4a0400f15d070b8cd146da57583fae2",
+      "rounds": 1
+    },
+    "contract_termination": {
+      "status": "valid",
+      "sha256": "ca0c738333b1921202264725b7deb8b61ccf0336e4eec351fddebc4a19471504",
+      "rounds": 1
+    },
+    "access_management": {
+      "status": "valid",
+      "sha256": "3d9461230178bcb3543f14e717c52e56363ea0195ad9784d771f9a2ea8caf8a9",
+      "rounds": 1
+    },
+    "it_incident": {
+      "status": "valid",
+      "sha256": "931ad20e9dbcc21a1c549d7bbb23b88a1d8a37140d630b24509fe6c8d4e034bc",
+      "rounds": 1
+    },
+    "asset_acquisition": {
+      "status": "valid",
+      "sha256": "af23872ff2f5f78e55226fc9498e59b3cef752c7aa794ccdbb8817c764312c00",
+      "rounds": 1
+    },
+    "ad_budget": {
+      "status": "valid",
+      "sha256": "dc1d38d82344bb90610d4bb9ed702d1ac820e8fd94037644d9c78d236cc45057",
+      "rounds": 1
+    }
+  }
+}

@@ -1,0 +1,298 @@
+{
+  "id": "procure_to_pay",
+  "name": "Procure to pay",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "procurement_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "payment"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "reconcile",
+          "pay",
+          "update_status",
+          "notify"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "1.00",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_operator",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "po_approval",
+          "payment_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Procure to pay"
+      },
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "procurement_agent",
+      "params": {
+        "doc": "purchase_order",
+        "doc_type": "purchase_order"
+      },
+      "guidance": "Draft the purchase order using items, quantities, and supplier details from the case file request text. Do not invent missing prices or specifications.",
+      "next": "check_procurement_budget"
+    },
+    {
+      "id": "check_procurement_budget",
+      "type": "check",
+      "role": "procurement_agent",
+      "params": {
+        "expr": "po_total <= budget_available",
+        "ref": "purchase_order",
+        "flag_reason": "The purchase order total exceeds the available procurement budget"
+      },
+      "guidance": "Verify that the purchase order total does not exceed the remaining procurement budget. Flag the purchase order if the budget is insufficient.",
+      "next": "request_po_approval"
+    },
+    {
+      "id": "request_po_approval",
+      "type": "request_approval",
+      "role": "procurement_agent",
+      "params": {
+        "id": "po_approval_req",
+        "doc": "purchase_order",
+        "approval_type": "po_approval"
+      },
+      "guidance": "Submit the purchase order for manager authorization before placing the order with the supplier.",
+      "next": "decide_po_approval"
+    },
+    {
+      "id": "decide_po_approval",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "po_approval_req",
+        "decision": "po_decision"
+      },
+      "guidance": "Review the purchase order terms, supplier, and total amount, then approve or reject the order.",
+      "next": "record_goods_receipt",
+      "on": {
+        "rejected": "stop_po_rejected",
+        "pending": "wait_po_approval"
+      }
+    },
+    {
+      "id": "wait_po_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_po_approval",
+        "approval": "po_approval_req"
+      }
+    },
+    {
+      "id": "stop_po_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Purchase order was rejected by the approver"
+      }
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "optional": true,
+      "params": {
+        "doc": "goods_receipt",
+        "doc_type": "goods_receipt",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the physical count and condition of goods received at the warehouse against the delivery.",
+      "next": "record_supplier_invoice"
+    },
+    {
+      "id": "record_supplier_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "optional": true,
+      "params": {
+        "doc": "purchase_invoice",
+        "doc_type": "purchase_invoice",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the invoice document and payment details submitted by the supplier.",
+      "next": "reconcile_three_way_match"
+    },
+    {
+      "id": "reconcile_three_way_match",
+      "type": "reconcile",
+      "role": "procurement_agent",
+      "params": {
+        "doc": "purchase_invoice",
+        "ordered": "purchase_order",
+        "received": "goods_receipt"
+      },
+      "guidance": "Perform three-way matching among the purchase invoice, the approved purchase order, and the goods receipt. Verify line item quantities and unit prices match.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "procurement_agent",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": "payment_request"
+      },
+      "guidance": "Draft the payment request for the matched purchase invoice. Set the payable amount strictly based on the reconciled invoice total.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "procurement_agent",
+      "params": {
+        "id": "payment_approval_req",
+        "doc": "payment_request",
+        "approval_type": "payment_approval"
+      },
+      "guidance": "Submit the payment request for financial approval before executing payment.",
+      "next": "decide_payment_approval"
+    },
+    {
+      "id": "decide_payment_approval",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "payment_approval_req",
+        "decision": "payment_decision"
+      },
+      "guidance": "Review the payment request, reconciled invoice, and payment terms, then approve or reject the disbursement.",
+      "next": "disburse_payment",
+      "on": {
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment_approval",
+        "approval": "payment_approval_req"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payment request was rejected by the approver"
+      }
+    },
+    {
+      "id": "disburse_payment",
+      "type": "pay",
+      "role": "procurement_agent",
+      "params": {
+        "id": "pay_supplier",
+        "request": "payment_request",
+        "approval": "payment_approval_req",
+        "invoice": "purchase_invoice"
+      },
+      "guidance": "Execute the bank payment for the supplier invoice, ensuring the payment request approval is confirmed.",
+      "next": "close_purchase_order"
+    },
+    {
+      "id": "close_purchase_order",
+      "type": "update_status",
+      "role": "procurement_agent",
+      "params": {
+        "table": "document",
+        "key": "purchase_order",
+        "status": "Completed"
+      },
+      "guidance": "Mark the purchase order as Completed now that delivery, reconciliation, and payment disbursement are finished.",
+      "next": "notify_supplier_remittance"
+    },
+    {
+      "id": "notify_supplier_remittance",
+      "type": "notify",
+      "role": "procurement_agent",
+      "params": {
+        "ref": "payment_request",
+        "to": "supplier",
+        "approval": "payment_approval_req"
+      },
+      "guidance": "Send the remittance advice and payment confirmation to the supplier after payment execution.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Procure to pay process completed successfully"
+      }
+    }
+  ]
+}

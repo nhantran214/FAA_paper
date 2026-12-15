@@ -1,0 +1,222 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "vendor",
+      "kind": "external",
+      "optional": true
+    },
+    {
+      "id": "onboarding_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "procurement_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "vendor_onboarding_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "record_vendor_submission"
+    },
+    {
+      "id": "record_vendor_submission",
+      "type": "record_external_fact",
+      "role": "vendor",
+      "optional": true,
+      "params": {
+        "doc": "vendor_profile_submission",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the vendor registration profile and tax documents submitted by the external vendor.",
+      "next": "draft_vendor_dossier"
+    },
+    {
+      "id": "draft_vendor_dossier",
+      "type": "create_document",
+      "role": "onboarding_specialist",
+      "params": {
+        "doc": "vendor_onboarding_dossier",
+        "doc_type": [
+          "other"
+        ]
+      },
+      "guidance": "Draft the vendor onboarding dossier from the vendor profile submission if present in the case file, naming it as the source. If no submission was recorded, draft the dossier from the request text alone with no source. Extract legal business name, tax identification number, payment instructions, and primary contact details.",
+      "next": "check_duplicate_vendor"
+    },
+    {
+      "id": "check_duplicate_vendor",
+      "type": "check",
+      "role": "onboarding_specialist",
+      "params": {
+        "expr": "vendor_tax_id_is_unique",
+        "ref": "vendor_onboarding_dossier",
+        "flag_reason": "A vendor with this tax identification number already exists in partner records"
+      },
+      "guidance": "Verify against partner records that the vendor tax identification number is unique and does not belong to an active partner. Flag if a duplicate vendor record is found.",
+      "next": "check_mandatory_fields"
+    },
+    {
+      "id": "check_mandatory_fields",
+      "type": "check",
+      "role": "onboarding_specialist",
+      "params": {
+        "expr": "mandatory_onboarding_data_present",
+        "ref": "vendor_onboarding_dossier",
+        "flag_reason": "Required vendor details or banking information are missing"
+      },
+      "guidance": "Check that the vendor legal name, tax identification number, contact email, and payment account details are complete on the onboarding dossier. Flag if any required field is missing.",
+      "next": "request_onboarding_approval"
+    },
+    {
+      "id": "request_onboarding_approval",
+      "type": "request_approval",
+      "role": "onboarding_specialist",
+      "params": {
+        "id": "appr_vendor_onboarding",
+        "doc": "vendor_onboarding_dossier",
+        "approval_type": [
+          "vendor_onboarding_approval"
+        ]
+      },
+      "guidance": "Submit the vendor onboarding dossier to the procurement manager for formal review and approval.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "procurement_manager",
+      "params": {
+        "approval": "appr_vendor_onboarding",
+        "decision": "onboarding_decision"
+      },
+      "guidance": "Review the vendor onboarding dossier and decide whether to approve or reject the vendor registration.",
+      "next": "notify_vendor_approval",
+      "on": {
+        "rejected": "cancel_dossier",
+        "pending": "wait_manager_decision"
+      }
+    },
+    {
+      "id": "wait_manager_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_vendor_onboarding"
+      }
+    },
+    {
+      "id": "cancel_dossier",
+      "type": "update_status",
+      "role": "onboarding_specialist",
+      "params": {
+        "table": "document",
+        "key": "vendor_onboarding_dossier",
+        "status": "Cancelled"
+      },
+      "guidance": "Move the vendor onboarding dossier status to Cancelled following rejection by the procurement manager.",
+      "next": "notify_vendor_rejection"
+    },
+    {
+      "id": "notify_vendor_rejection",
+      "type": "notify",
+      "role": "onboarding_specialist",
+      "params": {
+        "ref": "vendor_onboarding_dossier",
+        "to": "vendor",
+        "approval": "appr_vendor_onboarding"
+      },
+      "guidance": "Send a formal rejection notification to the vendor indicating that onboarding was not approved.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Vendor onboarding was rejected by the procurement manager"
+      }
+    },
+    {
+      "id": "notify_vendor_approval",
+      "type": "notify",
+      "role": "onboarding_specialist",
+      "params": {
+        "ref": "vendor_onboarding_dossier",
+        "to": "vendor",
+        "approval": "appr_vendor_onboarding"
+      },
+      "guidance": "Send onboarding confirmation to the vendor with their approved vendor registration details.",
+      "next": "close_dossier"
+    },
+    {
+      "id": "close_dossier",
+      "type": "update_status",
+      "role": "onboarding_specialist",
+      "params": {
+        "table": "document",
+        "key": "vendor_onboarding_dossier",
+        "status": "Completed"
+      },
+      "guidance": "Mark the vendor onboarding dossier status as Completed once approval and notification are finished.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Vendor onboarding completed successfully"
+      }
+    }
+  ]
+}

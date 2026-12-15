@@ -1,0 +1,275 @@
+{
+  "id": "warehouse_transfer",
+  "name": "Transfer between warehouses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_head",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "stock_transfer"
+        ]
+      }
+    },
+    {
+      "id": "management_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "transfer_adjustment"
+        ]
+      }
+    },
+    {
+      "id": "receiving_storekeeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Transfer between warehouses"
+      },
+      "next": "draft_transfer_slip"
+    },
+    {
+      "id": "draft_transfer_slip",
+      "type": "create_document",
+      "role": "warehouse_assistant",
+      "params": {
+        "doc": "goods_issue",
+        "doc_type": "goods_issue"
+      },
+      "guidance": "Draft the internal transfer slip (goods_issue) valued at cost from the replenishment plan. If a replenishment plan document is in the case file, name it as the source; if drafted from the request text alone, it has no source.",
+      "next": "request_transfer_approval"
+    },
+    {
+      "id": "request_transfer_approval",
+      "type": "request_approval",
+      "role": "warehouse_assistant",
+      "params": {
+        "id": "appr_stock_transfer",
+        "doc": "goods_issue",
+        "approval_type": "stock_transfer"
+      },
+      "guidance": "Submit the internal transfer slip for stock transfer approval before goods leave the sending warehouse.",
+      "next": "decide_stock_transfer"
+    },
+    {
+      "id": "decide_stock_transfer",
+      "type": "decide_approval",
+      "role": "warehouse_head",
+      "params": {
+        "approval": "appr_stock_transfer",
+        "decision": "transfer_decision"
+      },
+      "guidance": "Review the internal transfer slip and approve or reject the stock transfer before goods leave.",
+      "next": "record_goods_receipt",
+      "on": {
+        "rejected": "stop_transfer_rejected",
+        "pending": "wait_stock_transfer"
+      }
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "create_document",
+      "role": "receiving_storekeeper",
+      "params": {
+        "doc": "goods_receipt",
+        "doc_type": "goods_receipt",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Count pallets upon arrival and record the counted quantities, not the slip quantities, on the goods receipt.",
+      "optional": true,
+      "next": "reconcile_transfer"
+    },
+    {
+      "id": "reconcile_transfer",
+      "type": "reconcile",
+      "role": "warehouse_assistant",
+      "params": {
+        "doc": "goods_receipt",
+        "ordered": "goods_issue",
+        "received": "goods_receipt"
+      },
+      "guidance": "Compare the counted quantities on the goods receipt against the internal transfer slip item by item to identify discrepancies. If no separate goods receipt document exists, compare from the request text.",
+      "next": "check_quantities"
+    },
+    {
+      "id": "check_quantities",
+      "type": "check",
+      "role": "warehouse_assistant",
+      "params": {
+        "expr": "receipt_quantities_match_transfer_slip",
+        "ref": "goods_receipt",
+        "flag_reason": "Counted goods receipt quantities do not match internal transfer slip quantities"
+      },
+      "guidance": "Verify that all counted item quantities on the receipt match the transfer slip. If any quantity differs, flag the goods receipt.",
+      "next": "close_goods_receipt",
+      "on": {
+        "flag": "draft_transfer_adjustment"
+      }
+    },
+    {
+      "id": "draft_transfer_adjustment",
+      "type": "create_document",
+      "role": "warehouse_assistant",
+      "params": {
+        "doc": "transfer_adjustment_slip",
+        "doc_type": "goods_issue"
+      },
+      "guidance": "Draft a supplementary transfer slip or return slip (goods_issue) for the quantity difference valued at cost, without editing the original slip. Name the original goods issue as the source document if present in the case file; if drafted from request text alone, it has no source.",
+      "next": "compute_adjustment_amount"
+    },
+    {
+      "id": "compute_adjustment_amount",
+      "type": "compute_amount",
+      "role": "warehouse_assistant",
+      "params": {
+        "var": "adjustment_total_cost",
+        "expr": "adjustment_qty * unit_cost"
+      },
+      "guidance": "Calculate the total cost of the transfer adjustment by multiplying adjustment quantities by unit cost at cost value.",
+      "next": "request_adjustment_approval"
+    },
+    {
+      "id": "request_adjustment_approval",
+      "type": "request_approval",
+      "role": "warehouse_assistant",
+      "params": {
+        "id": "appr_transfer_adjustment",
+        "doc": "transfer_adjustment_slip",
+        "approval_type": "transfer_adjustment"
+      },
+      "guidance": "Request approval for the transfer adjustment slip.",
+      "next": "decide_transfer_adjustment"
+    },
+    {
+      "id": "decide_transfer_adjustment",
+      "type": "decide_approval",
+      "role": "management_approver",
+      "params": {
+        "approval": "appr_transfer_adjustment",
+        "decision": "adjustment_decision"
+      },
+      "guidance": "Review and decide the transfer adjustment approval: warehouse head up to 20,000,000 VND at cost, or director above that amount.",
+      "next": "close_goods_receipt",
+      "on": {
+        "rejected": "stop_adjustment_rejected",
+        "pending": "wait_adjustment_approval"
+      }
+    },
+    {
+      "id": "close_goods_receipt",
+      "type": "update_status",
+      "role": "warehouse_assistant",
+      "params": {
+        "table": "document",
+        "key": "goods_receipt",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the goods receipt to Completed once all differences have been settled with an approved adjustment or when all quantities match.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_stock_transfer",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_stock_transfer",
+        "approval": "appr_stock_transfer"
+      }
+    },
+    {
+      "id": "wait_adjustment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_transfer_adjustment",
+        "approval": "appr_transfer_adjustment"
+      }
+    },
+    {
+      "id": "stop_transfer_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Internal stock transfer was rejected before dispatch"
+      }
+    },
+    {
+      "id": "stop_adjustment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Transfer adjustment approval was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Warehouse transfer process successfully completed"
+      }
+    }
+  ]
+}

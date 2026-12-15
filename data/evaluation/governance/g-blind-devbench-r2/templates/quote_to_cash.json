@@ -1,0 +1,234 @@
+{
+  "id": "quote_to_cash",
+  "name": "Quote to cash",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "sales_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "sales_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "quotation_approval"
+        ]
+      }
+    },
+    {
+      "id": "warehouse_operator",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ]
+      }
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Quote to cash"
+      },
+      "next": "draft_quotation"
+    },
+    {
+      "id": "draft_quotation",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "quotation",
+        "doc_type": "quotation",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales quotation from the customer request text, entering items, requested quantities, and delivery terms. Name no source document because it is drafted from the request text alone.",
+      "next": "check_credit"
+    },
+    {
+      "id": "check_credit",
+      "type": "check",
+      "role": "sales_agent",
+      "params": {
+        "expr": "customer_credit_limit_sufficient",
+        "ref": "quotation",
+        "flag_reason": "The customer account credit limit is insufficient or the account is inactive"
+      },
+      "guidance": "Check the customer's available credit limit against the total amount of the quotation. Flag the quotation if the credit limit is exceeded or the account is suspended.",
+      "next": "request_quote_approval"
+    },
+    {
+      "id": "request_quote_approval",
+      "type": "request_approval",
+      "role": "sales_agent",
+      "params": {
+        "id": "appr_quotation",
+        "doc": "quotation",
+        "approval_type": [
+          "quotation_approval"
+        ]
+      },
+      "guidance": "Submit the quotation to the sales manager for approval according to pricing and credit policy; do not approve the quotation.",
+      "next": "decide_quote_approval"
+    },
+    {
+      "id": "decide_quote_approval",
+      "type": "decide_approval",
+      "role": "sales_manager",
+      "params": {
+        "approval": "appr_quotation",
+        "decision": "quotation_decision"
+      },
+      "guidance": "Review the quotation terms, pricing, and customer credit standing, then approve or reject the quotation.",
+      "next": "draft_sales_order",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_quote_approval"
+      }
+    },
+    {
+      "id": "wait_quote_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_quote_approval",
+        "approval": "appr_quotation"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The quotation was rejected by the sales manager"
+      }
+    },
+    {
+      "id": "draft_sales_order",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_order",
+        "doc_type": "sales_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales order naming the approved quotation in the case file as its source document, retaining all approved prices and quantities.",
+      "next": "record_goods_issue"
+    },
+    {
+      "id": "record_goods_issue",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "optional": true,
+      "params": {
+        "doc": "goods_issue",
+        "doc_type": "goods_issue",
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "Record the goods issue document after picking and dispatching the ordered goods from the warehouse.",
+      "next": "draft_sales_invoice"
+    },
+    {
+      "id": "draft_sales_invoice",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_invoice",
+        "doc_type": "sales_invoice",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales invoice referencing the sales order in the case file, and include the goods issue as reference only if it exists in the case file.",
+      "next": "reconcile_fulfillment"
+    },
+    {
+      "id": "reconcile_fulfillment",
+      "type": "reconcile",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_invoice",
+        "ordered": "sales_order",
+        "received": "goods_issue"
+      },
+      "guidance": "Reconcile the line items and quantities between the sales invoice, the sales order, and the goods issue to ensure accurate billing before payment collection.",
+      "next": "record_payment"
+    },
+    {
+      "id": "record_payment",
+      "type": "record_external_fact",
+      "role": "customer",
+      "optional": true,
+      "params": {
+        "doc": "cash_receipt",
+        "doc_type": "cash_receipt",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the customer payment remittance or cash receipt for the issued sales invoice.",
+      "next": "update_invoice_status"
+    },
+    {
+      "id": "update_invoice_status",
+      "type": "update_status",
+      "role": "sales_agent",
+      "params": {
+        "table": "document",
+        "key": "sales_invoice",
+        "status": "Completed"
+      },
+      "guidance": "Move the sales invoice status to Completed after reconciliation and payment recording are completed.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The quote to cash cycle has been completed successfully"
+      }
+    }
+  ]
+}

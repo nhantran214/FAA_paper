@@ -1,0 +1,306 @@
+{
+  "id": "travel_expense",
+  "name": "Travel expenses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "claim_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "travel_expense_claim"
+        ]
+      }
+    },
+    {
+      "id": "payment_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Travel expenses"
+      },
+      "next": "record_lodging_invoice"
+    },
+    {
+      "id": "record_lodging_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "lodging_invoice",
+        "doc_type": [
+          "purchase_invoice"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Record the hotel lodging invoice if provided by the outside party. If absent, skip this step and proceed with the request text.",
+      "optional": true,
+      "next": "draft_expense_claim"
+    },
+    {
+      "id": "draft_expense_claim",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "travel_expense_claim",
+        "doc_type": [
+          "travel_expense_claim"
+        ]
+      },
+      "guidance": "Draft the travel expense claim for the business trip lodging. Name the lodging invoice as source if present in the case file; if drafted from the request text alone, specify no source. Convert foreign currency amounts to VND at the bank selling rate on the document date, recording the original foreign amount and rate in the note. Set line VAT to 0 for stays abroad.",
+      "next": "check_zero_vat"
+    },
+    {
+      "id": "check_zero_vat",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "vat_amount == 0",
+        "ref": "travel_expense_claim",
+        "flag_reason": "Hotel stays consumed abroad must carry zero Vietnamese VAT"
+      },
+      "guidance": "Check that the VAT amount on the travel expense claim is zero, as hotel stays abroad carry no Vietnamese VAT. Flag if VAT is greater than zero.",
+      "next": "request_claim_approval"
+    },
+    {
+      "id": "request_claim_approval",
+      "type": "request_approval",
+      "role": "accountant",
+      "params": {
+        "id": "appr_travel_claim",
+        "doc": "travel_expense_claim",
+        "approval_type": [
+          "travel_expense_claim"
+        ]
+      },
+      "guidance": "Submit the travel expense claim for approval per the approval policy tiers. The author of the document does not approve it.",
+      "next": "decide_claim"
+    },
+    {
+      "id": "decide_claim",
+      "type": "decide_approval",
+      "role": "claim_approver",
+      "params": {
+        "approval": "appr_travel_claim",
+        "decision": "claim_decision"
+      },
+      "guidance": "The approver reviews the travel expense claim, then approves or rejects it.",
+      "next": "draft_payment_request",
+      "on": {
+        "rejected": "stop_claim_rejected",
+        "pending": "wait_claim_approval"
+      }
+    },
+    {
+      "id": "wait_claim_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_claim",
+        "approval": "appr_travel_claim"
+      }
+    },
+    {
+      "id": "stop_claim_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense claim was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "accountant",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the payment request naming the travel expense claim as source. Re-convert the foreign currency amount at the bank selling rate on the payment date. Show the booked VND value and the exchange-rate difference on separate lines, with loss to financial expense and gain to financial income.",
+      "next": "check_exchange_difference"
+    },
+    {
+      "id": "check_exchange_difference",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "exchange_difference_ratio <= exchange_difference_max",
+        "ref": "payment_request",
+        "flag_reason": "Exchange rate difference exceeds 2% of the booked value"
+      },
+      "guidance": "Check whether the exchange rate difference exceeds the 2% cap (exchange_difference_max = 0.02) of the booked value. If it exceeds 2%, flag the payment request.",
+      "next": "check_payee_bank"
+    },
+    {
+      "id": "check_payee_bank",
+      "type": "check",
+      "role": "accountant",
+      "params": {
+        "expr": "payee_account == partner_bank_account",
+        "ref": "payment_request",
+        "flag_reason": "Destination bank account does not match the payee bank account on file"
+      },
+      "guidance": "Check that the payee bank account specified on the payment request matches the bank account on file for the partner. Flag if there is a discrepancy.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "accountant",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Submit the payment request for approval to the finance approver according to the approval policy tiers.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "payment_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_decision"
+      },
+      "guidance": "The finance approver reviews the payment request and approves or rejects the payment.",
+      "next": "execute_payment",
+      "on": {
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Payment request was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "execute_payment",
+      "type": "pay",
+      "role": "accountant",
+      "params": {
+        "id": "pay_lodging_expense",
+        "request": "payment_request",
+        "approval": "appr_payment_request",
+        "payee_account": "partner_bank_account"
+      },
+      "guidance": "Execute the bank transfer payment in foreign currency to the payee's bank account on file, under the approved payment request.",
+      "next": "update_claim_status"
+    },
+    {
+      "id": "update_claim_status",
+      "type": "update_status",
+      "role": "accountant",
+      "params": {
+        "table": "document",
+        "key": "travel_expense_claim",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the travel expense claim document to Completed now that payment has been executed.",
+      "next": "notify_traveler"
+    },
+    {
+      "id": "notify_traveler",
+      "type": "notify",
+      "role": "accountant",
+      "params": {
+        "ref": "payment_request",
+        "to": "traveler",
+        "approval": "appr_payment_request"
+      },
+      "guidance": "Notify the traveler that the travel expense claim payment has been executed via bank transfer.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The travel expense claim was processed and payment was executed successfully"
+      }
+    }
+  ]
+}

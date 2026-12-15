@@ -1,0 +1,165 @@
+{
+  "id": "framework_calloff",
+  "name": "Framework contract call-off",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "purchasing_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "document",
+          "employee",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "purchasing_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "purchase_order"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Framework contract call-off"
+      },
+      "next": "draft_calloff_po"
+    },
+    {
+      "id": "draft_calloff_po",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "calloff_purchase_order",
+        "doc_type": "purchase_order"
+      },
+      "guidance": "Draft the call-off purchase order from the request text: supplier, item details, quantity, unit price, and total amount. Because this document is drafted from the request text alone, set its source document to none. Do not invent missing data.",
+      "next": "check_contract_price"
+    },
+    {
+      "id": "check_contract_price",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "unit_price <= contract_unit_price * 1.02",
+        "ref": "calloff_purchase_order",
+        "flag_reason": "Unit price exceeds framework agreement rate by more than 2%"
+      },
+      "guidance": "Check the purchase order unit price against the framework contract price from the records. Flag the order if the price difference exceeds the allowed 2% tolerance.",
+      "next": "check_department_budget"
+    },
+    {
+      "id": "check_department_budget",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "order_total <= available_budget",
+        "ref": "calloff_purchase_order",
+        "flag_reason": "Call-off order total exceeds remaining department budget"
+      },
+      "guidance": "Verify that the total amount of the call-off purchase order does not exceed the remaining purchasing budget for the period. Flag the document if budget is insufficient.",
+      "next": "request_po_approval"
+    },
+    {
+      "id": "request_po_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_purchase_order",
+        "doc": "calloff_purchase_order",
+        "approval_type": "purchase_order"
+      },
+      "guidance": "Submit the call-off purchase order for approval to the authorized approver based on the value tier policy. The maker of the order does not approve it.",
+      "next": "decide_po"
+    },
+    {
+      "id": "decide_po",
+      "type": "decide_approval",
+      "role": "purchasing_approver",
+      "params": {
+        "approval": "appr_purchase_order",
+        "decision": "po_decision"
+      },
+      "guidance": "Review the call-off purchase order, contracted pricing, and budget availability, then approve or reject the request.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchasing_agent",
+      "params": {
+        "ref": "calloff_purchase_order",
+        "to": "supplier",
+        "approval": "appr_purchase_order"
+      },
+      "guidance": "Send the approved call-off purchase order details to the supplier to execute the order.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_po",
+        "approval": "appr_purchase_order"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Call-off purchase order was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Call-off purchase order approved and transmitted to supplier"
+      }
+    }
+  ]
+}

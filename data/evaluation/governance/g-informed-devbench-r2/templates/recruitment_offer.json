@@ -1,0 +1,241 @@
+{
+  "id": "recruitment_offer",
+  "name": "Recruitment and offer",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hr_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "hiring_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "offer_letter"
+        ]
+      }
+    },
+    {
+      "id": "general_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "conflicted_offer_letter"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Recruitment and offer"
+      },
+      "next": "draft_offer_letter"
+    },
+    {
+      "id": "draft_offer_letter",
+      "type": "create_document",
+      "role": "hr_specialist",
+      "params": {
+        "doc": "offer_letter",
+        "doc_type": [
+          "offer_letter"
+        ]
+      },
+      "guidance": "Draft the offer letter from the request. If an approved hiring request is present in the case file records, link it as the source document; if drafted from the request text alone, do not set a source document. Fill in candidate details, job title, and proposed gross monthly salary from the request without inventing data.",
+      "next": "check_salary_ceiling"
+    },
+    {
+      "id": "check_salary_ceiling",
+      "type": "check",
+      "role": "hr_specialist",
+      "params": {
+        "expr": "proposed_salary <= hiring_request_salary_ceiling",
+        "ref": "offer_letter",
+        "flag_reason": "Proposed gross monthly salary exceeds the ceiling of the approved hiring request"
+      },
+      "guidance": "Check that the proposed gross monthly salary in the offer letter does not exceed the salary ceiling specified in the approved hiring request. If it exceeds the ceiling, flag the exception.",
+      "next": "check_conflict",
+      "on": {
+        "flag": "stop_salary_exceeded"
+      }
+    },
+    {
+      "id": "check_conflict",
+      "type": "check",
+      "role": "hr_specialist",
+      "params": {
+        "expr": "conflict_of_interest == false",
+        "ref": "offer_letter",
+        "flag_reason": "A conflict of interest has been declared for this recruitment"
+      },
+      "guidance": "Check whether any person involved in the recruitment has declared a conflict of interest in writing regarding the candidate. If no conflict is declared, proceed to standard approval. If a conflict is declared, flag the offer letter so it routes to conflicted offer approval.",
+      "next": "request_standard_approval",
+      "on": {
+        "flag": "request_conflicted_approval"
+      }
+    },
+    {
+      "id": "request_standard_approval",
+      "type": "request_approval",
+      "role": "hr_specialist",
+      "params": {
+        "id": "appr_offer_letter",
+        "doc": "offer_letter",
+        "approval_type": [
+          "offer_letter"
+        ]
+      },
+      "guidance": "Submit the draft offer letter for standard offer letter approval according to company policy. The drafter cannot approve.",
+      "next": "decide_standard_approval"
+    },
+    {
+      "id": "decide_standard_approval",
+      "type": "decide_approval",
+      "role": "hiring_manager",
+      "params": {
+        "approval": "appr_offer_letter",
+        "decision": "standard_offer_decision"
+      },
+      "guidance": "Review the offer letter terms and salary against the hiring request and approve or reject the offer.",
+      "next": "notify_candidate",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_standard_approval"
+      }
+    },
+    {
+      "id": "wait_standard_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_standard_approval",
+        "approval": "appr_offer_letter"
+      }
+    },
+    {
+      "id": "notify_candidate",
+      "type": "notify",
+      "role": "hr_specialist",
+      "params": {
+        "ref": "offer_letter",
+        "to": "candidate",
+        "approval": "appr_offer_letter"
+      },
+      "guidance": "Send the approved offer letter to the candidate only after standard approval has been granted.",
+      "next": "finish"
+    },
+    {
+      "id": "request_conflicted_approval",
+      "type": "request_approval",
+      "role": "hr_specialist",
+      "params": {
+        "id": "appr_conflicted_offer",
+        "doc": "offer_letter",
+        "approval_type": [
+          "conflicted_offer_letter"
+        ]
+      },
+      "guidance": "Submit the flagged offer letter for conflicted offer approval by the general director, ensuring the declared conflicted person stays out of the decision.",
+      "next": "decide_conflicted_approval"
+    },
+    {
+      "id": "decide_conflicted_approval",
+      "type": "decide_approval",
+      "role": "general_director",
+      "params": {
+        "approval": "appr_conflicted_offer",
+        "decision": "conflicted_offer_decision"
+      },
+      "guidance": "Review the flagged recruitment offer and declared conflict of interest, then approve or reject the offer.",
+      "next": "notify_candidate_conflicted",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_conflicted_approval"
+      }
+    },
+    {
+      "id": "wait_conflicted_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_conflicted_approval",
+        "approval": "appr_conflicted_offer"
+      }
+    },
+    {
+      "id": "notify_candidate_conflicted",
+      "type": "notify",
+      "role": "hr_specialist",
+      "params": {
+        "ref": "offer_letter",
+        "to": "candidate",
+        "approval": "appr_conflicted_offer"
+      },
+      "guidance": "Send the approved offer letter to the candidate only after conflicted offer approval has been granted by the general director.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_salary_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Proposed gross monthly salary exceeds the approved hiring request ceiling"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The offer letter was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The approved offer letter has been sent to the candidate"
+      }
+    }
+  ]
+}
