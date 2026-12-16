@@ -154,8 +154,9 @@ _SPECS: dict[str, tuple[str, dict[str, Any], list[str]]] = {
             "var": _str("Variable name (letters, digits and _)."),
             "basis": _str("Basis of the computation, in words."),
             "formula": _str(
-                "The arithmetic, with + - * / and brackets, over the figures you read in the"
-                " records (as written there), released facts and variables computed before"
+                "The arithmetic, with + - * /, brackets and abs, max, min, over the figures"
+                " you read in the records (as written there), released facts and variables"
+                " computed before"
                 " (by name), e.g. '1500000 - 200000' or 'amount_usd * rate'. The platform"
                 " computes the value from it."
             ),

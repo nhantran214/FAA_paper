@@ -98,7 +98,7 @@ def evaluate(
     except SyntaxError as exc:
         raise ArgumentError(f"formula {formula!r} is not arithmetic: {exc.msg}") from exc
     free: list[Decimal] = []
-    value = _valuer(formula, names, is_known, free, functions=False)
+    value = _valuer(formula, names, is_known, free, functions=True)
     result, _ = value(tree.body)
     _limit_free(free)
     return result
@@ -184,7 +184,7 @@ def _valuer(
     free: list[Decimal], *, functions: bool,
 ) -> Callable[[ast.AST], tuple[Decimal, bool]]:
     """The evaluator of one formula's arithmetic nodes; ``free`` collects its small
-    constants without a source; ``functions`` admits ``_FUNCTIONS`` (conditions only)."""
+    constants without a source; ``functions`` admits ``_FUNCTIONS`` (abs, max, min)."""
 
     def value(node: ast.AST) -> tuple[Decimal, bool]:
         """The node's value, and whether a figure or a name stands in it (it is anchored)."""
@@ -236,7 +236,8 @@ def _valuer(
             result = Decimal(_FUNCTIONS[node.func.id](*(v for v, _ in parts)))
             return result, any(anchored for _, anchored in parts)
         raise ArgumentError(
-            f"formula {formula!r} may hold only numbers, names, + - * / and brackets"
+            f"formula {formula!r} may hold only numbers, names, + - * /, brackets and"
+            " abs, max, min"
         )
 
     return value

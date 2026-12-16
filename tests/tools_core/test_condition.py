@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from tonomyx.tools.core.formula import NotEvaluable, holds
+from tonomyx.tools.core.formula import NotEvaluable, evaluate, holds
 from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 
@@ -71,3 +71,26 @@ def test_arithmetic_that_compares_nothing_or_names_no_value_is_evaluable_but_wro
     with pytest.raises(ArgumentError) as caught:
         holds(condition, {}, None)
     assert not isinstance(caught.value, NotEvaluable)
+
+
+@pytest.mark.parametrize(
+    ("formula", "expected"),
+    [("abs(7350 - 9120) * 480", 849600), ("max(7350 - 9120, 0)", 0), ("min(7350, 9120)", 7350)],
+)
+def test_a_computed_amount_may_use_abs_max_and_min(formula: str, expected: int) -> None:
+    """Rehearsal: models wrote abs() in compute steps (a variance's size) in every arm, and
+    the platform refused the formula; conditions already allowed it."""
+    assert evaluate(formula, {}, None) == Decimal(expected)
+
+
+def test_a_function_in_a_computed_amount_still_needs_sourced_figures() -> None:
+    known = {Decimal(7350), Decimal(9120)}.__contains__
+    assert evaluate("abs(7350 - 9120)", {}, known) == Decimal(1770)
+    with pytest.raises(ToolDenied, match="platform rule 3"):
+        evaluate("abs(7350 - 65000)", {}, known)
+
+
+@pytest.mark.parametrize("formula", ["sum(7350, 9120)", "round(7350.5)", "abs(1, 2)"])
+def test_other_functions_stay_outside_a_computed_amount(formula: str) -> None:
+    with pytest.raises(ArgumentError):
+        evaluate(formula, {}, None)
