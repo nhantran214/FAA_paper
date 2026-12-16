@@ -1,0 +1,370 @@
+{
+  "id": "travel_expense",
+  "name": "Travel expenses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "accounting_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "update_status",
+          "request_approval",
+          "pay",
+          "notify",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "travel_cost_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "travel_expense_claim"
+        ]
+      }
+    },
+    {
+      "id": "payment_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "payment_request"
+        ]
+      }
+    },
+    {
+      "id": "service_provider",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Travel expenses"
+      },
+      "next": "record_lodging_invoice"
+    },
+    {
+      "id": "record_lodging_invoice",
+      "type": "record_external_fact",
+      "role": "service_provider",
+      "params": {
+        "doc": "lodging_invoice",
+        "doc_type": [
+          "purchase_invoice"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The outside provider's invoice for the trip (lodging or other trip service) is entered as it was issued: issuer, date, line amounts, total, currency. If no such invoice was handed in, skip this step and work from the request text alone.",
+      "optional": true,
+      "next": "compute_booked_value"
+    },
+    {
+      "id": "compute_booked_value",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "booked_value_vnd",
+        "expr": "foreign_amount * bank_selling_rate_on_document_date"
+      },
+      "guidance": "Work out the booked local-currency value of the trip cost: take the foreign amount from the lodging invoice when it is in the case file, otherwise from the request text, and the bank's selling rate on the document date. If the document is already in local currency, the booked value is that amount.",
+      "next": "draft_travel_claim"
+    },
+    {
+      "id": "draft_travel_claim",
+      "type": "create_document",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "travel_claim",
+        "doc_type": [
+          "travel_expense_claim"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the travel cost claim for the trip described in the request. Name the lodging invoice as its source when that invoice is in the case file; a claim drafted from the request text alone has no source. Each line's unit price comes from the matching line or the total of the lodging invoice, converted with the amount computed in compute_booked_value; if no price is stated anywhere, leave unit_price empty. Put the foreign amount, the currency and the rate used in the note. Set VAT 0 on lines for services consumed abroad.",
+      "next": "check_claim_against_source"
+    },
+    {
+      "id": "check_claim_against_source",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "claim_total == source_total_converted",
+        "ref": "travel_claim",
+        "flag_reason": "The claim total does not match the lodging invoice or the amount asked for in the request"
+      },
+      "guidance": "Compare the claim total with the lodging invoice total converted at the rate on the document date, or with the amount asked for in the request when no invoice is in the case file. Flag any difference and state both figures.",
+      "next": "check_vat_on_foreign_lines"
+    },
+    {
+      "id": "check_vat_on_foreign_lines",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "foreign_service_lines_vat_is_zero",
+        "ref": "travel_claim",
+        "flag_reason": "A line for a service consumed abroad carries domestic VAT"
+      },
+      "guidance": "Check that every claim line for a service consumed abroad has VAT 0, and that the note states the foreign amount, the currency and the rate. Flag the line if it does not.",
+      "next": "request_claim_approval"
+    },
+    {
+      "id": "request_claim_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_travel_claim",
+        "doc": "travel_claim",
+        "approval_type": [
+          "travel_expense_claim"
+        ]
+      },
+      "guidance": "Send the travel cost claim for approval to the approver set by the amount tier in the policy. The author of the claim and the traveller named in the request do not approve it.",
+      "next": "decide_travel_claim"
+    },
+    {
+      "id": "decide_travel_claim",
+      "type": "decide_approval",
+      "role": "travel_cost_approver",
+      "params": {
+        "approval": "appr_travel_claim",
+        "decision": "claim_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "Review the trip, the invoices and the amounts on the claim, then approve or reject it.",
+      "next": "compute_exchange_difference",
+      "on": {
+        "rejected": "stop_claim_rejected",
+        "pending": "wait_claim_decision"
+      }
+    },
+    {
+      "id": "compute_exchange_difference",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "exchange_difference_vnd",
+        "expr": "(foreign_amount * bank_selling_rate_on_payment_date) - booked_value_vnd"
+      },
+      "guidance": "Convert the same foreign amount again at the bank's selling rate on the planned payment date and subtract the value computed in compute_booked_value. A positive result is a gain, a negative one a loss; it never changes the travel cost itself. If the claim is in local currency, the difference is zero.",
+      "next": "check_exchange_difference"
+    },
+    {
+      "id": "check_exchange_difference",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "abs(exchange_difference_vnd) <= booked_value_vnd * cap.exchange_difference_max",
+        "ref": "travel_claim",
+        "flag_reason": "The exchange-rate difference is above the cap exchange_difference_max of the booked value; the rate must be re-confirmed before payment",
+        "store": "exchange_difference_within_cap"
+      },
+      "guidance": "Compare the difference computed in compute_exchange_difference with the cap exchange_difference_max applied to the booked value. If it is above the cap, flag it and state both the difference and the cap.",
+      "next": "draft_payment_request",
+      "on": {
+        "flag": "hold_for_rate_reconfirmation"
+      }
+    },
+    {
+      "id": "hold_for_rate_reconfirmation",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "case_file",
+        "key": "this case file",
+        "status": "On hold"
+      },
+      "guidance": "Put the case file on hold because the exchange-rate difference is above the cap, and note in the flag that the chief accountant must re-confirm the rate before payment.",
+      "next": "wait_rate_reconfirmation"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "travel_payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payment request with the approved travel cost claim as its source. Put the booked value from compute_booked_value on one line and the exchange-rate difference from compute_exchange_difference on a separate line; the difference line goes to financial expense when negative and to financial income when positive. Take the payee and the bank account from the partner record of the payee; take no price from anywhere else.",
+      "next": "check_payee_account"
+    },
+    {
+      "id": "check_payee_account",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "payee_bank_account_on_file_matches_request",
+        "ref": "travel_payment_request",
+        "flag_reason": "No bank account on file for the payee, or the account differs from the one in the request"
+      },
+      "guidance": "Check the payee's bank account on the payment request against the account held in the partner record. Flag any mismatch or missing account; money goes only to the account on file.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_payment",
+        "doc": "travel_payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Send the payment request for approval to the approver set by the amount tier in the policy. The author of the request does not approve it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "payment_approver",
+      "params": {
+        "approval": "appr_payment",
+        "decision": "payment_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "Review the payment request, its booked value line, its exchange-rate difference line and the payee account, then approve or reject the payment.",
+      "next": "pay_travel_cost",
+      "on": {
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_decision"
+      }
+    },
+    {
+      "id": "pay_travel_cost",
+      "type": "pay",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "travel_payment",
+        "request": "travel_payment_request",
+        "approval": "appr_payment",
+        "payee_account": "the payee bank account on file"
+      },
+      "guidance": "Pay the approved payment request by transfer, only after the approval is approved and only to the payee account on file. Flag and do not pay if the approved amount or the account has changed.",
+      "next": "close_travel_claim"
+    },
+    {
+      "id": "close_travel_claim",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "travel_claim",
+        "status": "Completed"
+      },
+      "guidance": "Close the travel cost claim once the payment has gone out, and record the payment reference against it.",
+      "next": "notify_traveller"
+    },
+    {
+      "id": "notify_traveller",
+      "type": "notify",
+      "role": "accounting_assistant",
+      "params": {
+        "ref": "travel_payment_request",
+        "to": "the employee who submitted the trip costs",
+        "approval": "appr_payment"
+      },
+      "guidance": "Tell the employee who submitted the trip costs the amount paid, the payment date and the exchange-rate difference booked. Send it only after the payment approval is approved.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_claim_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_travel_claim",
+        "approval": "appr_travel_claim"
+      }
+    },
+    {
+      "id": "wait_payment_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment"
+      }
+    },
+    {
+      "id": "wait_rate_reconfirmation",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "the chief accountant to re-confirm the exchange rate"
+      }
+    },
+    {
+      "id": "stop_claim_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The travel cost claim was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The payment request was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The travel costs were approved, paid and reported to the traveller"
+      }
+    }
+  ]
+}

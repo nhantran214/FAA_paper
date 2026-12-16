@@ -1,0 +1,245 @@
+{
+  "id": "framework_calloff",
+  "name": "Framework contract call-off",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requester",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "purchasing_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "purchasing_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "calloff_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Framework contract call-off"
+      },
+      "next": "submit_calloff_request"
+    },
+    {
+      "id": "submit_calloff_request",
+      "type": "create_document",
+      "role": "requester",
+      "params": {
+        "doc": "calloff_request",
+        "doc_type": "request"
+      },
+      "guidance": "Submit the internal call-off request detailing the framework contract reference, required services or goods, and delivery dates.",
+      "optional": true,
+      "next": "check_framework_contract"
+    },
+    {
+      "id": "check_framework_contract",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "framework_contract_is_active",
+        "ref": "calloff_request",
+        "flag_reason": "Framework contract is inactive, expired, or not found"
+      },
+      "guidance": "Check the framework contract records using the reference from the calloff_request if present, or from the request text. Flag if the contract is expired or inactive.",
+      "next": "compute_calloff_amount",
+      "on": {
+        "flag": "stop_invalid_contract"
+      }
+    },
+    {
+      "id": "compute_calloff_amount",
+      "type": "compute_amount",
+      "role": "purchasing_agent",
+      "params": {
+        "var": "calloff_amount",
+        "expr": "sum(requested_quantity * agreed_unit_rate)"
+      },
+      "guidance": "Compute the total call-off amount by multiplying each requested item or service quantity by the corresponding rate in the framework contract rate schedule.",
+      "next": "check_contract_ceiling"
+    },
+    {
+      "id": "check_contract_ceiling",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "calloff_amount <= remaining_framework_ceiling",
+        "ref": "calloff_request",
+        "flag_reason": "Computed call-off amount exceeds remaining framework contract ceiling"
+      },
+      "guidance": "Verify that calloff_amount does not exceed the remaining financial ceiling of the framework contract. Flag if it exceeds the limit.",
+      "next": "draft_calloff_order",
+      "on": {
+        "flag": "stop_ceiling_exceeded"
+      }
+    },
+    {
+      "id": "draft_calloff_order",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "calloff_purchase_order",
+        "doc_type": "purchase_order"
+      },
+      "guidance": "Draft the call-off purchase order linking to the calloff_request if present, or directly from the request text if absent. Set each line unit_price from the framework contract rate card, and total from calloff_amount.",
+      "next": "request_manager_approval"
+    },
+    {
+      "id": "request_manager_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_calloff_order",
+        "doc": "calloff_purchase_order",
+        "approval_type": [
+          "calloff_approval"
+        ]
+      },
+      "guidance": "Submit the call-off purchase order for authorization. The digital employee drafts the order but does not approve it.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "purchasing_manager",
+      "params": {
+        "approval": "appr_calloff_order",
+        "decision": "calloff_decision"
+      },
+      "guidance": "Review the call-off purchase order against the framework contract terms and ceiling, then approve or reject.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_manager_approval"
+      }
+    },
+    {
+      "id": "wait_manager_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_calloff_order"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchasing_agent",
+      "params": {
+        "ref": "calloff_purchase_order",
+        "to": "supplier",
+        "approval": "appr_calloff_order"
+      },
+      "guidance": "Notify the supplier with the approved call-off purchase order details, only after the order is approved.",
+      "next": "mark_order_executed"
+    },
+    {
+      "id": "mark_order_executed",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "calloff_purchase_order",
+        "status": "Executed"
+      },
+      "guidance": "Update the status of calloff_purchase_order to Executed after supplier transmission.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_invalid_contract",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Framework contract is invalid or expired"
+      }
+    },
+    {
+      "id": "stop_ceiling_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Call-off order amount exceeds framework contract ceiling"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Framework contract call-off was rejected by the purchasing manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Framework contract call-off order successfully approved and issued"
+      }
+    }
+  ]
+}

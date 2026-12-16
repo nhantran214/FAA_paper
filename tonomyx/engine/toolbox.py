@@ -24,8 +24,8 @@ runs, ``call`` checks that:
   that document), and a step pays at most once. A ``source_doc_id`` chain of documents paid
   twice across steps is a platform-level check left to later sub-projects (ruling R-F1);
 - ``update_status`` changes the step's declared ``table``/``key``/``status``, and
-  ``create_document`` records the step's declared ``event_kind``, when the step
-  declares them;
+  ``create_document`` records the step's declared ``event_kind`` (filled in when the call
+  leaves it out), when the step declares them;
 - the tool name is a text, and the arguments fit the tool's signature.
 
 Then it calls ``CORE_TOOLS[name](ctx, **args)``. An argument of the wrong shape that
@@ -145,6 +145,22 @@ PASS_NEEDS_CONDITION = (
     " evaluates it. If a figure or record it needs is missing, the condition cannot be"
     " verified: call flag, giving what is missing as missing, then finish with flag."
 )
+
+
+_OPPOSITE = {"==": "!=", "!=": "==", "<=": ">", ">": "<=", "<": ">=", ">=": "<"}
+_ASCII = {"\u2264": "<=", "\u2265": ">=", "\u2260": "!=", "=": "=="}
+
+
+def _comparisons(text: str) -> set[str]:
+    return {_ASCII.get(op, op) for op in _COMPARISON.findall(text)}
+
+
+def states_failure(condition: str, expr: str) -> bool:
+    """Whether ``condition`` is written as the failure of ``expr``: every comparison in it
+    is the opposite of one of the expr's, and none is the expr's own (layer 3: at a correct
+    flag a model wrote 'a - b != c' for the expr 'a - b = c')."""
+    mine, declared = _comparisons(condition), _comparisons(expr)
+    return bool(mine) and not mine & declared and all(_OPPOSITE[op] in declared for op in mine)
 
 
 def compares_figures(step: TemplateStep) -> bool:
@@ -368,6 +384,12 @@ class StepToolbox:
         return None
 
     def _holds(self, ctx: CoreContext, condition: str) -> bool:
+        """Whether the check's condition holds, by ``condition``; one written as the
+        failure of the step's expr (``states_failure``) holds when the check fails."""
+        held = self._evaluate(ctx, condition)
+        return not held if states_failure(condition, str(self.__step.params["expr"])) else held
+
+    def _evaluate(self, ctx: CoreContext, condition: str) -> bool:
         """``formula.holds`` over the case's released values; with the gate tier on, a
         digital employee's figures need a source: the readable records (their quantities
         too), the released values, the policy's caps and tolerances, or a number of the
@@ -512,6 +534,9 @@ class StepToolbox:
                         f" {sid}, which declares {sorted(names)}"
                     )
             if self.__step.type == "create_document" and "event_kind" in params:
+                if args.get("event_kind") is None and isinstance(params["event_kind"], str):
+                    # left out: the step's declared kind, not the schema's default draft
+                    args["event_kind"] = params["event_kind"]
                 kind = args.get("event_kind", DRAFTED)
                 if kind != params["event_kind"]:
                     raise self._deny(

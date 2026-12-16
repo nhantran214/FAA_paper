@@ -1,0 +1,171 @@
+{
+  "id": "stock_count",
+  "name": "Stock count",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_staff",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ]
+      }
+    },
+    {
+      "id": "inventory_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "stock_count_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Stock count"
+      },
+      "next": "record_physical_count"
+    },
+    {
+      "id": "record_physical_count",
+      "type": "create_document",
+      "role": "warehouse_staff",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": "stock_count_sheet",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the physical count sheet with the observed item quantities and warehouse locations.",
+      "optional": true,
+      "next": "check_inventory_quantities"
+    },
+    {
+      "id": "check_inventory_quantities",
+      "type": "check",
+      "role": "inventory_specialist",
+      "params": {
+        "expr": "counted_quantities_match_system_records",
+        "ref": "stock_count_sheet",
+        "flag_reason": "Variance detected between counted inventory and system stock records"
+      },
+      "guidance": "Compare the counted quantities in the stock count sheet against system inventory records. If the count sheet is absent, compare using the quantities in the request. Flag any discrepancies found.",
+      "next": "request_count_approval"
+    },
+    {
+      "id": "request_count_approval",
+      "type": "request_approval",
+      "role": "inventory_specialist",
+      "params": {
+        "id": "appr_stock_count",
+        "doc": "stock_count_sheet",
+        "approval_type": "stock_count_approval"
+      },
+      "guidance": "Submit the stock count sheet to the warehouse manager for approval.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_stock_count",
+        "decision": "stock_count_decision"
+      },
+      "guidance": "Review the stock count sheet and discrepancy flags, then approve or reject the count results.",
+      "next": "update_count_status",
+      "on": {
+        "approved": "update_count_status",
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_stock_count"
+      }
+    },
+    {
+      "id": "update_count_status",
+      "type": "update_status",
+      "role": "inventory_specialist",
+      "params": {
+        "table": "document",
+        "key": "stock_count_sheet",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the stock count sheet to Completed once approved.",
+      "next": "notify_warehouse_staff"
+    },
+    {
+      "id": "notify_warehouse_staff",
+      "type": "notify",
+      "role": "inventory_specialist",
+      "params": {
+        "ref": "stock_count_sheet",
+        "to": "warehouse_staff",
+        "approval": "appr_stock_count"
+      },
+      "guidance": "Notify warehouse staff that the stock count has been approved and closed.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock count was rejected by the warehouse manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Stock count completed and closed"
+      }
+    }
+  ]
+}

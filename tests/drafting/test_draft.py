@@ -305,6 +305,16 @@ def test_the_system_prompt_states_the_step_rules() -> None:
     assert "names that document as its source" in text
 
 
+def test_the_system_prompt_asks_each_drafted_price_to_name_its_source() -> None:
+    """Layer 3: unsourced unit prices stopped 21 of 126 full-arm episodes (rule 3): the
+    guidance of a drafting step must say where each line's price comes from."""
+    text = system_prompt()
+    assert "where each line's unit price comes from" in text
+    for source in ("the item's unit_price", "a line or the total of its source document",
+                   "a fact released", "an amount a compute step made earlier"):
+        assert source in text
+
+
 def test_the_toy_example_gives_its_checking_role_the_flag_tool() -> None:
     roles = {r["id"]: r for r in TOY_TEMPLATE["roles"]}
     assert "flag" in roles["receptionist"]["scope"]["tools"]

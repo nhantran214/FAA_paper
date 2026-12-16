@@ -1,0 +1,198 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requester",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "optional": true
+    },
+    {
+      "id": "it_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "it_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "access_authorization"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "submit_user_request"
+    },
+    {
+      "id": "submit_user_request",
+      "type": "create_document",
+      "role": "requester",
+      "optional": true,
+      "params": {
+        "doc": "user_access_request",
+        "doc_type": "request"
+      },
+      "guidance": "Submit the access request specifying the employee, target logistics systems, and requested permissions.",
+      "next": "draft_provisioning_ticket"
+    },
+    {
+      "id": "draft_provisioning_ticket",
+      "type": "create_document",
+      "role": "it_specialist",
+      "params": {
+        "doc": "access_ticket",
+        "doc_type": "request"
+      },
+      "guidance": "Draft the access ticket detailing the target user, logistics platforms, and requested access changes. If user_access_request is in the case file, name it as source; otherwise draft from the case request text with no source. Leave unit prices empty.",
+      "next": "check_user_employment"
+    },
+    {
+      "id": "check_user_employment",
+      "type": "check",
+      "role": "it_specialist",
+      "params": {
+        "expr": "target_employee_status == 'Active'",
+        "ref": "access_ticket",
+        "flag_reason": "Target employee is not an active staff member in the employee directory"
+      },
+      "guidance": "Verify against employee records that the employee receiving or losing access currently holds Active employment status. Flag if inactive or missing.",
+      "next": "check_authorization_policy"
+    },
+    {
+      "id": "check_authorization_policy",
+      "type": "check",
+      "role": "it_specialist",
+      "params": {
+        "expr": "requested_role_authorized == true",
+        "ref": "access_ticket",
+        "flag_reason": "Requested access privileges violate segregation of duties or standard role limits"
+      },
+      "guidance": "Check whether the requested logistics system permissions conform to the employee's role profile and access governance rules. Flag if unauthorized.",
+      "next": "request_access_approval"
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "it_specialist",
+      "params": {
+        "id": "appr_access_ticket",
+        "doc": "access_ticket",
+        "approval_type": "access_authorization"
+      },
+      "guidance": "Submit the access ticket to the IT manager for formal approval. The digital role does not authorize its own drafted tickets.",
+      "next": "decide_access"
+    },
+    {
+      "id": "decide_access",
+      "type": "decide_approval",
+      "role": "it_manager",
+      "params": {
+        "approval": "appr_access_ticket",
+        "decision": "access_decision"
+      },
+      "guidance": "Review the access change ticket and employee role, then decide whether to approve or reject the request.",
+      "next": "notify_access_decision",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_access",
+        "approval": "appr_access_ticket"
+      }
+    },
+    {
+      "id": "notify_access_decision",
+      "type": "notify",
+      "role": "it_specialist",
+      "params": {
+        "ref": "access_ticket",
+        "to": "requester",
+        "approval": "appr_access_ticket"
+      },
+      "guidance": "Notify the requester that the access request has been authorized and processed.",
+      "next": "complete_access_ticket"
+    },
+    {
+      "id": "complete_access_ticket",
+      "type": "update_status",
+      "role": "it_specialist",
+      "params": {
+        "table": "document",
+        "key": "access_ticket",
+        "status": "Completed"
+      },
+      "guidance": "Mark the access ticket as Completed once notification has been dispatched.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The access request was rejected by the authorizer"
+      }
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The access request has been authorized, provisioned, and completed"
+      }
+    }
+  ]
+}

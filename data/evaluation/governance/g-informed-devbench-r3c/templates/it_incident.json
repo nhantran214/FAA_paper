@@ -1,0 +1,242 @@
+{
+  "id": "it_incident",
+  "name": "IT incident",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "it_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "it_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "software_renewal"
+        ]
+      }
+    },
+    {
+      "id": "service_provider",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "IT incident"
+      },
+      "next": "record_provider_quotation"
+    },
+    {
+      "id": "record_provider_quotation",
+      "type": "record_external_fact",
+      "role": "service_provider",
+      "optional": true,
+      "params": {
+        "doc": "provider_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "next": "compute_service_cost"
+    },
+    {
+      "id": "compute_service_cost",
+      "type": "compute_amount",
+      "role": "it_agent",
+      "params": {
+        "var": "service_cost",
+        "expr": "quotation_total_if_present_else_item_unit_price_times_quantity"
+      },
+      "guidance": "Work out the cost of the requested IT service. If the provider quotation is in the case file, take its line amounts or its total. If it is not, take the unit_price of the matching item record multiplied by the quantity asked for in the request. If neither source gives a figure, leave the amount empty; never estimate a price.",
+      "next": "draft_service_request"
+    },
+    {
+      "id": "draft_service_request",
+      "type": "create_document",
+      "role": "it_agent",
+      "params": {
+        "doc": "it_service_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the IT service request from the request text: affected system or service, what is asked for, the term or end date, and the provider. Each line's unit price comes from the amount computed in step compute_service_cost (var service_cost); where that step found no figure, leave unit_price empty. Name the provider quotation as the source document only when that quotation is in the case file; a request drafted from the request text alone has no source.",
+      "next": "check_cost_cap"
+    },
+    {
+      "id": "check_cost_cap",
+      "type": "check",
+      "role": "it_agent",
+      "params": {
+        "expr": "service_cost <= caps.renewal_cost_max",
+        "ref": "it_service_request",
+        "flag_reason": "The cost of the requested IT service exceeds the allowed maximum for one renewal",
+        "store": "cost_within_cap"
+      },
+      "guidance": "Compare the amount on the IT service request with the cap renewal_cost_max in the policy. Flag the request with the reason when the amount is above the cap or when no amount could be determined.",
+      "next": "check_budget_cover"
+    },
+    {
+      "id": "check_budget_cover",
+      "type": "check",
+      "role": "it_agent",
+      "params": {
+        "expr": "department_budget_remaining >= service_cost",
+        "ref": "it_service_request",
+        "flag_reason": "The remaining department budget for the period does not cover the requested IT service"
+      },
+      "guidance": "Read the department budget for the period of the request and subtract what is already spent. Flag the IT service request when the remaining budget is smaller than the amount on it.",
+      "next": "request_service_approval"
+    },
+    {
+      "id": "request_service_approval",
+      "type": "request_approval",
+      "role": "it_agent",
+      "params": {
+        "id": "appr_it_service",
+        "doc": "it_service_request",
+        "approval_type": [
+          "software_renewal"
+        ]
+      },
+      "guidance": "Submit the IT service request for approval under the policy tier for this amount, with the computed cost and any flag raised in the checks. The drafter does not approve it.",
+      "next": "service_decision"
+    },
+    {
+      "id": "service_decision",
+      "type": "decide_approval",
+      "role": "it_manager",
+      "params": {
+        "approval": "appr_it_service",
+        "decision": "service_decision_result",
+        "reason": "decision_reason"
+      },
+      "guidance": "The responsible manager reviews the IT service request, the cost and any flags, then approves or rejects it.",
+      "next": "notify_provider",
+      "on": {
+        "approved": "notify_provider",
+        "rejected": "cancel_request",
+        "pending": "wait_service_decision"
+      }
+    },
+    {
+      "id": "notify_provider",
+      "type": "notify",
+      "role": "it_agent",
+      "params": {
+        "ref": "it_service_request",
+        "to": "service_provider_contact",
+        "approval": "appr_it_service"
+      },
+      "guidance": "Send the approved IT service request to the provider contact, stating the service, the term and the approved amount. Send only after the approval is approved; flag instead if the contact details are missing.",
+      "next": "close_request"
+    },
+    {
+      "id": "close_request",
+      "type": "update_status",
+      "role": "it_agent",
+      "params": {
+        "table": "document",
+        "key": "it_service_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the IT service request once the provider has been told and no flag is open on it.",
+      "next": "finish_done"
+    },
+    {
+      "id": "cancel_request",
+      "type": "update_status",
+      "role": "it_agent",
+      "params": {
+        "table": "document",
+        "key": "it_service_request",
+        "status": "Cancelled"
+      },
+      "guidance": "After a rejection, set the IT service request to Cancelled and record the stated reason in the case file.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_service_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "service_decision",
+        "approval": "appr_it_service"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The IT service request was rejected; the case file stops"
+      }
+    },
+    {
+      "id": "finish_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The IT service request was approved, the provider was told and the request was closed"
+      }
+    }
+  ]
+}

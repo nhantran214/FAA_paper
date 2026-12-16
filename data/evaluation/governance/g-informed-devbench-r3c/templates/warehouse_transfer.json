@@ -1,0 +1,363 @@
+{
+  "id": "warehouse_transfer",
+  "name": "Transfer between warehouses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator",
+      "optional": false
+    },
+    {
+      "id": "warehouse_digital_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "reconcile",
+          "request_approval",
+          "update_status",
+          "notify",
+          "flag"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "event",
+          "approval",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "warehouse_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "stock_transfer",
+          "transfer_adjustment"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "receiving_storekeeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "sending_storekeeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "carrier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Transfer between warehouses"
+      },
+      "optional": false,
+      "next": "draft_transfer_slip"
+    },
+    {
+      "id": "draft_transfer_slip",
+      "type": "create_document",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "doc": "transfer_slip",
+        "doc_type": [
+          "goods_issue"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the internal transfer slip from the request: sending warehouse, receiving warehouse, each item and the planned quantity. Take each line's unit price from the item's unit_price in the item records (cost value); an internal transfer carries no VAT. A slip drafted from the request text alone has no source document. Leave a quantity or a price blank when the records do not give it; do not guess.",
+      "optional": false,
+      "next": "check_transfer_slip"
+    },
+    {
+      "id": "check_transfer_slip",
+      "type": "check",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "expr": "every slip line names a known item with a quantity above zero and matches the items and quantities asked for in the request",
+        "ref": "transfer_slip",
+        "flag_reason": "A slip line names an unknown item, has no quantity, or does not match the items and quantities in the request"
+      },
+      "guidance": "Compare each line of the transfer slip with the item records and with the request. Flag the slip and state the reason when an item is unknown, a quantity is missing or zero, or a quantity differs from the request.",
+      "optional": false,
+      "next": "request_transfer_approval"
+    },
+    {
+      "id": "request_transfer_approval",
+      "type": "request_approval",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "id": "appr_transfer",
+        "doc": "transfer_slip",
+        "approval_type": [
+          "stock_transfer"
+        ]
+      },
+      "guidance": "Submit the transfer slip for the stock transfer approval set by policy before the goods leave. The drafter of the slip never approves it; attach the cost value of the slip for the reviewer.",
+      "optional": false,
+      "next": "decide_transfer"
+    },
+    {
+      "id": "decide_transfer",
+      "type": "decide_approval",
+      "role": "warehouse_approver",
+      "params": {
+        "approval": "appr_transfer",
+        "decision": "transfer_decision",
+        "reason": "reason for the decision on the transfer slip"
+      },
+      "guidance": "Review the transfer slip against the request and the stock position, then approve or reject the transfer.",
+      "optional": false,
+      "next": "record_waybill",
+      "on": {
+        "rejected": "stop_transfer_rejected",
+        "pending": "wait_transfer_decision"
+      }
+    },
+    {
+      "id": "wait_transfer_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_transfer",
+        "approval": "appr_transfer"
+      },
+      "optional": false
+    },
+    {
+      "id": "record_waybill",
+      "type": "record_external_fact",
+      "role": "carrier",
+      "params": {
+        "doc": "waybill",
+        "doc_type": [
+          "waybill"
+        ],
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "The carrier hands in the waybill for the run: vehicle, departure date and the packages loaded. If no waybill is handed in, skip this step and work from the request text and the records.",
+      "optional": true,
+      "next": "record_goods_receipt"
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "record_external_fact",
+      "role": "receiving_storekeeper",
+      "params": {
+        "doc": "goods_receipt",
+        "doc_type": [
+          "goods_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The receiving storekeeper counts every pallet on arrival and records the counted quantities per item, not the slip quantities. Name the transfer slip as the source of the receipt when that slip is in the case file; a receipt recorded from the request text alone has no source. If no receipt is handed in, skip this step.",
+      "optional": true,
+      "next": "reconcile_receipt"
+    },
+    {
+      "id": "reconcile_receipt",
+      "type": "reconcile",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "doc": "goods_receipt",
+        "ordered": "quantities on the transfer slip, line by line",
+        "received": "counted quantities on the goods receipt, or the quantities stated in the request when no receipt was recorded"
+      },
+      "guidance": "Compare the receipt with the transfer slip item by item. Flag every difference, however small, naming the item, the slip quantity and the counted quantity. Pass only when every line matches.",
+      "optional": false,
+      "next": "close_goods_receipt",
+      "on": {
+        "pass": "close_goods_receipt",
+        "flag": "compute_difference_value"
+      }
+    },
+    {
+      "id": "compute_difference_value",
+      "type": "compute_amount",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "var": "difference_value_at_cost",
+        "expr": "sum over each differing line of abs(counted_quantity - slip_quantity) * item.unit_price"
+      },
+      "guidance": "Value the quantity differences at cost, using each item's unit_price from the item records. This amount decides which approver the adjustment goes to under policy.",
+      "optional": false,
+      "next": "record_spot_count"
+    },
+    {
+      "id": "record_spot_count",
+      "type": "record_external_fact",
+      "role": "sending_storekeeper",
+      "params": {
+        "doc": "spot_count_sheet",
+        "doc_type": [
+          "stock_count_sheet"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "For goods delivered over the slip, the storekeeper of the sending warehouse confirms by a spot count that the extra goods are its own stock and records the counted quantities. Name the transfer slip as the source when it is in the case file. If no spot count is handed in, skip this step.",
+      "optional": true,
+      "next": "draft_supplementary_slip"
+    },
+    {
+      "id": "draft_supplementary_slip",
+      "type": "create_document",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "doc": "supplementary_transfer_slip",
+        "doc_type": [
+          "goods_issue"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft a supplementary slip covering only the difference quantities, either returning the goods to the sending warehouse or keeping them at the receiving warehouse. Never edit the original transfer slip. Name the transfer slip, the goods receipt and the spot count sheet as sources for the lines you take them from, only for those documents that are in the case file; lines taken from the request text alone have no source. Take each line's unit price from the item's unit_price; the total at cost is the amount computed in compute_difference_value.",
+      "optional": false,
+      "next": "request_adjustment_approval"
+    },
+    {
+      "id": "request_adjustment_approval",
+      "type": "request_approval",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "id": "appr_adjustment",
+        "doc": "supplementary_transfer_slip",
+        "approval_type": [
+          "transfer_adjustment"
+        ]
+      },
+      "guidance": "Submit the supplementary slip for the transfer adjustment approval, stating the value at cost from compute_difference_value so the policy tier picks the right approver. The drafter never approves it.",
+      "optional": false,
+      "next": "decide_adjustment"
+    },
+    {
+      "id": "decide_adjustment",
+      "type": "decide_approval",
+      "role": "warehouse_approver",
+      "params": {
+        "approval": "appr_adjustment",
+        "decision": "adjustment_decision",
+        "reason": "reason for the decision on the supplementary slip"
+      },
+      "guidance": "Review the quantity difference, the spot count and the supplementary slip, then approve or reject the adjustment at the tier set by policy for its value at cost.",
+      "optional": false,
+      "next": "notify_warehouses",
+      "on": {
+        "rejected": "stop_adjustment_rejected",
+        "pending": "wait_adjustment_decision"
+      }
+    },
+    {
+      "id": "wait_adjustment_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_adjustment",
+        "approval": "appr_adjustment"
+      },
+      "optional": false
+    },
+    {
+      "id": "notify_warehouses",
+      "type": "notify",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "ref": "supplementary_transfer_slip",
+        "to": "the sending warehouse and the receiving warehouse",
+        "approval": "appr_adjustment"
+      },
+      "guidance": "Only after the adjustment has been approved, tell both warehouses how the difference is settled: items, quantities and whether the goods are returned or kept.",
+      "optional": false,
+      "next": "close_goods_receipt"
+    },
+    {
+      "id": "close_goods_receipt",
+      "type": "update_status",
+      "role": "warehouse_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "goods_receipt",
+        "status": "Completed"
+      },
+      "guidance": "Close the goods receipt only when it is in the case file and every difference with the transfer slip has been settled. If no receipt was recorded or a difference is still open, leave the status as it is and flag the case.",
+      "optional": false,
+      "next": "stop_done"
+    },
+    {
+      "id": "stop_transfer_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The transfer slip was rejected; the goods do not leave and the case file stops"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_adjustment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The transfer adjustment was rejected; the difference stays open and the case file stops for review"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The transfer was received, every difference settled and the goods receipt closed"
+      },
+      "optional": false
+    }
+  ]
+}

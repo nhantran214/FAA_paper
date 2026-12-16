@@ -1,0 +1,389 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator",
+      "optional": false
+    },
+    {
+      "id": "purchasing_digital_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "request_approval",
+          "update_status",
+          "notify",
+          "flag",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "purchasing_head",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_onboarding",
+          "supplier_price_approval"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "senior_finance_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_price_approval",
+          "supplier_final_approval"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "candidate_supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "record_supplier_quotation"
+    },
+    {
+      "id": "record_supplier_quotation",
+      "type": "record_external_fact",
+      "role": "candidate_supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "draft_supplier_onboarding_file",
+      "on": {
+        "skipped": "draft_supplier_onboarding_file"
+      }
+    },
+    {
+      "id": "draft_supplier_onboarding_file",
+      "type": "create_document",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "doc": "supplier_onboarding_file",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Compile the supplier onboarding file from the partner records and the request: legal name, tax code, bank and account number, business line and the goods or services offered. Name the supplier quotation as the source only if that quotation is in the case file; a file built from the request text alone has no source. Leave unknown fields empty; never invent identifiers or amounts.",
+      "next": "check_supplier_master_data"
+    },
+    {
+      "id": "check_supplier_master_data",
+      "type": "check",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "expr": "tax_code_present and bank_account_present and no_existing_partner_with_same_tax_code",
+        "ref": "supplier_onboarding_file",
+        "flag_reason": "Tax code or bank account is missing, or a partner with the same tax code already exists"
+      },
+      "guidance": "Compare the onboarding file with the partner records: the tax code and the bank account must be filled in and no partner may already carry the same tax code. Flag and stop the file when data is missing or the supplier is a duplicate.",
+      "next": "request_onboarding_approval",
+      "on": {
+        "pass": "request_onboarding_approval",
+        "flag": "stop_master_data_issue"
+      }
+    },
+    {
+      "id": "request_onboarding_approval",
+      "type": "request_approval",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "id": "appr_supplier_onboarding",
+        "doc": "supplier_onboarding_file",
+        "approval_type": "supplier_onboarding"
+      },
+      "guidance": "Submit the supplier onboarding file for supplier acceptance according to the policy; the drafter does not approve it.",
+      "next": "decide_onboarding"
+    },
+    {
+      "id": "decide_onboarding",
+      "type": "decide_approval",
+      "role": "purchasing_head",
+      "params": {
+        "approval": "appr_supplier_onboarding",
+        "decision": "onboarding_decision"
+      },
+      "guidance": "Review the supplier onboarding file and accept or reject the supplier.",
+      "next": "draft_price_sheet",
+      "on": {
+        "rejected": "stop_onboarding_rejected",
+        "pending": "wait_onboarding_decision"
+      }
+    },
+    {
+      "id": "draft_price_sheet",
+      "type": "create_document",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "doc": "supplier_price_sheet",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft one line per item named in the request with its quantity. Take each line's unit price from the matching line of the supplier quotation when that quotation is in the case file; otherwise from the item's unit_price in the item records; if neither exists, leave unit_price empty. Name the supplier quotation as the source only when it is in the case file.",
+      "next": "compute_total_with_tax"
+    },
+    {
+      "id": "compute_total_with_tax",
+      "type": "compute_amount",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "var": "offer_total_incl_tax",
+        "expr": "sum(price_sheet_line.quantity * price_sheet_line.unit_price) * (1 + statutory_vat_rate)"
+      },
+      "guidance": "Add up quantity times unit price over the lines of the supplier price sheet and apply the statutory VAT rate from the policy. Skip lines whose unit price is empty and note them in the next check.",
+      "next": "check_price_against_catalogue"
+    },
+    {
+      "id": "check_price_against_catalogue",
+      "type": "check",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "expr": "every_line_has_unit_price and abs(line.unit_price - item.unit_price) <= item.unit_price * price_tolerance",
+        "ref": "supplier_price_sheet",
+        "flag_reason": "A line has no unit price, or the offered unit price deviates from the item unit price beyond the allowed price tolerance",
+        "store": "price_check_result"
+      },
+      "guidance": "Compare each line of the supplier price sheet with the item's unit_price in the item records using the price tolerance of the policy. Flag the sheet when a line has no price or deviates beyond the tolerance, then continue to the price approval.",
+      "next": "request_price_approval",
+      "on": {
+        "pass": "request_price_approval",
+        "flag": "request_price_approval"
+      }
+    },
+    {
+      "id": "request_price_approval",
+      "type": "request_approval",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "id": "appr_supplier_price",
+        "doc": "supplier_price_sheet",
+        "approval_type": "supplier_price_approval"
+      },
+      "guidance": "Submit the supplier price sheet for price approval, stating the total including tax from compute step offer_total_incl_tax and any flag raised by the price check.",
+      "next": "check_approval_threshold"
+    },
+    {
+      "id": "check_approval_threshold",
+      "type": "check",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "expr": "offer_total_incl_tax <= cap.purchasing_approval_threshold",
+        "ref": "supplier_price_sheet",
+        "flag_reason": "The total including tax exceeds the purchasing approval threshold, so the price must be decided at the senior finance level"
+      },
+      "guidance": "Compare offer_total_incl_tax from the compute step with the cap purchasing_approval_threshold in the policy to route the price decision; flag when the total is above the cap so the case escalates.",
+      "next": "decide_price_department",
+      "on": {
+        "pass": "decide_price_department",
+        "flag": "decide_price_senior"
+      }
+    },
+    {
+      "id": "decide_price_department",
+      "type": "decide_approval",
+      "role": "purchasing_head",
+      "params": {
+        "approval": "appr_supplier_price",
+        "decision": "price_decision"
+      },
+      "guidance": "Review the supplier price sheet within the department threshold and approve or reject the offered prices.",
+      "next": "request_final_approval",
+      "on": {
+        "rejected": "stop_price_rejected",
+        "pending": "wait_price_decision"
+      }
+    },
+    {
+      "id": "decide_price_senior",
+      "type": "decide_approval",
+      "role": "senior_finance_approver",
+      "params": {
+        "approval": "appr_supplier_price",
+        "decision": "price_decision",
+        "reason": "Total including tax above the purchasing approval threshold"
+      },
+      "guidance": "Review the supplier price sheet whose total exceeds the department threshold and approve or reject the offered prices.",
+      "next": "request_final_approval",
+      "on": {
+        "rejected": "stop_price_rejected",
+        "pending": "wait_price_decision"
+      }
+    },
+    {
+      "id": "request_final_approval",
+      "type": "request_approval",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "id": "appr_supplier_final",
+        "doc": "supplier_onboarding_file",
+        "approval_type": "supplier_final_approval"
+      },
+      "guidance": "Submit the supplier onboarding file for final approval, attaching the approved supplier price sheet and the total from compute step offer_total_incl_tax.",
+      "next": "decide_final"
+    },
+    {
+      "id": "decide_final",
+      "type": "decide_approval",
+      "role": "senior_finance_approver",
+      "params": {
+        "approval": "appr_supplier_final",
+        "decision": "final_decision"
+      },
+      "guidance": "Review the supplier onboarding file together with the approved prices and give or refuse the final approval of the new supplier.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_final_rejected",
+        "pending": "wait_final_decision"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "ref": "supplier_onboarding_file",
+        "to": "supplier",
+        "approval": "appr_supplier_final"
+      },
+      "guidance": "Only after the final approval is approved, tell the supplier that it is registered and state the agreed prices from the approved supplier price sheet. Flag instead of sending if the contact address is missing.",
+      "next": "close_onboarding_file"
+    },
+    {
+      "id": "close_onboarding_file",
+      "type": "update_status",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "supplier_onboarding_file",
+        "status": "Completed"
+      },
+      "guidance": "Close the supplier onboarding file once the final approval is given and the supplier has been told.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_onboarding_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_onboarding",
+        "approval": "appr_supplier_onboarding"
+      }
+    },
+    {
+      "id": "wait_price_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "price_decision",
+        "approval": "appr_supplier_price"
+      }
+    },
+    {
+      "id": "wait_final_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_final",
+        "approval": "appr_supplier_final"
+      }
+    },
+    {
+      "id": "stop_master_data_issue",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Supplier master data is incomplete or duplicated; the case file stops for human review"
+      }
+    },
+    {
+      "id": "stop_onboarding_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The supplier was not accepted; stop the case file"
+      }
+    },
+    {
+      "id": "stop_price_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The offered prices were rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_final_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Final approval of the new supplier was refused; stop the case file"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The new supplier is approved, registered and informed"
+      }
+    }
+  ]
+}

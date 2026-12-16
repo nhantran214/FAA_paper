@@ -1,0 +1,289 @@
+{
+  "id": "contract_termination",
+  "name": "Contract termination",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "legal_digital_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "legal_reviewer",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "termination_confirmation"
+        ]
+      }
+    },
+    {
+      "id": "senior_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "termination_form"
+        ]
+      }
+    },
+    {
+      "id": "counterparty",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract termination"
+      },
+      "next": "compute_outstanding"
+    },
+    {
+      "id": "compute_outstanding",
+      "type": "compute_amount",
+      "role": "legal_digital_officer",
+      "params": {
+        "var": "outstanding_balance",
+        "expr": "sum(open_payable_amount) + sum(open_receivable_amount) for the contract named in the request"
+      },
+      "guidance": "Read the payment and document records linked to the contract named in the request and total every amount still open in either direction. If no open amount exists, set the result to zero.",
+      "next": "draft_liquidation_minutes"
+    },
+    {
+      "id": "draft_liquidation_minutes",
+      "type": "create_document",
+      "role": "legal_digital_officer",
+      "params": {
+        "doc": "liquidation_minutes",
+        "doc_type": [
+          "contract_amendment"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the liquidation minutes for the contract named in the request: counterparty, contract reference, termination date, state of delivery and payment obligations, and the remaining balance. Take each line's unit price from the item's unit_price in the records, or from the amount computed in step compute_outstanding; leave unit_price empty when no such source exists. Name a source document only if that document is in the case file; minutes drafted from the request text alone have no source. Do not invent amounts or dates.",
+      "next": "check_no_debt"
+    },
+    {
+      "id": "check_no_debt",
+      "type": "check",
+      "role": "legal_digital_officer",
+      "params": {
+        "expr": "outstanding_balance == 0",
+        "ref": "liquidation_minutes",
+        "flag_reason": "Delivery or payment obligations under the contract are not settled",
+        "store": "settlement_check"
+      },
+      "guidance": "Compare the balance from step compute_outstanding with zero and check the payment records of the counterparty. Flag with the reason when any obligation is still open.",
+      "next": "check_counterparty_known"
+    },
+    {
+      "id": "check_counterparty_known",
+      "type": "check",
+      "role": "legal_digital_officer",
+      "params": {
+        "expr": "counterparty_in_partner_records",
+        "ref": "liquidation_minutes",
+        "flag_reason": "The counterparty named in the request is not in the partner records"
+      },
+      "guidance": "Match the counterparty named in the request against the partner records by name and tax code. Flag when there is no match or when more than one partner matches.",
+      "next": "request_termination_confirmation"
+    },
+    {
+      "id": "request_termination_confirmation",
+      "type": "request_approval",
+      "role": "legal_digital_officer",
+      "params": {
+        "id": "appr_termination_confirmation",
+        "doc": "liquidation_minutes",
+        "approval_type": [
+          "termination_confirmation"
+        ]
+      },
+      "guidance": "Submit the liquidation minutes for confirmation that they follow the termination clause and that no debt remains. Attach the result of the settlement check; the drafter does not decide this request.",
+      "next": "decide_termination_confirmation"
+    },
+    {
+      "id": "decide_termination_confirmation",
+      "type": "decide_approval",
+      "role": "legal_reviewer",
+      "params": {
+        "approval": "appr_termination_confirmation",
+        "decision": "confirmation_decision",
+        "reason": "confirmation_reason"
+      },
+      "guidance": "Review the liquidation minutes against the termination clause and the settlement state, then confirm or reject.",
+      "next": "request_termination_form",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_confirmation"
+      }
+    },
+    {
+      "id": "wait_confirmation",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_termination_confirmation",
+        "approval": "appr_termination_confirmation"
+      }
+    },
+    {
+      "id": "request_termination_form",
+      "type": "request_approval",
+      "role": "legal_digital_officer",
+      "params": {
+        "id": "appr_termination_form",
+        "doc": "liquidation_minutes",
+        "approval_type": [
+          "termination_form"
+        ]
+      },
+      "guidance": "After the confirmation is given, submit the liquidation minutes for the decision to terminate the contract. State the confirmed balance and the termination date; the drafter does not decide this request.",
+      "next": "decide_termination_form"
+    },
+    {
+      "id": "decide_termination_form",
+      "type": "decide_approval",
+      "role": "senior_approver",
+      "params": {
+        "approval": "appr_termination_form",
+        "decision": "termination_decision",
+        "reason": "termination_reason"
+      },
+      "guidance": "Decide whether the contract is terminated on the terms set out in the confirmed liquidation minutes.",
+      "next": "notify_counterparty",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_termination"
+      }
+    },
+    {
+      "id": "wait_termination",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_termination_form",
+        "approval": "appr_termination_form"
+      }
+    },
+    {
+      "id": "notify_counterparty",
+      "type": "notify",
+      "role": "legal_digital_officer",
+      "params": {
+        "ref": "liquidation_minutes",
+        "to": "counterparty",
+        "approval": "appr_termination_form"
+      },
+      "guidance": "Send the approved liquidation minutes to the counterparty contact in the partner records and ask for written confirmation. Send only after the termination decision is approved; flag if no contact address is on file.",
+      "next": "record_counterparty_confirmation"
+    },
+    {
+      "id": "record_counterparty_confirmation",
+      "type": "record_external_fact",
+      "role": "counterparty",
+      "params": {
+        "doc": "counterparty_confirmation",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "guidance": "The counterparty hands in its written confirmation of the termination and of the settled balance; it refers to the liquidation minutes sent to it.",
+      "next": "close_minutes",
+      "on": {
+        "skipped": "wait_confirmation_letter"
+      }
+    },
+    {
+      "id": "wait_confirmation_letter",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "record_counterparty_confirmation"
+      }
+    },
+    {
+      "id": "close_minutes",
+      "type": "update_status",
+      "role": "legal_digital_officer",
+      "params": {
+        "table": "document",
+        "key": "liquidation_minutes",
+        "status": "Completed"
+      },
+      "guidance": "Close the liquidation minutes once the counterparty confirmation is in the records; do not change the status if the confirmation is missing.",
+      "next": "stop_done"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The termination was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The contract was terminated, the counterparty was notified and its confirmation recorded"
+      }
+    }
+  ]
+}

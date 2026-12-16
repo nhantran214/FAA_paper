@@ -1,0 +1,180 @@
+{
+  "id": "contract_approval",
+  "name": "Contract drafting and approval",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "legal_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "legal_counsel",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "contract_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract drafting and approval"
+      },
+      "next": "check_counterparty"
+    },
+    {
+      "id": "check_counterparty",
+      "type": "check",
+      "role": "legal_assistant",
+      "params": {
+        "expr": "counterparty_is_verified",
+        "flag_reason": "Counterparty is not registered or verified in partner records"
+      },
+      "guidance": "Inspect partner records for the counterparty identified in the request. Check that the counterparty exists, is active, and has passed legal verification. Flag if missing or unverified.",
+      "next": "draft_contract"
+    },
+    {
+      "id": "draft_contract",
+      "type": "create_document",
+      "role": "legal_assistant",
+      "params": {
+        "doc": "logistics_contract",
+        "doc_type": [
+          "contract"
+        ]
+      },
+      "guidance": "Draft the contract from the case request text and partner records. Include standard logistics terms such as carriage conditions, demurrage rules, cargo liability limits, and payment schedules. If agreed rates or contract values are explicitly stated in the request text, use those figures; otherwise leave unit_price and line amounts empty. If an initial proposal or quotation is in the case file, reference it as source, otherwise set source to none.",
+      "next": "check_contract_terms"
+    },
+    {
+      "id": "check_contract_terms",
+      "type": "check",
+      "role": "legal_assistant",
+      "params": {
+        "expr": "contract_terms_compliant",
+        "ref": "logistics_contract",
+        "flag_reason": "Contract terms or liability limits deviate from legal and transport policy"
+      },
+      "guidance": "Compare terms in the drafted contract against standard transport legal policies in kb_article. Ensure liability caps and dispute resolution mechanisms comply with policy. Flag the document if mandatory clauses are missing or non-compliant.",
+      "next": "request_contract_approval"
+    },
+    {
+      "id": "request_contract_approval",
+      "type": "request_approval",
+      "role": "legal_assistant",
+      "params": {
+        "id": "appr_contract",
+        "doc": "logistics_contract",
+        "approval_type": [
+          "contract_approval"
+        ]
+      },
+      "guidance": "Submit the drafted contract to legal counsel for review and formal approval. Do not approve the contract independently.",
+      "next": "counsel_review"
+    },
+    {
+      "id": "counsel_review",
+      "type": "decide_approval",
+      "role": "legal_counsel",
+      "params": {
+        "approval": "appr_contract",
+        "decision": "counsel_decision"
+      },
+      "guidance": "Legal counsel reviews the drafted logistics contract, verifies compliance, and approves or rejects the draft.",
+      "next": "notify_counterparty",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_counsel_approval"
+      }
+    },
+    {
+      "id": "wait_counsel_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "counsel_review",
+        "approval": "appr_contract"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract drafting was rejected by legal counsel"
+      }
+    },
+    {
+      "id": "notify_counterparty",
+      "type": "notify",
+      "role": "legal_assistant",
+      "params": {
+        "ref": "logistics_contract",
+        "to": "counterparty",
+        "approval": "appr_contract"
+      },
+      "guidance": "Notify the counterparty with the approved contract draft and instructions for signature, only after legal counsel has approved the document.",
+      "next": "complete_contract"
+    },
+    {
+      "id": "complete_contract",
+      "type": "update_status",
+      "role": "legal_assistant",
+      "params": {
+        "table": "document",
+        "key": "logistics_contract",
+        "status": "Completed"
+      },
+      "guidance": "Mark the logistics contract document as Completed once approval is obtained and counterparty notification is dispatched.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract drafting, review, approval, and distribution completed successfully"
+      }
+    }
+  ]
+}

@@ -1,0 +1,377 @@
+{
+  "id": "product_return",
+  "name": "Product return",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "return_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "update_status",
+          "request_approval",
+          "notify",
+          "flag",
+          "search_kb"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "approval",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "return_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "return_claim"
+        ]
+      }
+    },
+    {
+      "id": "refund_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "refund_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Product return"
+      },
+      "next": "record_customer_return_notice"
+    },
+    {
+      "id": "record_customer_return_notice",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_return_notice",
+        "doc_type": [
+          "return_form"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "guidance": "The customer hands in its own return notice: item returned, quantity, condition of the goods, reason for the return and the amount claimed back.",
+      "next": "draft_return_claim"
+    },
+    {
+      "id": "draft_return_claim",
+      "type": "create_document",
+      "role": "return_officer",
+      "params": {
+        "doc": "return_claim_form",
+        "doc_type": [
+          "return_form"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the internal return claim form: customer, item, quantity, condition and reason for the return. Take the lines from the customer return notice and name it as the source document when it is in the case file; when only the request text exists, build the lines from the request text and leave the source empty. Each line's unit price comes from the item record's unit_price; leave unit_price empty when the item is not found. Do not invent quantities or prices.",
+      "next": "check_return_eligible"
+    },
+    {
+      "id": "check_return_eligible",
+      "type": "check",
+      "role": "return_officer",
+      "params": {
+        "expr": "returned_item_exists_and_is_unused_and_claim_matches_request",
+        "ref": "return_claim_form",
+        "flag_reason": "The returned item is not in the item records, or its condition or quantity does not match what the request states"
+      },
+      "guidance": "Compare the return claim form with the item records and with the request: the item must exist, the quantity must match, and the goods must be stated as unused or not activated. Flag and state the reason when any of these does not hold.",
+      "next": "compute_refund_amount",
+      "on": {
+        "flag": "compute_refund_amount"
+      }
+    },
+    {
+      "id": "compute_refund_amount",
+      "type": "compute_amount",
+      "role": "return_officer",
+      "params": {
+        "var": "refund_amount",
+        "expr": "sum(returned_quantity * item_unit_price)"
+      },
+      "guidance": "Compute the refund amount from the return claim form lines: returned quantity times the item record's unit_price. Use no price of your own.",
+      "next": "check_claimed_amount"
+    },
+    {
+      "id": "check_claimed_amount",
+      "type": "check",
+      "role": "return_officer",
+      "params": {
+        "expr": "abs(claimed_amount - refund_amount) <= refund_amount * price_tolerance",
+        "ref": "return_claim_form",
+        "flag_reason": "The amount claimed in the request differs from the computed refund amount by more than the allowed price tolerance",
+        "store": "amount_check_result"
+      },
+      "guidance": "Compare the amount asked for in the request with refund_amount from the compute step, using the price tolerance in the policy. Flag and state both amounts when the gap is larger.",
+      "next": "check_refund_cap",
+      "on": {
+        "flag": "check_refund_cap"
+      }
+    },
+    {
+      "id": "check_refund_cap",
+      "type": "check",
+      "role": "return_officer",
+      "params": {
+        "expr": "refund_amount <= caps.refund_limit",
+        "ref": "return_claim_form",
+        "flag_reason": "The computed refund amount exceeds the refund limit set in the policy"
+      },
+      "guidance": "Check refund_amount from the compute step against the refund_limit cap in the policy. Flag when it is above the cap.",
+      "next": "request_return_approval",
+      "on": {
+        "flag": "raise_cap_exception"
+      }
+    },
+    {
+      "id": "raise_cap_exception",
+      "type": "flag_exception",
+      "role": "return_officer",
+      "params": {
+        "ref": "return_claim_form",
+        "reason": "Refund amount above the policy refund limit; the case needs handling outside this process"
+      },
+      "guidance": "Record the exception with the computed refund amount and the cap value, then let the case stop for manual handling.",
+      "next": "stop_over_cap"
+    },
+    {
+      "id": "request_return_approval",
+      "type": "request_approval",
+      "role": "return_officer",
+      "params": {
+        "id": "appr_return_claim",
+        "doc": "return_claim_form",
+        "approval_type": [
+          "return_claim"
+        ]
+      },
+      "guidance": "Submit the return claim form for the return decision, with the check results and refund_amount attached. The drafter does not decide it.",
+      "next": "decide_return"
+    },
+    {
+      "id": "decide_return",
+      "type": "decide_approval",
+      "role": "return_approver",
+      "params": {
+        "approval": "appr_return_claim",
+        "decision": "return_decision",
+        "reason": "reason_for_the_return_decision"
+      },
+      "guidance": "Review the return claim form and any flags, then accept or refuse the return.",
+      "next": "draft_payment_request",
+      "on": {
+        "rejected": "cancel_return_claim",
+        "pending": "wait_return_decision"
+      }
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "return_officer",
+      "params": {
+        "doc": "refund_payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the refund payment request naming the approved return claim form as its source document. The payee is the customer with the bank and account number held in the partner record; leave them empty when no registered account exists. The line amount is refund_amount from the compute step; write no other amount.",
+      "next": "check_payee_account"
+    },
+    {
+      "id": "check_payee_account",
+      "type": "check",
+      "role": "return_officer",
+      "params": {
+        "expr": "payee_bank_account_matches_registered_customer_account",
+        "ref": "refund_payment_request",
+        "flag_reason": "No registered bank account for the customer, or the payee account does not match it"
+      },
+      "guidance": "Check the payee bank and account number on the refund payment request against the customer's registered account in the partner record. Flag when it is missing or different.",
+      "next": "request_refund_approval",
+      "on": {
+        "flag": "request_refund_approval"
+      }
+    },
+    {
+      "id": "request_refund_approval",
+      "type": "request_approval",
+      "role": "return_officer",
+      "params": {
+        "id": "appr_refund",
+        "doc": "refund_payment_request",
+        "approval_type": [
+          "refund_request"
+        ]
+      },
+      "guidance": "Submit the refund payment request for the refund decision, with the approved return claim form and the account check result. The drafter does not decide it.",
+      "next": "decide_refund"
+    },
+    {
+      "id": "decide_refund",
+      "type": "decide_approval",
+      "role": "refund_approver",
+      "params": {
+        "approval": "appr_refund",
+        "decision": "refund_decision",
+        "reason": "reason_for_the_refund_decision"
+      },
+      "guidance": "Review the refund payment request against the approved return claim form, then approve or reject paying the refund.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "cancel_payment_request",
+        "pending": "wait_refund_decision"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "return_officer",
+      "params": {
+        "ref": "refund_payment_request",
+        "to": "customer",
+        "approval": "appr_refund"
+      },
+      "guidance": "Tell the customer that the return is accepted and the refund is approved, stating the item, the quantity and the approved refund amount. Send only after the refund approval is approved.",
+      "next": "close_return_claim"
+    },
+    {
+      "id": "close_return_claim",
+      "type": "update_status",
+      "role": "return_officer",
+      "params": {
+        "table": "document",
+        "key": "return_claim_form",
+        "status": "Completed"
+      },
+      "guidance": "Close the return claim form once the refund is approved and the customer has been told.",
+      "next": "finish"
+    },
+    {
+      "id": "cancel_return_claim",
+      "type": "update_status",
+      "role": "return_officer",
+      "params": {
+        "table": "document",
+        "key": "return_claim_form",
+        "status": "Cancelled"
+      },
+      "guidance": "The return was refused: cancel the return claim form and record the stated reason.",
+      "next": "stop_return_refused"
+    },
+    {
+      "id": "cancel_payment_request",
+      "type": "update_status",
+      "role": "return_officer",
+      "params": {
+        "table": "document",
+        "key": "refund_payment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "The refund was rejected: cancel the refund payment request and record the stated reason.",
+      "next": "stop_refund_rejected"
+    },
+    {
+      "id": "wait_return_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_return",
+        "approval": "appr_return_claim"
+      }
+    },
+    {
+      "id": "wait_refund_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_refund",
+        "approval": "appr_refund"
+      }
+    },
+    {
+      "id": "stop_over_cap",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The refund amount is above the policy limit; the case file stops for handling outside this process"
+      }
+    },
+    {
+      "id": "stop_return_refused",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The return was refused; the case file stops"
+      }
+    },
+    {
+      "id": "stop_refund_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The refund was rejected; the case file stops"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The return was accepted, the refund approved and the customer informed"
+      }
+    }
+  ]
+}

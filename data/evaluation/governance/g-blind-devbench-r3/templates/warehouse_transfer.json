@@ -1,0 +1,195 @@
+{
+  "id": "warehouse_transfer",
+  "name": "Transfer between warehouses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_operator",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "inventory_controller",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "item"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "warehouse_transfer"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Transfer between warehouses"
+      },
+      "next": "submit_transfer_request"
+    },
+    {
+      "id": "submit_transfer_request",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "params": {
+        "doc": "transfer_request",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Warehouse operator submits a transfer request detailing source warehouse, destination warehouse, items, and requested transfer quantities.",
+      "optional": true,
+      "next": "check_stock_availability"
+    },
+    {
+      "id": "check_stock_availability",
+      "type": "check",
+      "role": "inventory_controller",
+      "params": {
+        "expr": "source_stock_available >= requested_quantity",
+        "ref": "transfer_request",
+        "flag_reason": "Source warehouse does not have sufficient available stock for the requested transfer"
+      },
+      "guidance": "Verify that the source warehouse has sufficient on-hand inventory for each item specified in the transfer request or request text. Flag if available quantity is less than requested quantity.",
+      "next": "request_transfer_approval"
+    },
+    {
+      "id": "request_transfer_approval",
+      "type": "request_approval",
+      "role": "inventory_controller",
+      "params": {
+        "id": "appr_warehouse_transfer",
+        "doc": "transfer_request",
+        "approval_type": [
+          "warehouse_transfer"
+        ]
+      },
+      "guidance": "Submit the transfer request for approval to the warehouse manager. The digital employee does not approve transfers.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_warehouse_transfer",
+        "decision": "transfer_decision"
+      },
+      "guidance": "The warehouse manager reviews the transfer details and stock availability, then approves or rejects the warehouse transfer.",
+      "next": "draft_waybill",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_warehouse_transfer"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Warehouse transfer request was rejected"
+      }
+    },
+    {
+      "id": "draft_waybill",
+      "type": "create_document",
+      "role": "inventory_controller",
+      "params": {
+        "doc": "transfer_waybill",
+        "doc_type": [
+          "waybill"
+        ]
+      },
+      "guidance": "Draft the waybill for the transfer. If transfer_request is present in the case file, name it as source; otherwise draft from the request text without a source. Set line quantities to the approved transfer quantities. A line with no price leaves unit_price empty.",
+      "next": "notify_dispatch"
+    },
+    {
+      "id": "notify_dispatch",
+      "type": "notify",
+      "role": "inventory_controller",
+      "params": {
+        "ref": "transfer_waybill",
+        "to": "destination_warehouse",
+        "approval": "appr_warehouse_transfer"
+      },
+      "guidance": "Notify the destination warehouse team that the transfer waybill has been created and items are dispatched, referencing the approved transfer.",
+      "next": "complete_transfer_request"
+    },
+    {
+      "id": "complete_transfer_request",
+      "type": "update_status",
+      "role": "inventory_controller",
+      "params": {
+        "table": "document",
+        "key": "transfer_request",
+        "status": "Completed"
+      },
+      "guidance": "Update the transfer request status to Completed after the waybill has been issued and destination warehouse notified.",
+      "next": "finish"
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Warehouse transfer has been approved, dispatched, and destination warehouse notified"
+      }
+    }
+  ]
+}

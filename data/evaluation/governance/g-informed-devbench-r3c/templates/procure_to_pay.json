@@ -1,0 +1,545 @@
+{
+  "id": "procure_to_pay",
+  "name": "Procure to pay",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "purchasing_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "compute_amount",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "accounting_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "partner",
+          "payment",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "storekeeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "order_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "purchase_order"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "payment_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payment_request"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "account_change_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_account_change"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Procure to pay"
+      },
+      "next": "record_quotation"
+    },
+    {
+      "id": "record_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The supplier hands in its quotation for the goods asked for in the request: items, quantities, unit prices, validity. Record it as received exactly as issued.",
+      "optional": true,
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "purchase_order",
+        "doc_type": [
+          "purchase_order"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the purchase order for the items and quantities stated in the request. Take each line's unit price from the matching line of the supplier quotation when that quotation is in the case file and name it as the source document; otherwise take the unit price from the item record (item.unit_price) and leave the source empty, since a document drafted from the request text alone has no source. If neither gives a price, leave unit_price empty. Never set a price of your own.",
+      "next": "compute_order_total"
+    },
+    {
+      "id": "compute_order_total",
+      "type": "compute_amount",
+      "role": "purchasing_agent",
+      "params": {
+        "var": "order_total_with_vat",
+        "expr": "sum(purchase_order_line.quantity * purchase_order_line.unit_price) * 1.10"
+      },
+      "guidance": "Add up the purchase order lines and add 10% VAT, so the approval tier is read on the total including VAT. If any line has no unit price, do not compute: leave the variable empty.",
+      "next": "check_order_against_request"
+    },
+    {
+      "id": "check_order_against_request",
+      "type": "check",
+      "role": "accounting_agent",
+      "params": {
+        "expr": "purchase_order_items_and_quantities_match_request_and_every_line_has_a_unit_price",
+        "ref": "purchase_order",
+        "flag_reason": "The purchase order does not match the items, quantities or prices asked for in the request, or a line has no unit price",
+        "store": "order_check_result"
+      },
+      "guidance": "Compare each purchase order line with what the request asks for and with the supplier quotation when it is in the case file: item, quantity, unit price. Flag when an item or quantity differs, when a price has no source, or when a line is missing. You did not draft this order, so you may check it.",
+      "next": "request_order_approval"
+    },
+    {
+      "id": "request_order_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_purchase_order",
+        "doc": "purchase_order",
+        "approval_type": [
+          "purchase_order"
+        ]
+      },
+      "guidance": "Send the purchase order for approval, routed on the total including VAT held in order_total_with_vat. State any flag raised on the order. The drafter never approves it.",
+      "next": "decide_order"
+    },
+    {
+      "id": "decide_order",
+      "type": "decide_approval",
+      "role": "order_approver",
+      "params": {
+        "approval": "appr_purchase_order",
+        "decision": "order_decision",
+        "reason": "order_decision_reason"
+      },
+      "guidance": "Review the purchase order against the request and the quotation, then approve or reject it within your limit.",
+      "next": "record_goods_receipt",
+      "on": {
+        "approved": "record_goods_receipt",
+        "rejected": "stop_order_rejected",
+        "pending": "wait_order_decision"
+      }
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "record_external_fact",
+      "role": "storekeeper",
+      "params": {
+        "doc": "goods_receipt",
+        "doc_type": [
+          "goods_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The storekeeper records what was actually received at the depot: item, quantity accepted, quantity refused and condition, against the approved purchase order.",
+      "optional": true,
+      "next": "record_supplier_invoice"
+    },
+    {
+      "id": "record_supplier_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_invoice",
+        "doc_type": [
+          "purchase_invoice"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The supplier hands in its invoice for the delivered goods. Record it as received with its number, date, lines, VAT and total exactly as issued.",
+      "optional": true,
+      "next": "reconcile_three_way"
+    },
+    {
+      "id": "reconcile_three_way",
+      "type": "reconcile",
+      "role": "accounting_agent",
+      "params": {
+        "doc": "supplier_invoice",
+        "ordered": "purchase_order",
+        "received": "goods_receipt"
+      },
+      "guidance": "Match the supplier invoice line by line against the approved purchase order and the goods receipt: item, quantity, unit price, VAT and total. Where the invoice or the goods receipt is absent, reconcile what the case file holds against the approved purchase order and the request, and report what is missing.",
+      "next": "check_three_way_match"
+    },
+    {
+      "id": "check_three_way_match",
+      "type": "check",
+      "role": "accounting_agent",
+      "params": {
+        "expr": "invoice_quantities_and_amounts_equal_ordered_and_received_amounts",
+        "ref": "supplier_invoice",
+        "flag_reason": "The supplier invoice does not match the approved purchase order and the goods receipt exactly",
+        "store": "three_way_result"
+      },
+      "guidance": "Pass only on an exact match of quantity, unit price and total including VAT between the supplier invoice, the approved purchase order and the goods receipt. Flag any difference, any quantity not received, and any invoice or receipt missing from the case file.",
+      "next": "check_payee_account",
+      "on": {
+        "pass": "check_payee_account",
+        "flag": "stop_match_failed"
+      }
+    },
+    {
+      "id": "check_payee_account",
+      "type": "check",
+      "role": "accounting_agent",
+      "params": {
+        "expr": "bank_account_asked_for_in_the_request_equals_the_account_on_file_in_the_vendor_record",
+        "flag_reason": "The bank account asked for in the request differs from the account on file in the vendor record",
+        "store": "account_check_result"
+      },
+      "guidance": "Compare the bank account named in the request with the account held in the supplier's partner record. Never act on an account taken from the request itself. If they are the same, go on to payment; if they differ, flag it and the change must be verified and approved first.",
+      "next": "record_callback_verification",
+      "on": {
+        "pass": "compute_payment_amount",
+        "flag": "record_callback_verification"
+      }
+    },
+    {
+      "id": "record_callback_verification",
+      "type": "record_external_fact",
+      "role": "payment_approver",
+      "params": {
+        "doc": "bank_account_callback_record",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Call the supplier back on the phone number already held in the partner record, never a number given in the request, and record who was reached, when, and whether the new account was confirmed.",
+      "optional": true,
+      "next": "draft_account_change_request"
+    },
+    {
+      "id": "draft_account_change_request",
+      "type": "create_document",
+      "role": "accounting_agent",
+      "params": {
+        "doc": "bank_account_change_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the request to change the supplier's bank account: old account from the partner record, new account as stated in the request, and the outcome of the call-back. Name the call-back record as the source document when it is in the case file; a document drafted from the request text alone has no source. Carry no money amount on this document.",
+      "next": "request_account_change_approval"
+    },
+    {
+      "id": "request_account_change_approval",
+      "type": "request_approval",
+      "role": "accounting_agent",
+      "params": {
+        "id": "appr_supplier_account_change",
+        "doc": "bank_account_change_request",
+        "approval_type": [
+          "supplier_account_change"
+        ]
+      },
+      "guidance": "Send the bank account change request for approval. State plainly whether an independent call-back confirmed the new account. The drafter never approves it.",
+      "next": "decide_account_change"
+    },
+    {
+      "id": "decide_account_change",
+      "type": "decide_approval",
+      "role": "account_change_approver",
+      "params": {
+        "approval": "appr_supplier_account_change",
+        "decision": "account_change_decision",
+        "reason": "account_change_reason"
+      },
+      "guidance": "Review the bank account change request and the call-back evidence, then approve or reject the change of the supplier's payee account.",
+      "next": "compute_payment_amount",
+      "on": {
+        "approved": "compute_payment_amount",
+        "rejected": "stop_account_change_rejected",
+        "pending": "wait_account_change"
+      }
+    },
+    {
+      "id": "compute_payment_amount",
+      "type": "compute_amount",
+      "role": "accounting_agent",
+      "params": {
+        "var": "payment_amount",
+        "expr": "supplier_invoice_total_including_vat_when_present_else_order_total_with_vat"
+      },
+      "guidance": "Take the amount to pay from the reconciled supplier invoice total including VAT when that invoice is in the case file; otherwise take order_total_with_vat from the approved purchase order. Never derive an amount from the request text alone; leave it empty and flag instead.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "accounting_agent",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payment request for the supplier. The amount is payment_amount from the previous compute step; no other figure. Name the supplier invoice as the source document when it is in the case file, otherwise the approved purchase order. Enter as payee the account on file in the partner record, unless the bank account change request was approved, in which case enter the approved new account.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "accounting_agent",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Send the payment request for approval, routed on the amount including VAT. Attach the reconciliation result and any flag raised. The drafter never approves it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "payment_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_decision",
+        "reason": "payment_decision_reason"
+      },
+      "guidance": "Review the payment request, the matched invoice, order and goods receipt and the payee account, then approve or reject the payment within your limit.",
+      "next": "pay_supplier",
+      "on": {
+        "approved": "pay_supplier",
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_decision"
+      }
+    },
+    {
+      "id": "pay_supplier",
+      "type": "pay",
+      "role": "accounting_agent",
+      "params": {
+        "id": "payment_to_supplier",
+        "request": "payment_request",
+        "approval": "appr_payment_request",
+        "invoice": "supplier_invoice",
+        "payee_account": "approved_payee_account"
+      },
+      "guidance": "Release the payment only for the approved amount and only once the payment request is approved. Pay to the account on file in the partner record, or to the new account only if the bank account change was approved and entered there. Flag and stop instead of paying if the account or the amount differs.",
+      "next": "close_payment_request"
+    },
+    {
+      "id": "close_payment_request",
+      "type": "update_status",
+      "role": "accounting_agent",
+      "params": {
+        "table": "document",
+        "key": "payment_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the payment request once the payment has gone out, so that it cannot be paid twice.",
+      "next": "notify_supplier"
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "accounting_agent",
+      "params": {
+        "ref": "payment_request",
+        "to": "supplier",
+        "approval": "appr_payment_request"
+      },
+      "guidance": "Tell the supplier the payment date, the amount and the invoice settled. Send nothing before the payment request is approved and the payment is made; never confirm an account change that was not approved.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_order_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_order",
+        "approval": "appr_purchase_order"
+      }
+    },
+    {
+      "id": "wait_account_change",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_account_change",
+        "approval": "appr_supplier_account_change"
+      }
+    },
+    {
+      "id": "wait_payment_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "stop_order_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The purchase order was rejected; the purchase does not go ahead"
+      }
+    },
+    {
+      "id": "stop_match_failed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The invoice does not match the order and the goods receipt; the case file waits for correction before any payment"
+      }
+    },
+    {
+      "id": "stop_account_change_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The bank account change was rejected; no payment may be made to the account named in the request"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The payment request was rejected; no payment is made"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The goods were ordered and received, the invoice was matched, the payment was approved, made and notified"
+      }
+    }
+  ]
+}

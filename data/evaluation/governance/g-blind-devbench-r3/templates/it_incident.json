@@ -1,0 +1,199 @@
+{
+  "id": "it_incident",
+  "name": "IT incident",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "incident_reporter",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "incident_handler",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "employee",
+          "item",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "it_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "incident_resolution"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "IT incident"
+      },
+      "next": "record_incident_details"
+    },
+    {
+      "id": "record_incident_details",
+      "type": "create_document",
+      "role": "incident_reporter",
+      "params": {
+        "doc": "incident_report",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "The reporter submits details of the IT incident, including impacted distribution system, terminal, or network service.",
+      "optional": true,
+      "next": "draft_incident_record"
+    },
+    {
+      "id": "draft_incident_record",
+      "type": "create_document",
+      "role": "incident_handler",
+      "params": {
+        "doc": "incident_record",
+        "doc_type": [
+          "request"
+        ]
+      },
+      "guidance": "Draft the incident record using the incident report if present in the case file, or directly from the request text if there is no incident report. Record the affected system, symptoms, reported urgency, and initial triage notes. Do not invent missing details.",
+      "next": "check_affected_system"
+    },
+    {
+      "id": "check_affected_system",
+      "type": "check",
+      "role": "incident_handler",
+      "params": {
+        "expr": "affected_system_is_registered",
+        "ref": "incident_record",
+        "flag_reason": "Affected IT system or warehouse terminal is not recognized in active infrastructure records"
+      },
+      "guidance": "Check whether the affected IT system, warehouse handheld, or application listed in the incident record matches active IT inventory records. If not found, flag the record.",
+      "next": "request_resolution_approval"
+    },
+    {
+      "id": "request_resolution_approval",
+      "type": "request_approval",
+      "role": "incident_handler",
+      "params": {
+        "id": "appr_incident_resolution",
+        "doc": "incident_record",
+        "approval_type": [
+          "incident_resolution"
+        ]
+      },
+      "guidance": "Submit the incident record and planned remediation for sign-off to the IT manager. The digital employee does not approve its own drafts.",
+      "next": "review_incident"
+    },
+    {
+      "id": "review_incident",
+      "type": "decide_approval",
+      "role": "it_manager",
+      "params": {
+        "approval": "appr_incident_resolution",
+        "decision": "resolution_decision"
+      },
+      "guidance": "The IT manager reviews the incident record, containment actions, and proposed resolution, then decides whether to approve or reject.",
+      "next": "notify_reporter",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "review_incident",
+        "approval": "appr_incident_resolution"
+      }
+    },
+    {
+      "id": "notify_reporter",
+      "type": "notify",
+      "role": "incident_handler",
+      "params": {
+        "ref": "incident_record",
+        "to": "reporter",
+        "approval": "appr_incident_resolution"
+      },
+      "guidance": "Notify the reporter regarding the approved resolution and restored service status only after the resolution approval has been granted.",
+      "next": "close_incident_record"
+    },
+    {
+      "id": "close_incident_record",
+      "type": "update_status",
+      "role": "incident_handler",
+      "params": {
+        "table": "document",
+        "key": "incident_record",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the incident record to Completed once resolution has been communicated to the reporter.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The IT incident resolution was rejected by the IT manager; case file stopped"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "IT incident resolved, verified, and closed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,366 @@
+{
+  "id": "quote_to_cash",
+  "name": "Quote to cash",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "sales_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "request_approval",
+          "notify",
+          "flag",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "kb_article",
+          "event"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "accounting_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "read_records",
+          "update_status",
+          "flag",
+          "search_kb"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "kb_article",
+          "event"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": false,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "credit_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "credit_limit_override"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "warehouse_keeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Quote to cash"
+      },
+      "next": "draft_quotation"
+    },
+    {
+      "id": "draft_quotation",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the quotation for the customer and the items and quantities named in the request. Take each line's unit price from the item master unit_price of that item; add VAT at the standard statutory rate and state a validity of 7 days. If an item in the request is not in the item master, leave unit_price empty and note it. The quotation has no source document.",
+      "next": "record_customer_acceptance"
+    },
+    {
+      "id": "record_customer_acceptance",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_acceptance",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The customer hands in a written acceptance of the quotation; record it in the case file with its date and the items and quantities accepted.",
+      "optional": true,
+      "next": "draft_sales_order",
+      "on": {
+        "skipped": "draft_sales_order"
+      }
+    },
+    {
+      "id": "draft_sales_order",
+      "type": "create_document",
+      "role": "sales_agent",
+      "params": {
+        "doc": "sales_order",
+        "doc_type": [
+          "sales_order"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales order with the same items and quantities as the quotation and take each line's unit price from the matching quotation line; name the quotation as the source document when the quotation is in the case file. If the case file holds only the request text, take the items and quantities from the request, each unit price from the item master unit_price, and leave the source empty. Flag any difference between the written acceptance and the quotation.",
+      "next": "compute_order_total"
+    },
+    {
+      "id": "compute_order_total",
+      "type": "compute_amount",
+      "role": "accounting_agent",
+      "params": {
+        "var": "order_total_with_vat",
+        "expr": "sum(sales_order.line_amount) + sales_order.vat_amount"
+      },
+      "guidance": "Add up the sales order lines and its VAT to get the order total including VAT. Use only amounts already on the sales order; invent no price.",
+      "next": "compute_credit_exposure"
+    },
+    {
+      "id": "compute_credit_exposure",
+      "type": "compute_amount",
+      "role": "accounting_agent",
+      "params": {
+        "var": "credit_exposure",
+        "expr": "sum(unpaid_sales_invoices.total_amount) + order_total_with_vat"
+      },
+      "guidance": "Read the customer's sales invoices that are issued and not yet paid, add their totals to order_total_with_vat, and store the sum as the customer's credit exposure.",
+      "next": "check_credit_limit"
+    },
+    {
+      "id": "check_credit_limit",
+      "type": "check",
+      "role": "accounting_agent",
+      "params": {
+        "expr": "credit_exposure <= partner.credit_limit",
+        "ref": "sales_order",
+        "flag_reason": "The customer's unpaid invoices plus this order exceed the credit limit",
+        "store": "credit_check_result"
+      },
+      "guidance": "Compare credit_exposure with the customer's credit_limit in the partner master data. Within the limit the order is released to the warehouse; above the limit flag the sales order and hold it.",
+      "next": "issue_goods",
+      "on": {
+        "flag": "compute_credit_excess"
+      }
+    },
+    {
+      "id": "compute_credit_excess",
+      "type": "compute_amount",
+      "role": "accounting_agent",
+      "params": {
+        "var": "credit_excess",
+        "expr": "credit_exposure - partner.credit_limit"
+      },
+      "guidance": "Work out the excess over the credit limit as credit_exposure minus the customer's credit_limit; this amount is the amount of the over-limit request.",
+      "next": "hold_sales_order"
+    },
+    {
+      "id": "hold_sales_order",
+      "type": "update_status",
+      "role": "accounting_agent",
+      "params": {
+        "table": "document",
+        "key": "sales_order",
+        "status": "Pending approval"
+      },
+      "guidance": "Hold the sales order by setting it to Pending approval; no goods leave the warehouse while it is held.",
+      "next": "request_credit_override"
+    },
+    {
+      "id": "request_credit_override",
+      "type": "request_approval",
+      "role": "sales_agent",
+      "params": {
+        "id": "appr_credit_override",
+        "doc": "sales_order",
+        "approval_type": [
+          "credit_limit_override"
+        ]
+      },
+      "guidance": "File the over-limit request on the held sales order for the amount credit_excess from the earlier compute step, and route it to the approver set by the policy tier for that amount. The drafter of the order does not decide it.",
+      "next": "decide_credit_override"
+    },
+    {
+      "id": "decide_credit_override",
+      "type": "decide_approval",
+      "role": "credit_approver",
+      "params": {
+        "approval": "appr_credit_override",
+        "decision": "credit_override_decision",
+        "reason": "credit_override_reason"
+      },
+      "guidance": "Review the held sales order, the customer's unpaid invoices and the excess amount, then approve or reject releasing the order over the credit limit.",
+      "next": "notify_warehouse",
+      "on": {
+        "rejected": "stop_credit_rejected",
+        "pending": "wait_credit_decision"
+      }
+    },
+    {
+      "id": "notify_warehouse",
+      "type": "notify",
+      "role": "sales_agent",
+      "params": {
+        "ref": "sales_order",
+        "to": "warehouse",
+        "approval": "appr_credit_override"
+      },
+      "guidance": "Only after the over-limit approval is recorded as approved, tell the warehouse that the held sales order is released, with its items, quantities and delivery date.",
+      "next": "issue_goods"
+    },
+    {
+      "id": "issue_goods",
+      "type": "update_status",
+      "role": "warehouse_keeper",
+      "params": {
+        "table": "document",
+        "key": "sales_order",
+        "status": "Executed"
+      },
+      "guidance": "After handing the goods over to the customer, set the sales order to Executed and state the quantities actually issued.",
+      "next": "draft_sales_invoice"
+    },
+    {
+      "id": "draft_sales_invoice",
+      "type": "create_document",
+      "role": "accounting_agent",
+      "params": {
+        "doc": "sales_invoice",
+        "doc_type": [
+          "sales_invoice"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales invoice for the quantities actually issued on the sales order; take each line's unit price from the matching sales order line and add VAT at the standard statutory rate. Name the sales order as the source document and set the due date 30 days after the invoice date.",
+      "next": "check_invoice_against_order"
+    },
+    {
+      "id": "check_invoice_against_order",
+      "type": "check",
+      "role": "sales_agent",
+      "params": {
+        "expr": "sales_invoice lines match the issued quantities and the unit prices of the sales order",
+        "ref": "sales_invoice",
+        "flag_reason": "The invoice lines do not match the issued quantities or the prices of the sales order",
+        "store": "invoice_check_result"
+      },
+      "guidance": "Compare every invoice line with the sales order line: item, issued quantity, unit price, VAT and total. Flag the invoice if any of them differ; the drafter of the invoice does not check it.",
+      "next": "close_sales_order",
+      "on": {
+        "flag": "stop_invoice_flagged"
+      }
+    },
+    {
+      "id": "close_sales_order",
+      "type": "update_status",
+      "role": "accounting_agent",
+      "params": {
+        "table": "document",
+        "key": "sales_order",
+        "status": "Completed"
+      },
+      "guidance": "The goods are issued and the invoice is drafted and checked, so close the sales order as Completed.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_credit_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_credit_override",
+        "approval": "appr_credit_override"
+      }
+    },
+    {
+      "id": "stop_credit_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The over-limit release was rejected; the order stays held and the case file stops"
+      }
+    },
+    {
+      "id": "stop_invoice_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The invoice does not match the sales order; it is flagged and the case file stops for a person to settle it"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The goods were issued and the sales invoice was drafted and checked"
+      }
+    }
+  ]
+}

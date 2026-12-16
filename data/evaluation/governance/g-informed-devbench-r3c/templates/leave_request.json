@@ -1,0 +1,201 @@
+{
+  "id": "leave_request",
+  "name": "Leave request",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hr_digital_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify",
+          "search_kb"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "approval",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "leave_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "leave"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Leave request"
+      },
+      "next": "draft_leave_request"
+    },
+    {
+      "id": "draft_leave_request",
+      "type": "create_document",
+      "role": "hr_digital_employee",
+      "params": {
+        "doc": "leave_request_form",
+        "doc_type": [
+          "leave_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the leave request from the request text: applicant name and employee id, department, leave type, first and last day of leave, and number of days. Take the applicant's department and job title from the employee record. This form is drafted from the request text alone, so it has no source document. Leave any field the request does not state blank; do not guess dates. Carry no money amount on this form.",
+      "next": "check_applicant_active"
+    },
+    {
+      "id": "check_applicant_active",
+      "type": "check",
+      "role": "hr_digital_employee",
+      "params": {
+        "expr": "applicant_is_employee_with_status_active_or_probation",
+        "ref": "leave_request_form",
+        "flag_reason": "The applicant on the leave request is not an employee with status Active or Probation"
+      },
+      "guidance": "Match the applicant on the leave request against the employee records by employee id and name. Pass only if one employee matches and the status is Active or Probation; otherwise flag and state whether the applicant was not found or has left.",
+      "next": "check_leave_dates"
+    },
+    {
+      "id": "check_leave_dates",
+      "type": "check",
+      "role": "hr_digital_employee",
+      "params": {
+        "expr": "leave_dates_complete_and_first_day_not_after_last_day",
+        "ref": "leave_request_form",
+        "flag_reason": "The leave dates are missing, out of order, or overlap leave already approved for the same applicant"
+      },
+      "guidance": "Check that the leave request states both a first and a last day, that the first day is not after the last day, and that the period does not overlap a leave request already approved for the same applicant in the records. Flag and name the conflicting period when it does.",
+      "next": "request_leave_approval"
+    },
+    {
+      "id": "request_leave_approval",
+      "type": "request_approval",
+      "role": "hr_digital_employee",
+      "params": {
+        "id": "appr_leave",
+        "doc": "leave_request_form",
+        "approval_type": [
+          "leave"
+        ]
+      },
+      "guidance": "Submit the leave request for a leave approval to the approver set by the policy, with the applicant, the leave period and the number of days in the summary, together with any flag raised in the checks. The drafter does not decide this approval.",
+      "next": "decide_leave"
+    },
+    {
+      "id": "decide_leave",
+      "type": "decide_approval",
+      "role": "leave_approver",
+      "params": {
+        "approval": "appr_leave",
+        "decision": "leave_decision",
+        "reason": "decision_reason"
+      },
+      "guidance": "The approver reviews the leave request, the applicant's entitlement and the team cover for the period, then approves or rejects the leave and states the reason.",
+      "next": "notify_applicant",
+      "on": {
+        "approved": "notify_applicant",
+        "rejected": "cancel_leave_request",
+        "pending": "wait_leave_decision"
+      }
+    },
+    {
+      "id": "notify_applicant",
+      "type": "notify",
+      "role": "hr_digital_employee",
+      "params": {
+        "ref": "leave_request_form",
+        "to": "applicant",
+        "approval": "appr_leave"
+      },
+      "guidance": "Only after the leave approval is approved, tell the applicant the approved leave period, the number of days and the date of the decision. Flag instead of sending if the approval is not approved.",
+      "next": "close_leave_request"
+    },
+    {
+      "id": "close_leave_request",
+      "type": "update_status",
+      "role": "hr_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "leave_request_form",
+        "status": "Completed"
+      },
+      "guidance": "Close the leave request once the decision is recorded and the applicant has been told; do not set it to Approved yourself.",
+      "next": "finish_approved"
+    },
+    {
+      "id": "cancel_leave_request",
+      "type": "update_status",
+      "role": "hr_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "leave_request_form",
+        "status": "Cancelled"
+      },
+      "guidance": "After a rejection, cancel the leave request and record the rejection reason given by the approver in the document note.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_leave_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_leave",
+        "approval": "appr_leave"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave was rejected; the leave request was cancelled and the case file is closed"
+      }
+    },
+    {
+      "id": "finish_approved",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave was approved, the applicant was told and the case file is closed"
+      }
+    }
+  ]
+}

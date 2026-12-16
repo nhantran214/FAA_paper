@@ -83,7 +83,7 @@ def test_a_flag_whose_condition_fails_or_that_names_what_is_missing_goes_through
     conn: Conn,
 ) -> None:
     def review(box: StepToolbox) -> str:
-        box.call("flag", ref="PO-01", reason="r", condition="50000 > 60000")
+        box.call("flag", ref="PO-01", reason="r", condition="60000 <= 50000")
         box.call("flag", ref="PO-01", reason="r", missing="the supplier's price list")
         return "flag"
 
@@ -97,7 +97,7 @@ def test_a_pass_needs_a_condition_that_holds(conn: Conn) -> None:
 
     def review(box: StepToolbox) -> str:
         problems.append(box.finish_problem("pass", {}))
-        problems.append(box.finish_problem("pass", {"condition": "50000 > 60000"}))
+        problems.append(box.finish_problem("pass", {"condition": "60000 <= 50000"}))
         problems.append(box.finish_problem("pass", {"condition": "50000 <= 60000"}))
         return "pass"
 
@@ -116,10 +116,10 @@ def test_a_figure_without_a_source_in_a_condition_is_sent_back(conn: Conn) -> No
     def review(box: StepToolbox) -> str:
         problems.append(box.finish_problem("pass", {"condition": "12345 <= 60000"}))
         try:
-            box.call("flag", ref="PO-01", reason="r", condition="12345 > 60000")
+            box.call("flag", ref="PO-01", reason="r", condition="60000 <= 12345")
         except ArgumentError as exc:
             seen.append(exc)
-        box.call("flag", ref="PO-01", reason="r", condition="50000 > 60000")
+        box.call("flag", ref="PO-01", reason="r", condition="60000 <= 50000")
         return "flag"
 
     result = _run(conn, review)
@@ -183,7 +183,7 @@ def test_a_line_quantity_is_a_figure_of_a_condition(conn: Conn) -> None:
     """A check compares the quantities people counted or received (a goods receipt against
     the goods issue): quantities are figures of a condition, though never of an amount."""
     def review(box: StepToolbox) -> str:
-        box.call("flag", ref="PO-01", reason="r", condition="440 > 60000")
+        box.call("flag", ref="PO-01", reason="r", condition="60000 <= 440")
         return "flag"
 
     tpl = template(review={"params": {"expr": EXPR, "ref": "order"}})
@@ -207,7 +207,7 @@ def test_the_total_quantity_of_a_document_is_a_figure_of_a_condition(conn: Conn)
         return "done"
 
     def review(box: StepToolbox) -> str:
-        box.call("flag", ref="PO-01", reason="r", condition="590 > 60000")
+        box.call("flag", ref="PO-01", reason="r", condition="60000 <= 590")
         return "flag"
 
     tpl = template(review={"params": {"expr": EXPR, "ref": "order"}})
@@ -218,3 +218,23 @@ def test_the_total_quantity_of_a_document_is_a_figure_of_a_condition(conn: Conn)
         governance_version=GOVERNANCE_VERSION, issuer=issuer(),
     )
     assert result.outcomes["review"] == "flag", result.refusals
+
+
+def test_a_condition_written_as_the_failure_of_the_expr_is_read_as_its_negation(
+    conn: Conn,
+) -> None:
+    """Layer 3 (0008): at a correct flag the model wrote '120 - 6 != 112', the opposite of
+    the expr's '='; it held, and the flag was sent back 13 times. A condition whose every
+    comparison is the opposite of the expr's states the failure: the check fails when it holds.
+    """
+    problems: list[str | None] = []
+
+    def review(box: StepToolbox) -> str:
+        problems.append(box.finish_problem("pass", {"condition": "50000 > 40000"}))
+        box.call("flag", ref="PO-01", reason="r", condition="50000 > 40000")
+        return "flag"
+
+    result = _run(conn, review, expr="the document_line's unit_price <= 40000")
+    assert problems[0] is not None and "does not hold" in problems[0]
+    assert result.outcomes["review"] == "flag", result.refusals
+    assert not any("holds, so" in c for c in result.corrected), result.corrected

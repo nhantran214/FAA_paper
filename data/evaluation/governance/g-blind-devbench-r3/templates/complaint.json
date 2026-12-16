@@ -1,0 +1,190 @@
+{
+  "id": "complaint",
+  "name": "Complaint",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "customer_service_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.25",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "customer_service_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "complaint_resolution"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Customer Complaint Processing"
+      },
+      "next": "record_customer_complaint"
+    },
+    {
+      "id": "record_customer_complaint",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_complaint_letter",
+        "doc_type": "complaint",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "draft_complaint_record"
+    },
+    {
+      "id": "draft_complaint_record",
+      "type": "create_document",
+      "role": "customer_service_agent",
+      "params": {
+        "doc": "complaint_record",
+        "doc_type": "complaint"
+      },
+      "guidance": "Draft the complaint record using customer_complaint_letter if available in the case file, or the case request text otherwise. Record the customer identifier, referenced sales order, item codes, quantity affected, and the reported discrepancy or defect without modifying amounts.",
+      "next": "check_delivery_record"
+    },
+    {
+      "id": "check_delivery_record",
+      "type": "check",
+      "role": "customer_service_agent",
+      "params": {
+        "expr": "order_exists_and_delivered",
+        "ref": "complaint_record",
+        "flag_reason": "Referenced sales order was not found or has not been marked as delivered"
+      },
+      "guidance": "Verify against sales records that the sales order cited in complaint_record exists and has been delivered. If no matching delivery is verified, record a flag.",
+      "next": "request_resolution_approval"
+    },
+    {
+      "id": "request_resolution_approval",
+      "type": "request_approval",
+      "role": "customer_service_agent",
+      "params": {
+        "id": "appr_complaint_resolution",
+        "doc": "complaint_record",
+        "approval_type": "complaint_resolution"
+      },
+      "guidance": "Submit complaint_record for approval to authorize the recommended resolution.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "customer_service_manager",
+      "params": {
+        "approval": "appr_complaint_resolution",
+        "decision": "resolution_decision"
+      },
+      "guidance": "Review the complaint facts and order fulfillment records, then approve or reject the proposed complaint resolution.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_complaint_resolution"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "customer_service_agent",
+      "params": {
+        "ref": "complaint_record",
+        "to": "customer",
+        "approval": "appr_complaint_resolution"
+      },
+      "guidance": "Notify the customer of the approved resolution regarding their complaint.",
+      "next": "close_complaint_record"
+    },
+    {
+      "id": "close_complaint_record",
+      "type": "update_status",
+      "role": "customer_service_agent",
+      "params": {
+        "table": "document",
+        "key": "complaint_record",
+        "status": "Completed"
+      },
+      "guidance": "Set the status of complaint_record to Completed after customer notification is dispatched.",
+      "next": "stop_resolved"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Complaint resolution was rejected by the customer service manager"
+      }
+    },
+    {
+      "id": "stop_resolved",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Customer complaint resolution has been approved, communicated, and closed"
+      }
+    }
+  ]
+}

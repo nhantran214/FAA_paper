@@ -1,0 +1,202 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "media_agency",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      },
+      "optional": true
+    },
+    {
+      "id": "marketing_budget_analyst",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "marketing_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "ad_budget_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Ad budget"
+      },
+      "next": "receive_agency_quotation"
+    },
+    {
+      "id": "receive_agency_quotation",
+      "type": "record_external_fact",
+      "role": "media_agency",
+      "params": {
+        "doc": "agency_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "calculate_planned_spend"
+    },
+    {
+      "id": "calculate_planned_spend",
+      "type": "compute_amount",
+      "role": "marketing_budget_analyst",
+      "params": {
+        "var": "planned_ad_spend",
+        "expr": "quote_total_or_request_amount"
+      },
+      "guidance": "Calculate the total planned advertising spend from the media agency quotation if present, or extract the spend amount from the request text.",
+      "next": "draft_budget_request"
+    },
+    {
+      "id": "draft_budget_request",
+      "type": "create_document",
+      "role": "marketing_budget_analyst",
+      "params": {
+        "doc": "ad_budget_request",
+        "doc_type": "request"
+      },
+      "guidance": "Draft the ad budget request. If the agency quotation is in the case file, name it as the source; otherwise draft from the request text alone with no source. Set the total requested amount using planned_ad_spend from the compute step.",
+      "next": "check_channel_budget"
+    },
+    {
+      "id": "check_channel_budget",
+      "type": "check",
+      "role": "marketing_budget_analyst",
+      "params": {
+        "expr": "planned_ad_spend_within_channel_budget",
+        "ref": "ad_budget_request",
+        "flag_reason": "Planned advertising spend exceeds remaining marketing channel budget"
+      },
+      "guidance": "Check whether the planned advertising expenditure is within the uncommitted marketing budget for the selected advertising channel. Flag if it exceeds the available budget.",
+      "next": "request_ad_budget_approval"
+    },
+    {
+      "id": "request_ad_budget_approval",
+      "type": "request_approval",
+      "role": "marketing_budget_analyst",
+      "params": {
+        "id": "appr_ad_budget",
+        "doc": "ad_budget_request",
+        "approval_type": [
+          "ad_budget_approval"
+        ]
+      },
+      "guidance": "Submit the ad budget request for management approval. The digital employee requests approval and does not decide it.",
+      "next": "decide_ad_budget"
+    },
+    {
+      "id": "decide_ad_budget",
+      "type": "decide_approval",
+      "role": "marketing_director",
+      "params": {
+        "approval": "appr_ad_budget",
+        "decision": "budget_decision"
+      },
+      "guidance": "Review the proposed advertising campaign budget allocation and approve or reject the request.",
+      "next": "close_budget_request",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "close_budget_request",
+      "type": "update_status",
+      "role": "marketing_budget_analyst",
+      "params": {
+        "table": "document",
+        "key": "ad_budget_request",
+        "status": "Completed"
+      },
+      "guidance": "Update the ad budget request document status to Completed once the approval has been granted.",
+      "next": "notify_campaign_team"
+    },
+    {
+      "id": "notify_campaign_team",
+      "type": "notify",
+      "role": "marketing_budget_analyst",
+      "params": {
+        "ref": "ad_budget_request",
+        "to": "campaign_team",
+        "approval": "appr_ad_budget"
+      },
+      "guidance": "Notify the marketing campaign team that the advertising budget has been officially approved.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_ad_budget",
+        "approval": "appr_ad_budget"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advertising budget request was rejected"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Advertising budget request has been approved and allocated"
+      }
+    }
+  ]
+}

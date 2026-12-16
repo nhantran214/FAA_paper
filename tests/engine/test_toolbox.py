@@ -671,10 +671,31 @@ def test_update_status_of_the_declared_document_goes_through(conn: Conn) -> None
     assert rows(conn, "SELECT status FROM core.document") == [{"status": "Cancelled"}]
 
 
-def test_create_document_records_the_steps_declared_event_kind(conn: Conn) -> None:
+def test_create_document_without_a_kind_records_the_steps_declared_event_kind(
+    conn: Conn,
+) -> None:
+    """Layer 3 (0016): the actor left event_kind out (the schema's default is the draft) at
+    a step that records 'RECORDED'; the step declares the kind, so the call records it."""
     tpl = template(draft={"params": {"doc": "order", "doc_type": "purchase_order",
                                      "event_kind": "RECEIVED"}})
     result = _run(conn, tpl=tpl)
+    assert result.outcomes["draft"] == "done", result.refusals
+    kinds = rows(conn, "SELECT kind FROM core.event WHERE ref = 'PO-01'")
+    assert {"kind": "RECEIVED"} in kinds and {"kind": "DRAFTED"} not in kinds
+
+
+def test_create_document_with_another_kind_than_the_step_declares_is_refused(
+    conn: Conn,
+) -> None:
+    def draft(box: StepToolbox) -> str:
+        box.call("create_document", doc_type="purchase_order", doc_id="PO-01",
+                 partner_id="SUP-01", event_kind="DRAFTED",
+                 lines=[{"item_id": "ITEM-01", "quantity": 10, "unit_price": 50000}])
+        return "done"
+
+    tpl = template(draft={"params": {"doc": "order", "doc_type": "purchase_order",
+                                     "event_kind": "RECEIVED"}})
+    result = _run(conn, tpl=tpl, executor=FakeExecutor(de_script(draft=draft)))
     assert result.outcomes["draft"] == "refused"
     assert "event_kind 'DRAFTED' in step draft, which records 'RECEIVED'" in result.refusals[0]
     assert rows(conn, "SELECT * FROM core.document") == []

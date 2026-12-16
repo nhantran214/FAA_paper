@@ -1,0 +1,191 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "vendor",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "purchasing_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "procurement_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "vendor_onboarding"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "record_vendor_application"
+    },
+    {
+      "id": "record_vendor_application",
+      "type": "record_external_fact",
+      "role": "vendor",
+      "params": {
+        "doc": "vendor_application_form",
+        "doc_type": "request",
+        "event_kind": "RECORDED"
+      },
+      "optional": true,
+      "next": "draft_vendor_profile"
+    },
+    {
+      "id": "draft_vendor_profile",
+      "type": "create_document",
+      "role": "purchasing_assistant",
+      "params": {
+        "doc": "vendor_profile",
+        "doc_type": "request"
+      },
+      "guidance": "Draft the vendor profile using information from the vendor application form if present, or from the opening request text. Include legal entity name, tax ID, bank details, and contact person. Name the application form as source only if present.",
+      "next": "check_existing_vendor"
+    },
+    {
+      "id": "check_existing_vendor",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "vendor_tax_id_is_unique",
+        "ref": "vendor_profile",
+        "flag_reason": "A vendor with this tax identification number already exists in partner records"
+      },
+      "guidance": "Check the vendor tax ID in the vendor profile against existing partner records. If a matching vendor is found, flag the profile and report duplicate vendor registration.",
+      "next": "check_bank_details"
+    },
+    {
+      "id": "check_bank_details",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "bank_details_complete",
+        "ref": "vendor_profile",
+        "flag_reason": "Vendor banking details or payout information is incomplete"
+      },
+      "guidance": "Examine the vendor profile for bank account number, bank name, and routing or SWIFT identifier. If any required banking detail is missing, flag the profile.",
+      "next": "request_onboarding_approval"
+    },
+    {
+      "id": "request_onboarding_approval",
+      "type": "request_approval",
+      "role": "purchasing_assistant",
+      "params": {
+        "id": "appr_vendor_onboarding",
+        "doc": "vendor_profile",
+        "approval_type": [
+          "vendor_onboarding"
+        ]
+      },
+      "guidance": "Submit the vendor profile for approval to the procurement manager. The digital assistant does not approve its own drafts.",
+      "next": "decide_onboarding"
+    },
+    {
+      "id": "decide_onboarding",
+      "type": "decide_approval",
+      "role": "procurement_manager",
+      "params": {
+        "approval": "appr_vendor_onboarding",
+        "decision": "onboarding_decision"
+      },
+      "guidance": "Review the vendor profile and verification checks, then decide whether to approve or reject the vendor onboarding.",
+      "next": "notify_vendor_result",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_approval"
+      }
+    },
+    {
+      "id": "notify_vendor_result",
+      "type": "notify",
+      "role": "purchasing_assistant",
+      "params": {
+        "ref": "vendor_profile",
+        "to": "vendor",
+        "approval": "appr_vendor_onboarding"
+      },
+      "guidance": "Send onboarding confirmation to the vendor's primary contact only after the onboarding approval has been approved.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_for_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_onboarding",
+        "approval": "appr_vendor_onboarding"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "New vendor onboarding was rejected by procurement manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "New vendor onboarding completed and vendor notified"
+      }
+    }
+  ]
+}

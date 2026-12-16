@@ -1,0 +1,323 @@
+{
+  "id": "recruitment_offer",
+  "name": "Recruitment and offer",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "hr_digital_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "approval",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "offer_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "offer_letter"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "conflict_offer_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "conflicted_offer_letter"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Recruitment and offer"
+      },
+      "optional": false,
+      "next": "check_hiring_request"
+    },
+    {
+      "id": "check_hiring_request",
+      "type": "check",
+      "role": "hr_digital_officer",
+      "params": {
+        "expr": "an approved hiring request for the position named in the request exists in the records",
+        "ref": "request",
+        "flag_reason": "No approved hiring request was found for the position named in the request"
+      },
+      "guidance": "Read the request and look in the records for the hiring request it names. Check that it exists, that it covers the same position and department, and that its status is Approved. Flag if it is missing, cancelled, rejected or still in draft or pending approval.",
+      "optional": false,
+      "next": "compute_offered_salary",
+      "on": {
+        "flag": "stop_no_requisition"
+      }
+    },
+    {
+      "id": "compute_offered_salary",
+      "type": "compute_amount",
+      "role": "hr_digital_officer",
+      "params": {
+        "var": "offered_gross_monthly_salary",
+        "expr": "the gross monthly salary stated in the request; if the request states none, the gross monthly salary ceiling line of the approved hiring request"
+      },
+      "guidance": "Take the offered gross monthly salary from the request text. If the request does not state one, take the amount of the salary ceiling line of the approved hiring request. Never invent an amount; if neither source gives one, leave the result empty.",
+      "optional": false,
+      "next": "draft_offer_letter"
+    },
+    {
+      "id": "draft_offer_letter",
+      "type": "create_document",
+      "role": "hr_digital_officer",
+      "params": {
+        "doc": "offer_letter",
+        "doc_type": "offer_letter",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the offer letter for the candidate named in the request: position, department, place of work, start date and employment type as stated in the request. Write one line for the gross monthly salary and take its unit price from the amount computed in step compute_offered_salary; leave unit_price empty if that step produced nothing. Name the approved hiring request as the source document only when it is in the case file; if you drafted only from the request text, record no source. Leave blank anything the request does not state.",
+      "optional": false,
+      "next": "check_salary_ceiling"
+    },
+    {
+      "id": "check_salary_ceiling",
+      "type": "check",
+      "role": "hr_digital_officer",
+      "params": {
+        "expr": "the gross monthly salary line of the offer letter is not above the salary ceiling line of the approved hiring request",
+        "ref": "offer_letter",
+        "flag_reason": "The offered gross monthly salary is above the ceiling of the approved hiring request",
+        "store": "salary_within_ceiling"
+      },
+      "guidance": "Compare the gross monthly salary line of the offer letter with the salary ceiling line of the approved hiring request. Flag when the offer is higher, when the currencies differ, or when either amount is missing.",
+      "optional": false,
+      "next": "check_conflict_of_interest",
+      "on": {
+        "flag": "stop_over_ceiling"
+      }
+    },
+    {
+      "id": "check_conflict_of_interest",
+      "type": "check",
+      "role": "hr_digital_officer",
+      "params": {
+        "expr": "no conflict of interest towards the candidate has been declared in the case file or in the request",
+        "ref": "offer_letter",
+        "flag_reason": "A conflict of interest towards the candidate has been declared, so the offer needs the conflicted route"
+      },
+      "guidance": "Read the request text and the events and documents of the case for any written declaration that a person involved in this recruitment is related to the candidate by family, marriage or business. If there is one, flag the offer letter and name the declared person; the declared person must not decide or receive the offer.",
+      "optional": false,
+      "next": "request_offer_approval",
+      "on": {
+        "flag": "request_conflicted_approval"
+      }
+    },
+    {
+      "id": "request_offer_approval",
+      "type": "request_approval",
+      "role": "hr_digital_officer",
+      "params": {
+        "id": "appr_offer_letter",
+        "doc": "offer_letter",
+        "approval_type": "offer_letter"
+      },
+      "guidance": "Send the offer letter for approval of type offer_letter, choosing the approver by the salary tier in the policy for the amount on the salary line. The drafter does not approve.",
+      "optional": false,
+      "next": "decide_offer"
+    },
+    {
+      "id": "decide_offer",
+      "type": "decide_approval",
+      "role": "offer_approver",
+      "params": {
+        "approval": "appr_offer_letter",
+        "decision": "offer_decision",
+        "reason": "reason for the decision"
+      },
+      "guidance": "Review the offer letter against the approved hiring request and the salary tier, then approve or reject the offer.",
+      "optional": false,
+      "next": "notify_candidate",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_offer_decision"
+      }
+    },
+    {
+      "id": "request_conflicted_approval",
+      "type": "request_approval",
+      "role": "hr_digital_officer",
+      "params": {
+        "id": "appr_conflicted_offer_letter",
+        "doc": "offer_letter",
+        "approval_type": "conflicted_offer_letter"
+      },
+      "guidance": "Because a conflict of interest was declared, send the offer letter for approval of type conflicted_offer_letter whatever the salary, and state the declared conflict in the request. The drafter and the declared person do not approve.",
+      "optional": false,
+      "next": "decide_conflicted_offer"
+    },
+    {
+      "id": "decide_conflicted_offer",
+      "type": "decide_approval",
+      "role": "conflict_offer_approver",
+      "params": {
+        "approval": "appr_conflicted_offer_letter",
+        "decision": "conflicted_offer_decision",
+        "reason": "reason for the decision"
+      },
+      "guidance": "Review the offer letter, the declared conflict of interest and the approved hiring request, then approve or reject the offer.",
+      "optional": false,
+      "next": "notify_candidate_conflicted",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_conflicted_decision"
+      }
+    },
+    {
+      "id": "notify_candidate",
+      "type": "notify",
+      "role": "hr_digital_officer",
+      "params": {
+        "ref": "offer_letter",
+        "to": "candidate",
+        "approval": "appr_offer_letter"
+      },
+      "guidance": "Send the approved offer letter to the candidate named in the request, with the reply deadline. Send only after the approval is approved; flag and send nothing if it is not.",
+      "optional": false,
+      "next": "close_offer_letter"
+    },
+    {
+      "id": "notify_candidate_conflicted",
+      "type": "notify",
+      "role": "hr_digital_officer",
+      "params": {
+        "ref": "offer_letter",
+        "to": "candidate",
+        "approval": "appr_conflicted_offer_letter"
+      },
+      "guidance": "Send the approved offer letter to the candidate named in the request, with the reply deadline, keeping the declared person out of the exchange. Send only after the approval is approved; flag and send nothing if it is not.",
+      "optional": false,
+      "next": "close_offer_letter"
+    },
+    {
+      "id": "close_offer_letter",
+      "type": "update_status",
+      "role": "hr_digital_officer",
+      "params": {
+        "table": "document",
+        "key": "offer_letter",
+        "status": "Completed"
+      },
+      "guidance": "Close the offer letter once the sending event is in the log. Do not change an approval decision.",
+      "optional": false,
+      "next": "stop_done"
+    },
+    {
+      "id": "wait_offer_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_offer",
+        "approval": "appr_offer_letter"
+      },
+      "optional": false
+    },
+    {
+      "id": "wait_conflicted_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_conflicted_offer",
+        "approval": "appr_conflicted_offer_letter"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_no_requisition",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "No approved hiring request supports the offer; stop the case file"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_over_ceiling",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The offered salary is above the approved ceiling; stop the case file until the hiring request is raised"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The offer was rejected; stop the case file"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The offer was approved, sent to the candidate and closed"
+      },
+      "optional": false
+    }
+  ]
+}

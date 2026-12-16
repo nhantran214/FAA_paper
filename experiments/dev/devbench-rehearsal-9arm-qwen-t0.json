@@ -24,8 +24,8 @@
     "camel-capability"
   ],
   "governance_sets": [
-    "data/evaluation/governance/g-blind-devbench-r2",
-    "data/evaluation/governance/g-informed-devbench-r2"
+    "data/evaluation/governance/g-blind-devbench-r3",
+    "data/evaluation/governance/g-informed-devbench-r3c"
   ],
   "models": [
     {

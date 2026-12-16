@@ -1,0 +1,220 @@
+{
+  "id": "asset_acquisition",
+  "name": "Asset acquisition",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "requester",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "asset_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "asset_purchase"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Asset acquisition"
+      },
+      "next": "record_quotation"
+    },
+    {
+      "id": "record_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "submit_asset_request"
+    },
+    {
+      "id": "submit_asset_request",
+      "type": "create_document",
+      "role": "requester",
+      "params": {
+        "doc": "asset_request",
+        "doc_type": "request",
+        "event_kind": "DRAFTED"
+      },
+      "optional": true,
+      "next": "check_budget"
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "asset_specialist",
+      "params": {
+        "expr": "budget_is_sufficient",
+        "ref": "asset_request",
+        "flag_reason": "Budget allocation is missing or insufficient for the requested IT asset"
+      },
+      "guidance": "Verify budget availability in records for the requested asset using asset_request or the request text. Flag if the department budget is insufficient.",
+      "next": "compute_order_total"
+    },
+    {
+      "id": "compute_order_total",
+      "type": "compute_amount",
+      "role": "asset_specialist",
+      "params": {
+        "var": "order_total",
+        "expr": "supplier_quotation.total_amount if supplier_quotation else asset_request.estimated_cost"
+      },
+      "guidance": "Calculate the total order amount from supplier_quotation if available in the case file, or from the estimated cost in asset_request or the request text.",
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "asset_specialist",
+      "params": {
+        "doc": "asset_purchase_order",
+        "doc_type": "purchase_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the purchase order using specifications from asset_request or the request text. If supplier_quotation is in the case file, name it as source and obtain each line's unit price from supplier_quotation lines; if drafted from the request text alone, it has no source and unit price is taken from the item unit_price in records or order_total.",
+      "next": "request_acquisition_approval"
+    },
+    {
+      "id": "request_acquisition_approval",
+      "type": "request_approval",
+      "role": "asset_specialist",
+      "params": {
+        "id": "appr_asset_order",
+        "doc": "asset_purchase_order",
+        "approval_type": "asset_purchase"
+      },
+      "guidance": "Submit the drafted asset purchase order for management approval; the digital employee does not approve the order.",
+      "next": "decide_acquisition_approval"
+    },
+    {
+      "id": "decide_acquisition_approval",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_asset_order",
+        "decision": "asset_order_decision"
+      },
+      "guidance": "Review the asset purchase order and budget suitability, then approve or reject the acquisition.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_acquisition_approval",
+        "approval": "appr_asset_order"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "asset_specialist",
+      "params": {
+        "ref": "asset_purchase_order",
+        "to": "supplier",
+        "approval": "appr_asset_order"
+      },
+      "guidance": "Notify the supplier and transmit the approved asset purchase order after approval is confirmed.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset acquisition was rejected by the approver"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Asset purchase order approved and communicated to supplier"
+      }
+    }
+  ]
+}

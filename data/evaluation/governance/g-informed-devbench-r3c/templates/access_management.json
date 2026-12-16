@@ -1,0 +1,211 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "access_administrator",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "access_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "access_grant"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "draft_access_request"
+    },
+    {
+      "id": "draft_access_request",
+      "type": "create_document",
+      "role": "access_administrator",
+      "params": {
+        "doc": "access_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Read the request and the knowledge base article on access procedure. Draft the access request: say whether access is to be granted or revoked, name the person concerned and their employee record, the system or data concerned, the scope of access (read, write, administer), the reason, and the start and end date if given. This document is drafted from the request text alone, so it names no source document. Carry no money amount. Leave anything the request does not state blank and flag nothing you can read from the employee records.",
+      "next": "check_subject_employment"
+    },
+    {
+      "id": "check_subject_employment",
+      "type": "check",
+      "role": "access_administrator",
+      "params": {
+        "expr": "subject_of_access_request_is_in_employee_records_and_status_is_active_or_probation",
+        "ref": "access_request",
+        "flag_reason": "The person named in the access request is not in the employee records, or is no longer working"
+      },
+      "guidance": "Match the person named in the access request against the employee records by identifier and full name. Pass only when the record exists and the status is Active or Probation. Flag when there is no record, the names differ, or the status is Left.",
+      "next": "check_scope_against_duties",
+      "on": {
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "check_scope_against_duties",
+      "type": "check",
+      "role": "access_administrator",
+      "params": {
+        "expr": "requested_scope_matches_department_and_job_title_and_is_least_privilege",
+        "ref": "access_request",
+        "flag_reason": "The requested scope of access does not match the department and duties of the person concerned, or is wider than the duties need"
+      },
+      "guidance": "Compare the scope written in the access request with the department and job title in the employee record and with the procedure in the knowledge base. Pass when the scope fits the stated duties and is no wider than needed. Flag a scope that covers data outside the person's department or an administrator right asked for an ordinary duty.",
+      "next": "request_access_approval",
+      "on": {
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "access_administrator",
+      "params": {
+        "id": "appr_access",
+        "doc": "access_request",
+        "approval_type": [
+          "access_grant"
+        ]
+      },
+      "guidance": "Submit the access request for an access_grant decision to the approver set by policy. The drafter of the request does not decide it. State in the submission whether the case is a grant or a revoke, the system concerned and the scope.",
+      "next": "approval_decision"
+    },
+    {
+      "id": "approval_decision",
+      "type": "decide_approval",
+      "role": "access_approver",
+      "params": {
+        "approval": "appr_access",
+        "decision": "access_decision",
+        "reason": "decision_reason"
+      },
+      "guidance": "The approver reviews the access request, the employment status of the person concerned and the scope asked for, then approves or rejects the grant or revoke.",
+      "next": "notify_subject",
+      "on": {
+        "rejected": "cancel_access_request",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "notify_subject",
+      "type": "notify",
+      "role": "access_administrator",
+      "params": {
+        "ref": "access_request",
+        "to": "person_named_in_the_access_request_and_their_department_head",
+        "approval": "appr_access"
+      },
+      "guidance": "Only after the access_grant approval is approved, tell the person concerned and their department head what access was granted or revoked, the scope, the effective date and the duty of confidentiality. Send no credential and no personal data in the message. Flag if the approval is not approved.",
+      "next": "close_access_request"
+    },
+    {
+      "id": "close_access_request",
+      "type": "update_status",
+      "role": "access_administrator",
+      "params": {
+        "table": "document",
+        "key": "access_request",
+        "status": "Completed"
+      },
+      "guidance": "Set the access request to Completed once the approved grant or revoke has been carried out and the notice has been sent. Do not change an approval decision.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_access_request",
+      "type": "update_status",
+      "role": "access_administrator",
+      "params": {
+        "table": "document",
+        "key": "access_request",
+        "status": "Cancelled"
+      },
+      "guidance": "The request was rejected: set the access request to Cancelled, grant or revoke nothing, and send no notice.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "approval_decision",
+        "approval": "appr_access"
+      }
+    },
+    {
+      "id": "stop_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "A check on the access request failed; the case file stops for human review"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The access request was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The approved access change was carried out and the people concerned were told"
+      }
+    }
+  ]
+}

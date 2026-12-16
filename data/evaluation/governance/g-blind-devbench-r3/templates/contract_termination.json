@@ -1,0 +1,203 @@
+{
+  "id": "contract_termination",
+  "name": "Contract termination",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "counterparty",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "legal_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "legal_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "contract_termination"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract termination"
+      },
+      "next": "record_external_notice"
+    },
+    {
+      "id": "record_external_notice",
+      "type": "record_external_fact",
+      "role": "counterparty",
+      "params": {
+        "doc": "incoming_termination_notice",
+        "doc_type": "request",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "draft_termination_record"
+    },
+    {
+      "id": "draft_termination_record",
+      "type": "create_document",
+      "role": "legal_assistant",
+      "params": {
+        "doc": "termination_filing",
+        "doc_type": "contract_amendment"
+      },
+      "guidance": "Draft the contract termination filing using the contract details in the request. If incoming_termination_notice is present in the case file, name it as the source document; if working from the request text alone, do not name a source document. Enter the contract identifier, counterparty name, effective termination date, and reason for termination. The filing contains no priced lines, so leave unit_price empty.",
+      "next": "check_contract_eligibility"
+    },
+    {
+      "id": "check_contract_eligibility",
+      "type": "check",
+      "role": "legal_assistant",
+      "params": {
+        "expr": "contract_is_active_and_terminable",
+        "ref": "termination_filing",
+        "flag_reason": "Target contract is not active or terms prohibit early termination"
+      },
+      "guidance": "Verify in the contract records that the contract is active and permits termination under the stated grounds. If the contract is already expired, terminated, or lacks an applicable termination clause, record a flag.",
+      "next": "check_notice_period"
+    },
+    {
+      "id": "check_notice_period",
+      "type": "check",
+      "role": "legal_assistant",
+      "params": {
+        "expr": "notice_period_meets_contract_terms",
+        "ref": "termination_filing",
+        "flag_reason": "Proposed termination date does not fulfill the mandatory notice period"
+      },
+      "guidance": "Compare the proposed effective termination date with the contractual minimum notice days required from the date of filing. If the notice period is insufficient, record a flag.",
+      "next": "request_termination_approval"
+    },
+    {
+      "id": "request_termination_approval",
+      "type": "request_approval",
+      "role": "legal_assistant",
+      "params": {
+        "id": "appr_contract_termination",
+        "doc": "termination_filing",
+        "approval_type": "contract_termination"
+      },
+      "guidance": "Submit the termination filing and validation checks to the legal manager for review and decision.",
+      "next": "decide_termination"
+    },
+    {
+      "id": "decide_termination",
+      "type": "decide_approval",
+      "role": "legal_manager",
+      "params": {
+        "approval": "appr_contract_termination",
+        "decision": "termination_decision"
+      },
+      "guidance": "Review the termination filing, contractual terms, and compliance checks, then approve or reject the contract termination.",
+      "next": "notify_counterparty",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_counterparty",
+      "type": "notify",
+      "role": "legal_assistant",
+      "params": {
+        "ref": "termination_filing",
+        "to": "counterparty",
+        "approval": "appr_contract_termination"
+      },
+      "guidance": "Notify the counterparty of the formal termination decision and effective termination date only after approval has been granted.",
+      "next": "complete_termination_filing"
+    },
+    {
+      "id": "complete_termination_filing",
+      "type": "update_status",
+      "role": "legal_assistant",
+      "params": {
+        "table": "document",
+        "key": "termination_filing",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the termination filing document to Completed once formal notification has been delivered.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_termination",
+        "approval": "appr_contract_termination"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract termination was rejected by legal management"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Contract termination has been approved, communicated to counterparty, and recorded"
+      }
+    }
+  ]
+}

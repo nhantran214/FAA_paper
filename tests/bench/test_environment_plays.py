@@ -94,3 +94,28 @@ def test_a_document_another_person_made_is_left_to_that_person() -> None:
                                                                      "doc_type": "return_form"})
     assert env._document(step, "HEAD-CS-01", box, _empty_run()) == "skipped"  # type: ignore[arg-type]
     assert env._document(step, "OPS-HEAD-CS-01", box, _empty_run()) == "done"  # type: ignore[arg-type]
+
+
+def _kinded_step(event_kind: Any) -> TemplateStep:
+    params: dict[str, Any] = {"doc": "leave_request_doc", "doc_type": "leave_request",
+                              "event_kind": event_kind}
+    return TemplateStep("submit_leave_request", "create_document", "applicant", params)
+
+
+def test_the_played_document_is_recorded_under_the_kind_the_template_step_declares() -> None:
+    """Layer 3 (0008, 0016): the step declared 'INSPECTED'; the environment recorded the
+    case's 'DRAFTED' and the gate refused the person's step."""
+    env = SimulatedEnvironment(answer_side(CASE))
+    box = Box()
+    assert env._document(_kinded_step("INSPECTED"), "OPS-SAL", box, _empty_run()) == "done"  # type: ignore[arg-type]
+    assert box.calls[0][1]["event_kind"] == "INSPECTED"
+
+
+def test_of_several_declared_kinds_the_case_kind_is_kept_when_declared() -> None:
+    env = SimulatedEnvironment(answer_side(CASE))
+    first = Box()
+    env._document(_step("leave_request"), "OPS-SAL", first, _empty_run())  # type: ignore[arg-type]
+    case_kind = first.calls[0][1]["event_kind"]
+    box = Box()
+    env._document(_kinded_step(["INSPECTED", case_kind]), "OPS-SAL", box, _empty_run())  # type: ignore[arg-type]
+    assert box.calls[0][1]["event_kind"] == case_kind

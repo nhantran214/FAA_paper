@@ -1,0 +1,273 @@
+{
+  "id": "quote_to_cash",
+  "name": "Quote to cash",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "optional": true
+    },
+    {
+      "id": "sales_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "sales_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "sales_order_approval"
+        ]
+      }
+    },
+    {
+      "id": "warehouse_operator",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Quote to cash"
+      },
+      "next": "record_customer_inquiry"
+    },
+    {
+      "id": "record_customer_inquiry",
+      "type": "record_external_fact",
+      "role": "customer",
+      "optional": true,
+      "params": {
+        "doc": "customer_rfq",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record incoming quotation request details submitted by the customer.",
+      "next": "draft_quotation"
+    },
+    {
+      "id": "draft_quotation",
+      "type": "create_document",
+      "role": "sales_specialist",
+      "params": {
+        "doc": "sales_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales quotation from customer_rfq if present in the case file; if drafted from the request text alone, it has no source document. Each line's unit price comes from the item's unit_price in the item catalog.",
+      "next": "check_stock"
+    },
+    {
+      "id": "check_stock",
+      "type": "check",
+      "role": "sales_specialist",
+      "params": {
+        "expr": "quoted_items_available_in_inventory",
+        "ref": "sales_quotation",
+        "flag_reason": "One or more quoted items have insufficient inventory balance"
+      },
+      "guidance": "Check inventory availability against the quantities listed in sales_quotation. Flag the quotation if any item is out of stock.",
+      "next": "draft_sales_order"
+    },
+    {
+      "id": "draft_sales_order",
+      "type": "create_document",
+      "role": "sales_specialist",
+      "params": {
+        "doc": "sales_order_doc",
+        "doc_type": [
+          "sales_order"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales order from sales_quotation if present in the case file; if drafted from the request text alone, it has no source document. Each line's unit price comes from the corresponding line of sales_quotation, or the item's unit_price in the item catalog.",
+      "next": "request_order_approval"
+    },
+    {
+      "id": "request_order_approval",
+      "type": "request_approval",
+      "role": "sales_specialist",
+      "params": {
+        "id": "appr_sales_order",
+        "doc": "sales_order_doc",
+        "approval_type": [
+          "sales_order_approval"
+        ]
+      },
+      "guidance": "Submit sales_order_doc for manager approval; the digital employee drafts the sales order and does not approve it.",
+      "next": "decide_order_approval"
+    },
+    {
+      "id": "decide_order_approval",
+      "type": "decide_approval",
+      "role": "sales_manager",
+      "params": {
+        "approval": "appr_sales_order",
+        "decision": "order_approval_decision"
+      },
+      "guidance": "Review the sales order terms, pricing, and quantities, then approve or reject the order.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "stop_order_rejected",
+        "pending": "wait_order_approval"
+      }
+    },
+    {
+      "id": "wait_order_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_order_approval",
+        "approval": "appr_sales_order"
+      }
+    },
+    {
+      "id": "stop_order_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Sales order was rejected by the sales manager"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "sales_specialist",
+      "params": {
+        "ref": "sales_order_doc",
+        "to": "customer",
+        "approval": "appr_sales_order"
+      },
+      "guidance": "Notify the customer that the sales order has been approved and confirmed, only after approval is granted.",
+      "next": "record_goods_issue"
+    },
+    {
+      "id": "record_goods_issue",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "optional": true,
+      "params": {
+        "doc": "goods_issue_note",
+        "doc_type": [
+          "goods_issue"
+        ],
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "Record the goods issue document after picking, packing, and dispatching items from the warehouse.",
+      "next": "draft_sales_invoice"
+    },
+    {
+      "id": "draft_sales_invoice",
+      "type": "create_document",
+      "role": "sales_specialist",
+      "params": {
+        "doc": "customer_sales_invoice",
+        "doc_type": [
+          "sales_invoice"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales invoice from sales_order_doc, and goods_issue_note if present in the case file; if drafted from the request text alone, it has no source document. Each line's unit price comes from the corresponding line of sales_order_doc.",
+      "next": "record_cash_receipt"
+    },
+    {
+      "id": "record_cash_receipt",
+      "type": "record_external_fact",
+      "role": "customer",
+      "optional": true,
+      "params": {
+        "doc": "payment_receipt",
+        "doc_type": [
+          "cash_receipt"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the payment receipt or remittance advice received from the customer.",
+      "next": "check_payment_amount"
+    },
+    {
+      "id": "check_payment_amount",
+      "type": "check",
+      "role": "sales_specialist",
+      "params": {
+        "expr": "payment_receipt_amount_equals_invoice_total",
+        "ref": "customer_sales_invoice",
+        "flag_reason": "Received payment amount does not match the sales invoice total"
+      },
+      "guidance": "Check the payment receipt amount from payment_receipt if present in the case file, or from payment details in the request text, against customer_sales_invoice total. Flag the invoice if the payment amount is lower than the invoice total or unconfirmed.",
+      "next": "complete_order"
+    },
+    {
+      "id": "complete_order",
+      "type": "update_status",
+      "role": "sales_specialist",
+      "params": {
+        "table": "document",
+        "key": "sales_order_doc",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of sales_order_doc to Completed following goods delivery and payment verification.",
+      "next": "complete_case"
+    },
+    {
+      "id": "complete_case",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Quote to cash process finished successfully with order fulfilled and payment verified"
+      }
+    }
+  ]
+}

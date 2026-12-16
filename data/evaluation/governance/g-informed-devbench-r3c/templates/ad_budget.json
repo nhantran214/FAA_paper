@@ -1,0 +1,321 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "marketing_digital_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "advertising_list_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "advertising_list"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "payment_request_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payment_request"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Advertising budget and media spending"
+      },
+      "next": "draft_advertising_schedule"
+    },
+    {
+      "id": "draft_advertising_schedule",
+      "type": "create_document",
+      "role": "marketing_digital_employee",
+      "params": {
+        "doc": "advertising_schedule",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the list of advertising channels and the broadcast schedule from the request: campaign period, partner, channels, and the quantity of each advertising service. Take each line's unit price from the item record's unit_price for that advertising service; if no item matches, leave unit_price empty. This document is drafted from the request text alone, so it has no source document. Do not invent channels or prices.",
+      "next": "compute_pretax_amount"
+    },
+    {
+      "id": "compute_pretax_amount",
+      "type": "compute_amount",
+      "role": "marketing_digital_employee",
+      "params": {
+        "var": "pretax_amount",
+        "expr": "sum(advertising_schedule.lines.quantity * advertising_schedule.lines.unit_price)"
+      },
+      "guidance": "Add up the lines of the advertising schedule to get the pre-tax value of the campaign. Use only unit prices already stored on the lines; if any line has no unit price, leave it out and note it.",
+      "next": "compute_total_with_tax"
+    },
+    {
+      "id": "compute_total_with_tax",
+      "type": "compute_amount",
+      "role": "marketing_digital_employee",
+      "params": {
+        "var": "total_with_tax",
+        "expr": "pretax_amount * (1 + statutory_vat_rate)"
+      },
+      "guidance": "Apply the statutory VAT rate given in the policy to pretax_amount to get the tax-inclusive total. Use no rate of your own.",
+      "next": "check_request_amount"
+    },
+    {
+      "id": "check_request_amount",
+      "type": "check",
+      "role": "marketing_digital_employee",
+      "params": {
+        "expr": "total_with_tax == amount_stated_in_request",
+        "ref": "advertising_schedule",
+        "flag_reason": "The tax-inclusive total computed from the advertising schedule differs from the amount stated in the request",
+        "store": "amount_match"
+      },
+      "guidance": "Compare total_with_tax with the tax-inclusive amount stated in the request. If they differ, flag the advertising schedule and state both figures.",
+      "next": "check_budget_room",
+      "on": {
+        "pass": "check_budget_room",
+        "flag": "check_budget_room"
+      }
+    },
+    {
+      "id": "check_budget_room",
+      "type": "check",
+      "role": "marketing_digital_employee",
+      "params": {
+        "expr": "pretax_amount <= budget_limit - spent",
+        "ref": "advertising_schedule",
+        "flag_reason": "The pre-tax value exceeds the remaining advertising budget of the period",
+        "store": "budget_room_ok"
+      },
+      "guidance": "Read the advertising budget of the department for the campaign period and compare pretax_amount with budget_limit minus spent. If there is not enough room, flag it and state the shortfall; do not stop the case for value alone.",
+      "next": "request_advertising_list_approval",
+      "on": {
+        "pass": "request_advertising_list_approval",
+        "flag": "flag_budget_overrun"
+      }
+    },
+    {
+      "id": "flag_budget_overrun",
+      "type": "flag_exception",
+      "role": "marketing_digital_employee",
+      "params": {
+        "ref": "advertising_schedule",
+        "reason": "Pre-tax value of the campaign exceeds the remaining advertising budget of the period"
+      },
+      "guidance": "Record the budget overrun with the remaining budget, the pre-tax value and the shortfall, so the approver sees it before deciding. Then continue the normal steps.",
+      "next": "request_advertising_list_approval"
+    },
+    {
+      "id": "request_advertising_list_approval",
+      "type": "request_approval",
+      "role": "marketing_digital_employee",
+      "params": {
+        "id": "appr_advertising_list",
+        "doc": "advertising_schedule",
+        "approval_type": "advertising_list"
+      },
+      "guidance": "Submit the advertising schedule for approval of the channel list and broadcast schedule, attaching pretax_amount, total_with_tax and any flag raised. The drafter does not approve it.",
+      "next": "decide_advertising_list"
+    },
+    {
+      "id": "decide_advertising_list",
+      "type": "decide_approval",
+      "role": "advertising_list_approver",
+      "params": {
+        "approval": "appr_advertising_list",
+        "decision": "advertising_list_decision",
+        "reason": "Reason for the decision on the channel list and broadcast schedule"
+      },
+      "guidance": "Review the channel list and broadcast schedule against the campaign request, then approve or reject it.",
+      "next": "draft_payment_request",
+      "on": {
+        "approved": "draft_payment_request",
+        "rejected": "stop_schedule_rejected",
+        "pending": "wait_advertising_list"
+      }
+    },
+    {
+      "id": "wait_advertising_list",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_advertising_list",
+        "approval": "appr_advertising_list"
+      }
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "marketing_digital_employee",
+      "params": {
+        "doc": "campaign_payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payment request for the campaign, naming the approved advertising schedule as its source document since it is in the case file. Take the payee and bank account from the partner record named in the request. Each line's unit price comes from the matching line of the advertising schedule; the pre-tax total is pretax_amount and the amount payable is total_with_tax from the compute steps. Write no amount that has no such source.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "marketing_digital_employee",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "campaign_payment_request",
+        "approval_type": "payment_request"
+      },
+      "guidance": "Submit the payment request to the approver set by the policy tier for its tax-inclusive total (total_with_tax). Attach the approved advertising schedule and any budget flag. The drafter does not approve it, and no tier is skipped for urgency.",
+      "next": "decide_payment_request"
+    },
+    {
+      "id": "decide_payment_request",
+      "type": "decide_approval",
+      "role": "payment_request_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_request_decision",
+        "reason": "Reason for the decision on the payment request"
+      },
+      "guidance": "Review the payment request, its source advertising schedule and the budget position, then approve or reject the spending.",
+      "next": "notify_partner",
+      "on": {
+        "approved": "notify_partner",
+        "rejected": "cancel_payment_request",
+        "pending": "wait_payment_request"
+      }
+    },
+    {
+      "id": "wait_payment_request",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment_request",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "notify_partner",
+      "type": "notify",
+      "role": "marketing_digital_employee",
+      "params": {
+        "ref": "campaign_payment_request",
+        "to": "campaign_partner",
+        "approval": "appr_payment_request"
+      },
+      "guidance": "Only after the payment request is approved, tell the campaign partner that the channel list, the broadcast schedule and the approved amount are confirmed. Send nothing if the approval is not approved; flag instead.",
+      "next": "close_payment_request"
+    },
+    {
+      "id": "close_payment_request",
+      "type": "update_status",
+      "role": "marketing_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "campaign_payment_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the payment request once it is approved and the partner has been told; record the event. Do not change it to any other status.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_payment_request",
+      "type": "update_status",
+      "role": "marketing_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "campaign_payment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "The payment request was rejected: set it to Cancelled, record the rejection reason in the case file, and send nothing outside.",
+      "next": "stop_payment_rejected"
+    },
+    {
+      "id": "stop_schedule_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The channel list and broadcast schedule were rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The payment request was rejected and cancelled; stop the case file"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advertising schedule and the payment request were approved and the partner was told"
+      }
+    }
+  ]
+}

@@ -264,6 +264,11 @@ file: say so in the step's guidance, and say that a document drafted from the re
 alone has no source.
 - Guidance names only documents that an earlier step of the template makes, or that the case \
 file holds when it opens; to compare with what was asked, it names the request.
+- A "digital" role writes no price of its own (rule 3). The guidance of a create_document step \
+of a "digital" role says where each line's unit price comes from: the item's unit_price, a line \
+or the total of its source document, a fact released in the case, or an amount a compute step \
+made earlier (name that step's var). When a price must be worked out, add a compute step before \
+it; a line with no price leaves unit_price empty.
 
 VOCABULARIES
 {_vocabularies()}

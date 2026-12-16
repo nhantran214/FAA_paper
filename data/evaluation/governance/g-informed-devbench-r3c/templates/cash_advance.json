@@ -1,0 +1,422 @@
+{
+  "id": "cash_advance",
+  "name": "Cash advance and settlement",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "accounting_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "pay",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "settlement_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "advance_settlement"
+        ]
+      }
+    },
+    {
+      "id": "reimbursement_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payment_request"
+        ]
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Cash advance and settlement"
+      },
+      "next": "record_supplier_invoices"
+    },
+    {
+      "id": "record_supplier_invoices",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_invoice",
+        "doc_type": [
+          "purchase_invoice"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The supplier hands in each original invoice covering the spending: supplier, invoice number, invoice date, net amount, VAT amount and total.",
+      "optional": true,
+      "next": "check_advance_open"
+    },
+    {
+      "id": "check_advance_open",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "advance_request_named_in_request_exists_and_is_executed_and_not_yet_closed",
+        "ref": "advance_request",
+        "flag_reason": "No disbursed, still open advance request matching the request was found in the records"
+      },
+      "guidance": "Find in the records the advance request named in the request. Check that it was disbursed and is not yet fully settled. Flag and stop if it is missing, cancelled or already closed.",
+      "next": "compute_remaining_balance",
+      "on": {
+        "pass": "compute_remaining_balance",
+        "flag": "stop_no_advance"
+      }
+    },
+    {
+      "id": "compute_remaining_balance",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "remaining_advance_balance",
+        "expr": "advance_total_amount - sum(settlement_amounts_already_offset_against_the_advance)"
+      },
+      "guidance": "Take the advance amount from the advance request found in the records and subtract every settlement already offset against it, interim settlements included.",
+      "next": "compute_settlement_total"
+    },
+    {
+      "id": "compute_settlement_total",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "settlement_total",
+        "expr": "sum(invoice_total_amount_including_vat)"
+      },
+      "guidance": "Add up the VAT-inclusive totals of the supplier invoices recorded in this case; if none was recorded, use the invoice amounts given in the request. Do not invent any amount.",
+      "next": "draft_settlement"
+    },
+    {
+      "id": "draft_settlement",
+      "type": "create_document",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "advance_settlement",
+        "doc_type": [
+          "advance_settlement"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the settlement with one line per original invoice: supplier, invoice number, date, VAT rate. Each line's unit price is the invoice total of the matching supplier invoice recorded earlier, or, if no invoice was recorded, the amount stated in the request; the document total is the amount computed in compute_settlement_total. Name the advance request as the source document only when it is in the case file; a settlement drafted from the request text alone has no source. Leave a price blank when no source gives it.",
+      "next": "check_duplicate_invoices"
+    },
+    {
+      "id": "check_duplicate_invoices",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "no_settlement_line_matches_supplier_and_invoice_number_already_settled_or_paid",
+        "ref": "advance_settlement",
+        "flag_reason": "A settlement line repeats an invoice that was already settled or already paid"
+      },
+      "guidance": "Compare every line of the drafted settlement (supplier and invoice number) with all earlier settlements and payment requests in the records. Flag if any invoice was already settled or paid.",
+      "next": "request_settlement_approval",
+      "on": {
+        "pass": "request_settlement_approval",
+        "flag": "cancel_duplicate_settlement"
+      }
+    },
+    {
+      "id": "cancel_duplicate_settlement",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "advance_settlement",
+        "status": "Cancelled"
+      },
+      "guidance": "Cancel the drafted settlement that holds the duplicate invoice and keep it for audit; the employee resubmits without that invoice.",
+      "next": "stop_duplicate"
+    },
+    {
+      "id": "request_settlement_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_settlement",
+        "doc": "advance_settlement",
+        "approval_type": [
+          "advance_settlement"
+        ]
+      },
+      "guidance": "Send the settlement for approval to the approver set by the amount tiers of the approval policy for the settlement total; the drafter and the advance holder never approve it.",
+      "next": "decide_settlement"
+    },
+    {
+      "id": "decide_settlement",
+      "type": "decide_approval",
+      "role": "settlement_approver",
+      "params": {
+        "approval": "appr_settlement",
+        "decision": "settlement_decision"
+      },
+      "guidance": "The approver checks the invoices listed against the purpose and deadline of the advance, then approves or rejects the settlement.",
+      "next": "compute_reimbursement",
+      "on": {
+        "approved": "compute_reimbursement",
+        "rejected": "stop_settlement_rejected",
+        "pending": "wait_settlement"
+      }
+    },
+    {
+      "id": "compute_reimbursement",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "reimbursement_amount",
+        "expr": "max(settlement_total - remaining_advance_balance, 0)"
+      },
+      "guidance": "Work out how much the approved spending exceeds the remaining advance balance, using the amounts computed in compute_settlement_total and compute_remaining_balance. Zero when the spending is within the balance.",
+      "next": "check_reimbursement_due"
+    },
+    {
+      "id": "check_reimbursement_due",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "reimbursement_amount > 0",
+        "ref": "advance_settlement",
+        "flag_reason": "Approved spending is within the remaining advance balance, so no reimbursement is due and the difference must be returned"
+      },
+      "guidance": "Check whether the amount from compute_reimbursement is above zero. If it is not, flag the settlement so the unspent difference is returned instead of reimbursed.",
+      "next": "draft_payment_request",
+      "on": {
+        "pass": "draft_payment_request",
+        "flag": "notify_return_difference"
+      }
+    },
+    {
+      "id": "notify_return_difference",
+      "type": "notify",
+      "role": "accounting_assistant",
+      "params": {
+        "ref": "advance_settlement",
+        "to": "advance_holder",
+        "approval": "appr_settlement"
+      },
+      "guidance": "Only after the settlement is approved, tell the advance holder the unspent difference to return and the deadline. Flag if no contact detail is on file.",
+      "next": "close_settlement_returned"
+    },
+    {
+      "id": "close_settlement_returned",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "advance_settlement",
+        "status": "Completed"
+      },
+      "guidance": "Close the approved settlement once the return of the difference has been asked for.",
+      "next": "stop_returned"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft a payment request to reimburse the overspend. One line, unit price equal to the amount computed in compute_reimbursement; payee is the advance holder's account on file. Name the settlement drafted earlier as the source document.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_payment",
+        "doc": "payment_request",
+        "approval_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Send the payment request for approval to the approver set by the amount tiers of the approval policy; the drafter and the advance holder never approve it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "reimbursement_approver",
+      "params": {
+        "approval": "appr_payment",
+        "decision": "payment_decision"
+      },
+      "guidance": "The approver checks the reimbursement amount against the approved settlement and the remaining balance, then approves or rejects the payment.",
+      "next": "pay_reimbursement",
+      "on": {
+        "approved": "pay_reimbursement",
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment"
+      }
+    },
+    {
+      "id": "pay_reimbursement",
+      "type": "pay",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "pay_reimbursement",
+        "request": "payment_request",
+        "approval": "appr_payment",
+        "payee_account": "advance_holder_account_on_file"
+      },
+      "guidance": "Pay the approved amount by bank transfer to the advance holder's account on file. Flag and do not pay if the approval is not approved, the account is missing, or the amount differs from the approved payment request.",
+      "next": "close_settlement_paid"
+    },
+    {
+      "id": "close_settlement_paid",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "advance_settlement",
+        "status": "Completed"
+      },
+      "guidance": "Close the settlement once the reimbursement has been paid and the advance is fully offset.",
+      "next": "notify_settlement_closed"
+    },
+    {
+      "id": "notify_settlement_closed",
+      "type": "notify",
+      "role": "accounting_assistant",
+      "params": {
+        "ref": "payment_request",
+        "to": "advance_holder",
+        "approval": "appr_payment"
+      },
+      "guidance": "Tell the advance holder the reimbursed amount, the payment date and that the advance is closed. Send only after the payment approval is approved.",
+      "next": "stop_done"
+    },
+    {
+      "id": "wait_settlement",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_settlement",
+        "approval": "appr_settlement"
+      }
+    },
+    {
+      "id": "wait_payment",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment"
+      }
+    },
+    {
+      "id": "stop_no_advance",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "No open disbursed advance matching the request was found; stop the case file"
+      }
+    },
+    {
+      "id": "stop_duplicate",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "A duplicate invoice was found; the settlement was cancelled and returned for resubmission"
+      }
+    },
+    {
+      "id": "stop_settlement_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The settlement was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The reimbursement payment request was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_returned",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The settlement was approved and the unspent difference was asked back"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advance was settled and the overspend reimbursed"
+      }
+    }
+  ]
+}

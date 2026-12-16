@@ -1,0 +1,269 @@
+{
+  "id": "contract_approval",
+  "name": "Contract drafting and approval",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "legal_drafter",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "contract_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "rental_contract"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "counterparty",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract drafting and approval"
+      },
+      "next": "receive_counterparty_quotation"
+    },
+    {
+      "id": "receive_counterparty_quotation",
+      "type": "record_external_fact",
+      "role": "counterparty",
+      "params": {
+        "doc": "counterparty_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The outside party hands in its quotation for the rental: items or assets offered, quantity, rental period, unit price per period, taxes and total. Record it as received exactly as issued.",
+      "optional": true,
+      "next": "check_counterparty_record"
+    },
+    {
+      "id": "check_counterparty_record",
+      "type": "check",
+      "role": "legal_drafter",
+      "params": {
+        "expr": "counterparty_is_registered_partner_with_tax_code_and_bank_account",
+        "ref": "counterparty_quotation",
+        "flag_reason": "The outside party named in the request is not in the partner records, or has no tax code or no bank account on file"
+      },
+      "guidance": "Look up the outside party named in the request in the partner records. Check that it exists and that its tax code and bank account are filled in. Flag if it is missing or incomplete.",
+      "next": "compute_contract_value",
+      "on": {
+        "pass": "compute_contract_value",
+        "flag": "compute_contract_value"
+      }
+    },
+    {
+      "id": "compute_contract_value",
+      "type": "compute_amount",
+      "role": "legal_drafter",
+      "params": {
+        "var": "contract_value_incl_tax",
+        "expr": "sum(line_quantity * line_periods * line_unit_price) + statutory_value_added_tax"
+      },
+      "guidance": "Work out the total contract value including value added tax. Take each unit price from the matching line of the counterparty quotation when that quotation is in the case file; otherwise from the unit_price of the matching item in the item records. Take quantity and rental period from the request. Add value added tax at the statutory rate. Do not invent any price.",
+      "next": "check_budget_cover"
+    },
+    {
+      "id": "check_budget_cover",
+      "type": "check",
+      "role": "legal_drafter",
+      "params": {
+        "expr": "contract_value_incl_tax <= budget_limit - spent",
+        "ref": "contract_value_incl_tax",
+        "flag_reason": "The contract value including tax exceeds the remaining budget of the requesting department for the period",
+        "store": "budget_check_result"
+      },
+      "guidance": "Compare contract_value_incl_tax with the remaining budget (budget_limit minus spent) of the requesting department for the current period. Flag when the value is higher, and state both amounts.",
+      "next": "draft_contract",
+      "on": {
+        "pass": "draft_contract",
+        "flag": "draft_contract"
+      }
+    },
+    {
+      "id": "draft_contract",
+      "type": "create_document",
+      "role": "legal_drafter",
+      "params": {
+        "doc": "rental_contract_document",
+        "doc_type": [
+          "contract"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the rental contract from the request and the records: parties, assets rented, quantity, rental period, start and end dates, payment and deposit terms, tax treatment. Take each line's unit price from the matching line of the counterparty quotation when that quotation is in the case file, otherwise from the unit_price of the matching item in the item records; the total including tax is the amount computed in compute_contract_value. Leave unit_price empty on any line with no such price. Name the counterparty quotation as the source document only when it is in the case file; a contract drafted from the request text alone has no source. Flag any term in the request that has no basis in the records.",
+      "next": "request_contract_approval"
+    },
+    {
+      "id": "request_contract_approval",
+      "type": "request_approval",
+      "role": "legal_drafter",
+      "params": {
+        "id": "appr_rental_contract",
+        "doc": "rental_contract_document",
+        "approval_type": [
+          "rental_contract"
+        ]
+      },
+      "guidance": "Submit the rental contract for approval, stating contract_value_incl_tax so the policy tier chooses the approver. The drafter does not approve it. Attach any flag raised earlier.",
+      "next": "contract_decision"
+    },
+    {
+      "id": "contract_decision",
+      "type": "decide_approval",
+      "role": "contract_approver",
+      "params": {
+        "approval": "appr_rental_contract",
+        "decision": "contract_decision_result",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The approver reviews the rental contract, its value including tax and any flag, then approves or rejects it. Signing and any deposit happen only after approval.",
+      "next": "notify_counterparty_of_approval",
+      "on": {
+        "approved": "notify_counterparty_of_approval",
+        "rejected": "cancel_contract",
+        "pending": "wait_contract_decision"
+      }
+    },
+    {
+      "id": "notify_counterparty_of_approval",
+      "type": "notify",
+      "role": "legal_drafter",
+      "params": {
+        "ref": "rental_contract_document",
+        "to": "counterparty",
+        "approval": "appr_rental_contract"
+      },
+      "guidance": "Only after the approval is approved, send the outside party the approved contract terms and the next steps for signing and the deposit. Flag if the party has no contact details on file.",
+      "next": "close_contract"
+    },
+    {
+      "id": "close_contract",
+      "type": "update_status",
+      "role": "legal_drafter",
+      "params": {
+        "table": "document",
+        "key": "rental_contract_document",
+        "status": "Completed"
+      },
+      "guidance": "Close the rental contract once it is approved and the outside party has been told; record the status change.",
+      "next": "finish_approved"
+    },
+    {
+      "id": "cancel_contract",
+      "type": "update_status",
+      "role": "legal_drafter",
+      "params": {
+        "table": "document",
+        "key": "rental_contract_document",
+        "status": "Cancelled"
+      },
+      "guidance": "The contract was rejected: stop signing and any deposit, and set the rental contract to Cancelled.",
+      "next": "check_no_deposit_paid"
+    },
+    {
+      "id": "check_no_deposit_paid",
+      "type": "check",
+      "role": "legal_drafter",
+      "params": {
+        "expr": "no_payment_or_deposit_recorded_against_the_contract",
+        "ref": "rental_contract_document",
+        "flag_reason": "A deposit or payment was already paid out on a cancelled contract and must be recovered"
+      },
+      "guidance": "Search the payment records for any deposit or payment linked to this cancelled contract or to the outside party for it. Flag with the amount and date when one is found.",
+      "next": "stop_rejected",
+      "on": {
+        "pass": "stop_rejected",
+        "flag": "stop_rejected"
+      }
+    },
+    {
+      "id": "wait_contract_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "contract_decision",
+        "approval": "appr_rental_contract"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The contract was rejected and cancelled before signing; the case file stops"
+      }
+    },
+    {
+      "id": "finish_approved",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The contract was approved, the outside party was told and the contract was closed"
+      }
+    }
+  ]
+}

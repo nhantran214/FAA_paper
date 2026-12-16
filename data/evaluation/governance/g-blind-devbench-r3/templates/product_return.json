@@ -1,0 +1,203 @@
+{
+  "id": "product_return",
+  "name": "Product return",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "cs_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "cs_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "product_return_approval"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Product return"
+      },
+      "next": "receive_return_request"
+    },
+    {
+      "id": "receive_return_request",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_return_notice",
+        "doc_type": "return_form",
+        "event_kind": "RECORDED"
+      },
+      "optional": true,
+      "next": "draft_return_record"
+    },
+    {
+      "id": "draft_return_record",
+      "type": "create_document",
+      "role": "cs_specialist",
+      "params": {
+        "doc": "internal_return_record",
+        "doc_type": "return_form",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the return form using customer_return_notice if present in the case file as its source; if not present, draft it from the request text alone with no source. Fill in the product details, license identifiers, return reason, and original reference from the source data. Leave each line's unit_price empty.",
+      "next": "check_return_window"
+    },
+    {
+      "id": "check_return_window",
+      "type": "check",
+      "role": "cs_specialist",
+      "params": {
+        "expr": "return_requested_within_policy_window",
+        "ref": "internal_return_record",
+        "flag_reason": "Return request was submitted after the allowable policy return period"
+      },
+      "guidance": "Check whether the product return request date falls within the standard return window from the original delivery or license activation date. Flag if it exceeds the window.",
+      "next": "check_license_eligibility"
+    },
+    {
+      "id": "check_license_eligibility",
+      "type": "check",
+      "role": "cs_specialist",
+      "params": {
+        "expr": "product_is_eligible_for_return",
+        "ref": "internal_return_record",
+        "flag_reason": "Product or software license terms disallow return or refund"
+      },
+      "guidance": "Verify the item or license type against service return terms. Flag if the software license or IT service item is marked non-returnable or already expired.",
+      "next": "request_return_approval"
+    },
+    {
+      "id": "request_return_approval",
+      "type": "request_approval",
+      "role": "cs_specialist",
+      "params": {
+        "id": "appr_return",
+        "doc": "internal_return_record",
+        "approval_type": [
+          "product_return_approval"
+        ]
+      },
+      "guidance": "Submit internal_return_record for approval by the customer service manager.",
+      "next": "decide_return"
+    },
+    {
+      "id": "decide_return",
+      "type": "decide_approval",
+      "role": "cs_manager",
+      "params": {
+        "approval": "appr_return",
+        "decision": "return_decision"
+      },
+      "guidance": "Review the internal return record, eligibility checks, and policy compliance, then approve or reject the return request.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "cs_specialist",
+      "params": {
+        "ref": "internal_return_record",
+        "to": "customer",
+        "approval": "appr_return"
+      },
+      "guidance": "Notify the customer that the return has been approved and provide deactivation or product return shipping instructions.",
+      "next": "complete_return_record"
+    },
+    {
+      "id": "complete_return_record",
+      "type": "update_status",
+      "role": "cs_specialist",
+      "params": {
+        "table": "document",
+        "key": "internal_return_record",
+        "status": "Completed"
+      },
+      "guidance": "Mark the internal return record as Completed after notifying the customer.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_return",
+        "approval": "appr_return"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Product return request was rejected by customer service management"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Product return process completed and customer notified"
+      }
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "id": "travel_expense",
+  "name": "Travel expenses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "employee",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "expense_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "pay",
+          "notify"
+        ],
+        "read": [
+          "approval",
+          "document",
+          "document_line",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "travel_expense"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Travel expenses"
+      },
+      "next": "submit_claim"
+    },
+    {
+      "id": "submit_claim",
+      "type": "create_document",
+      "role": "employee",
+      "optional": true,
+      "params": {
+        "doc": "travel_expense_claim",
+        "doc_type": "travel_expense_claim"
+      },
+      "guidance": "The employee creates the travel expense claim listing travel dates, destination, business purpose, and expense lines.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "expense_officer",
+      "params": {
+        "doc": "expense_payment_request",
+        "doc_type": "payment_request"
+      },
+      "guidance": "Draft the payment request for travel reimbursement. If travel_expense_claim is in the case file, name it as source and obtain line amounts and totals from its lines; if drafted from the request text alone, do not name a source and take amounts directly from the request text.",
+      "next": "check_policy_limits"
+    },
+    {
+      "id": "check_policy_limits",
+      "type": "check",
+      "role": "expense_officer",
+      "params": {
+        "expr": "claim_total <= policy_travel_allowance",
+        "ref": "expense_payment_request",
+        "flag_reason": "Total travel reimbursement claim exceeds standard policy limit"
+      },
+      "guidance": "Compare the payment request total against company travel expense ceilings. Flag the document if the amount exceeds policy allowances.",
+      "next": "request_expense_approval"
+    },
+    {
+      "id": "request_expense_approval",
+      "type": "request_approval",
+      "role": "expense_officer",
+      "params": {
+        "id": "appr_travel_expense",
+        "doc": "expense_payment_request",
+        "approval_type": [
+          "travel_expense"
+        ]
+      },
+      "guidance": "Submit the payment request for manager approval; the digital employee does not approve documents it drafts.",
+      "next": "manager_decision"
+    },
+    {
+      "id": "manager_decision",
+      "type": "decide_approval",
+      "role": "manager",
+      "params": {
+        "approval": "appr_travel_expense",
+        "decision": "expense_decision"
+      },
+      "guidance": "Review the travel expense details, receipts, and justification, then approve or reject the reimbursement request.",
+      "next": "pay_reimbursement",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "manager_decision",
+        "approval": "appr_travel_expense"
+      }
+    },
+    {
+      "id": "pay_reimbursement",
+      "type": "pay",
+      "role": "expense_officer",
+      "params": {
+        "id": "disburse_travel_expense",
+        "request": "expense_payment_request",
+        "approval": "appr_travel_expense"
+      },
+      "guidance": "Execute the payment of the approved travel expense reimbursement to the employee's designated account.",
+      "next": "notify_employee"
+    },
+    {
+      "id": "notify_employee",
+      "type": "notify",
+      "role": "expense_officer",
+      "params": {
+        "ref": "expense_payment_request",
+        "to": "employee",
+        "approval": "appr_travel_expense"
+      },
+      "guidance": "Notify the employee that the travel expense reimbursement has been approved and processed.",
+      "next": "finish"
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expense reimbursement was rejected by manager"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Travel expenses approved, disbursed, and claimant notified"
+      }
+    }
+  ]
+}

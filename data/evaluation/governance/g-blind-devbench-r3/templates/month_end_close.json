@@ -1,0 +1,213 @@
+{
+  "id": "month_end_close",
+  "name": "Month-end close",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "financial_institution",
+      "kind": "external",
+      "optional": true
+    },
+    {
+      "id": "accounting_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "finance_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "month_end_close"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Month-end close"
+      },
+      "next": "record_bank_statement"
+    },
+    {
+      "id": "record_bank_statement",
+      "type": "record_external_fact",
+      "role": "financial_institution",
+      "params": {
+        "doc": "bank_statement",
+        "doc_type": [
+          "bank_statement"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Record the monthly bank statement provided by the financial institution if it is handed in with the case.",
+      "optional": true,
+      "next": "compute_closing_totals"
+    },
+    {
+      "id": "compute_closing_totals",
+      "type": "compute_amount",
+      "role": "accounting_officer",
+      "params": {
+        "var": "net_period_balance",
+        "expr": "total_credit_balance - total_debit_balance"
+      },
+      "guidance": "Calculate the net period closing balance by subtracting total debit balance from total credit balance recorded in the general ledger for the period.",
+      "next": "draft_closing_report"
+    },
+    {
+      "id": "draft_closing_report",
+      "type": "create_document",
+      "role": "accounting_officer",
+      "params": {
+        "doc": "closing_report",
+        "doc_type": [
+          "other"
+        ]
+      },
+      "guidance": "Draft the month-end closing report for the period specified in the request. Set the summary line amount using the computed amount net_period_balance. If bank_statement is present in the case file, name it as source; otherwise draft from the request text and ledger records with no source document.",
+      "next": "check_ledger_balance"
+    },
+    {
+      "id": "check_ledger_balance",
+      "type": "check",
+      "role": "accounting_officer",
+      "params": {
+        "expr": "trial_balance_is_balanced",
+        "ref": "closing_report",
+        "flag_reason": "General ledger trial balance is out of balance"
+      },
+      "guidance": "Check that total debits match total credits across all accounts in the trial balance. If there is a mismatch, flag the closing report and state the reason.",
+      "next": "request_closing_approval",
+      "on": {
+        "pass": "request_closing_approval",
+        "flag": "stop_discrepancy"
+      }
+    },
+    {
+      "id": "request_closing_approval",
+      "type": "request_approval",
+      "role": "accounting_officer",
+      "params": {
+        "id": "appr_month_end_close",
+        "doc": "closing_report",
+        "approval_type": [
+          "month_end_close"
+        ]
+      },
+      "guidance": "Submit the month-end closing report to the finance manager for review; the digital employee does not approve its own drafts.",
+      "next": "decide_closing"
+    },
+    {
+      "id": "decide_closing",
+      "type": "decide_approval",
+      "role": "finance_manager",
+      "params": {
+        "approval": "appr_month_end_close",
+        "decision": "closing_decision"
+      },
+      "guidance": "The finance manager reviews the closing report and account schedules, then approves or rejects the month-end close.",
+      "next": "close_document",
+      "on": {
+        "approved": "close_document",
+        "rejected": "stop_rejected",
+        "pending": "wait_closing_approval"
+      }
+    },
+    {
+      "id": "wait_closing_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_closing",
+        "approval": "appr_month_end_close"
+      }
+    },
+    {
+      "id": "close_document",
+      "type": "update_status",
+      "role": "accounting_officer",
+      "params": {
+        "table": "document",
+        "key": "closing_report",
+        "status": "Completed"
+      },
+      "guidance": "Update the status of the approved closing report to Completed now that closing checks and sign-off are finished.",
+      "next": "notify_close_completed"
+    },
+    {
+      "id": "notify_close_completed",
+      "type": "notify",
+      "role": "accounting_officer",
+      "params": {
+        "ref": "closing_report",
+        "to": "accounting_department",
+        "approval": "appr_month_end_close"
+      },
+      "guidance": "Notify the accounting department that the month-end close has been completed and approved.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close completed and approved"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close was rejected by the finance manager"
+      }
+    },
+    {
+      "id": "stop_discrepancy",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Month-end close stopped due to trial balance discrepancy"
+      }
+    }
+  ]
+}

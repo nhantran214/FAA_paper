@@ -1,0 +1,188 @@
+{
+  "id": "recruitment_offer",
+  "name": "Recruitment and offer",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hiring_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "optional": true
+    },
+    {
+      "id": "recruiter",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "employee"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "hr_director",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "offer_letter"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Recruitment and offer"
+      },
+      "next": "record_hiring_request"
+    },
+    {
+      "id": "record_hiring_request",
+      "type": "create_document",
+      "role": "hiring_manager",
+      "params": {
+        "doc": "hiring_request",
+        "doc_type": "hiring_request"
+      },
+      "guidance": "Create the hiring request specifying the role title, logistics operational unit, candidate name, requested start date, and proposed salary.",
+      "optional": true,
+      "next": "draft_offer_letter"
+    },
+    {
+      "id": "draft_offer_letter",
+      "type": "create_document",
+      "role": "recruiter",
+      "params": {
+        "doc": "offer_letter",
+        "doc_type": "offer_letter"
+      },
+      "guidance": "Draft the offer letter. If the hiring_request is present in the case file, name it as source and take the candidate name, role, department, proposed salary, and start date from it; if drafted from the request text alone, it has no source. Compensation amounts must strictly match the figures from the source document or the request text; do not invent amounts.",
+      "next": "check_salary_grade"
+    },
+    {
+      "id": "check_salary_grade",
+      "type": "check",
+      "role": "recruiter",
+      "params": {
+        "expr": "proposed_salary_within_grade_scale",
+        "ref": "offer_letter",
+        "flag_reason": "Proposed salary in the offer letter exceeds the approved grade scale for the role"
+      },
+      "guidance": "Check the proposed salary in the offer letter against the pay scale for the role in the employee policy records. If the compensation exceeds the grade maximum or is missing, flag the offer letter.",
+      "next": "request_offer_approval"
+    },
+    {
+      "id": "request_offer_approval",
+      "type": "request_approval",
+      "role": "recruiter",
+      "params": {
+        "id": "appr_offer_letter",
+        "doc": "offer_letter",
+        "approval_type": [
+          "offer_letter"
+        ]
+      },
+      "guidance": "Submit the drafted offer letter to the HR director for approval before sending it to the candidate.",
+      "next": "decide_offer_approval"
+    },
+    {
+      "id": "decide_offer_approval",
+      "type": "decide_approval",
+      "role": "hr_director",
+      "params": {
+        "approval": "appr_offer_letter",
+        "decision": "offer_letter_decision"
+      },
+      "guidance": "Review the candidate terms, role level, and compensation in the offer letter, then approve or reject the approval request.",
+      "next": "notify_candidate",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_approval"
+      }
+    },
+    {
+      "id": "notify_candidate",
+      "type": "notify",
+      "role": "recruiter",
+      "params": {
+        "ref": "offer_letter",
+        "to": "candidate",
+        "approval": "appr_offer_letter"
+      },
+      "guidance": "Transmit the approved offer letter to the candidate, only after the offer letter approval has been granted.",
+      "next": "complete_offer"
+    },
+    {
+      "id": "complete_offer",
+      "type": "update_status",
+      "role": "recruiter",
+      "params": {
+        "table": "document",
+        "key": "offer_letter",
+        "status": "Completed"
+      },
+      "guidance": "Update the offer letter status to Completed once it has been approved and issued to the candidate.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_offer_approval",
+        "approval": "appr_offer_letter"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The recruitment offer was rejected during approval"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Recruitment offer successfully issued and completed"
+      }
+    }
+  ]
+}

@@ -31,8 +31,10 @@ Steps played:
   that the case has another kind of actor make (the role plays the template, user
   ruling 2026-12-15),
   with the case's own id and the values of ``expected/final_state`` (its source
-  ``source_doc_id`` mapped to the run's document), recorded under the case step's
-  ``event_kind`` (else the kind of the case's own event for it, else ``DRAFTED``).
+  ``source_doc_id`` mapped to the run's document), recorded under the template step's
+  declared ``event_kind`` (its gate checks it; the case's kind when declared among
+  several), else the case step's ``event_kind`` (else the kind of the case's own event
+  for it, else ``DRAFTED``).
 - ``request_approval`` (person): the case's next request by this role of the template
   step's ``approval_type`` (a text or a list; any type when absent) not yet in the run, on
   the run's document for the case's.
@@ -109,6 +111,14 @@ from tonomyx.tools.errors import ToolDenied
 Row = dict[str, Any]
 
 DOCUMENT_STEP_TYPES = frozenset({"create_document", "record_external_fact"})
+
+
+def _played_kind(template_kinds: frozenset[str], case_kind: str) -> str:
+    """The event kind a played document is recorded under: the template step's, which its
+    gate checks (the case's own when the step declares it among several), else the case's."""
+    if not template_kinds or case_kind in template_kinds:
+        return case_kind
+    return min(template_kinds)
 REQUESTED = "REQUESTED"
 LINE_FIELDS = (
     "line_id",
@@ -625,7 +635,10 @@ class SimulatedEnvironment:
                 for line in self._case.lines.get(doc_id, [])
             ],
             note=blank(doc.get("note")),
-            event_kind=case_kind or self._case.event_kind.get(doc_id, DRAFTED),
+            event_kind=_played_kind(
+                declared(step.params.get("event_kind")),
+                case_kind or self._case.event_kind.get(doc_id, DRAFTED),
+            ),
         )
         if made_by is not None:
             self._release(self._inputs_through(made_by), box)
