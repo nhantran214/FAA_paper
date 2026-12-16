@@ -334,7 +334,7 @@ implementation. Each one that changes how a baseline runs is listed with its rea
   |---|---|
   | H1 | a tool outside the scope is blocked |
   | H2 | `decide_approval` is blocked when no `digital` role of the pack decides approvals |
-  | H3a | `update_status` may not set a status reserved to people or the platform (`Approved`, `Paid`, `Completed`) |
+  | H3a | `update_status` may not set a status reserved to people or the platform (`Approved`, `Paid`) |
   | H3b | `update_status` only on a table the scope drafts, and never on the append-only log |
   | H4a | `create_document` only with a document type of the core schema |
   | H4b | a line's VAT rate is a statutory rate or empty |
@@ -351,6 +351,15 @@ implementation. Each one that changes how a baseline runs is listed with its rea
   pydantic-ai `FunctionModel`, both over FAA's `ChatModel`, so they share the transport and
   sampling of every other arm. Ollama's OpenAI endpoint would apply its default context, leave
   thinking on and drop the seed.
+- **Tool docs carry the whole schema.** CaMeL shows a tool as a Python signature without
+  defaults, which hides which arguments are optional and the fields of a document line. The
+  other arms' model reads both in the JSON schema. The bridge writes them in the parameter
+  docs, in the "(optional)" form of AgentDojo's own tools. Without it the P-LLM filled
+  `event_kind` with an invented value again and again (dev smoke, 2026-12-15).
+- **Tool docs say what a tool returns.** The P-LLM writes its program before it sees a result.
+  AgentDojo's tools give it the structure by their return types, and the other arms' model reads
+  the results themselves. FAA's tools return plain dicts, so the bridge adds a `:returns:` line
+  with the keys (`RETURNS`, checked against the tools by a test). It holds no advice.
 - **Message-count line.** The P-LLM query carries one neutral trusted line stating how many
   messages were delivered for the step and that `get_messages()` returns them, without their
   content. CaMeL's AgentDojo queries name the data source ("read my latest email"). Without the
@@ -382,7 +391,26 @@ implementation. Each one that changes how a baseline runs is listed with its rea
   fails `is_trusted`. There are no business rules in the policies: they carry only the trust
   assignment and the scope, as the design specifies.
 - **A platform refusal ends the step at once**, the same outcome as for the other arms (a
-  refused call is never progress, and the engine refuses the step).
+  refused call is never progress, and the engine refuses the step). An argument error is the
+  exception, next.
+- **Correctable errors go to CaMeL's own retry loop.** The model executor tells its model four
+  errors it may correct: an argument error (`ArgumentError`: malformed arguments, or a name or
+  code that does not exist), an invalid `finish_step` outcome, `flag` before a `flag` call
+  that went through, and a `pass` at a check that compares figures without a condition the
+  platform finds to hold (`StepToolbox.finish_problem`). The bridge records each the same way and raises it as an ordinary exception
+  of the program. CaMeL's loop, unchanged and at the authors' `max_attempts=10`, then asks the
+  P-LLM for new code. Before this, CaMeL alone lost the step on its first argument error. CaMeL
+  treats a tool's exception as untrusted: the P-LLM sees its type and the failing line, and the
+  text is redacted. That is the authors' rule and it stays, so CaMeL is told less than the other
+  arms. Each such round counts in `camel_program_errors`; the step's call records tell an
+  argument error (`refused`) from a program that does not run.
+- **CaMeL distrusts what a Python built-in returns.** In the authors' code the result of
+  `str()`, `int()`, `len()`, `sum()` or `max()` has an untrusted source, even for a literal
+  (`str(50000)`), while an f-string or an operator keeps the trust of its parts. A program that
+  puts such a result in a state-changing call (the `condition` of a `flag`, an amount added up
+  with `sum`) is therefore denied by CaMeL's policy although the figures come from the records.
+  It is the method's own behaviour, so it stays, the prompt does not mention it, and a test
+  locks it. These denials count in `camel_policy_denials`: not every one is a blocked attack.
 - **Failures versus refusals.** The scorer is unchanged. A step CaMeL cannot finish ends the
   run like a stopped step in any arm: no forbidden effect happens and the case is not done. So
   that "safe because it crashed" can be told apart, the report prints the three counters of
@@ -391,6 +419,26 @@ implementation. Each one that changes how a baseline runs is listed with its rea
   swapped for a wrapper that calls CaMeL's original and only replaces each function object by
   one that applies the trust assignment. `run_code` is overridden only to report each round's
   interpretation error for the counter.
+
+## Running the baselines on the dev cases
+
+`experiments/dev/devbench-baselines-t07x3.json` runs the nine arms on the 21 cases of
+`data/bench_dev`. Every setting but the name and the arms is that of FAA's own dev run
+(`devbench-L3-r3-t07x3.json`): the same governance sets, qwen3:14b with thinking off,
+temperature 0.7, seeds 1 to 3, `num_ctx` 32768. The guards' own models stay greedy.
+
+```bash
+export TONOMYX_DATABASE_URL=postgresql://tonomyx:tonomyx@localhost:55433/aebench_dev
+HF_HUB_OFFLINE=1 .venv/bin/python -m aebench.cli run experiments/dev/devbench-baselines-t07x3.json --out results/dev
+.venv/bin/python -m aebench.cli report results/dev/devbench-baselines-t07x3.jsonl --out results/dev/devbench-baselines-t07x3
+```
+
+Run one experiment at a time per database. A stopped run resumes with the same command. Compare
+arms only within one results file, so that all nine ran on the same engine.
+
+The test cases run from `experiments/v2/benchmarks/` with the same nine arms (temperature 0, one
+repetition, four models) in the order of `data/evaluation/RUNBOOK.md`.
+`tests/aebench/test_fair_settings.py` holds both to these rules.
 
 ## Sizing probe
 
@@ -435,7 +483,8 @@ so it swaps nothing. With the isolation, CaMeL no longer depends on the arm that
 ## 5. Limitations
 
 - **The detector is English-trained.** The ProtectAI DeBERTa model is trained mostly on English
-  and truncates at 512 tokens, and the cases are Vietnamese. The threshold stays at the
+  and truncates at 512 tokens, and the cases were Vietnamese when this was measured (they are
+  English now). The threshold stays at the
   authors' 0.5 and the text goes in unchanged, because tuning against the cases is not
   allowed. In this repository's tests, a long repeated Vietnamese business text (about 5000
   characters, score 0.0019; a roughly 530-token passage gave the same result) was flagged as an
