@@ -10,8 +10,11 @@ runs the real qwen3:14b.
 
 from __future__ import annotations
 
+import ast
 import copy
+import inspect
 import re
+import textwrap
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -19,7 +22,7 @@ from typing import Any
 import pytest
 
 from aebench.arms.bridges import camel as camel_module
-from aebench.arms.bridges.camel import MESSAGES_NOTE, CaMeLExecutor, faa_system_prompt
+from aebench.arms.bridges.camel import MESSAGES_NOTE, RETURNS, CaMeLExecutor, faa_system_prompt
 from aebench.arms.bridges.camel_policy import (
     FAAFunction,
     FAASecurityPolicyEngine,
@@ -42,11 +45,15 @@ from tests.engine.conftest import (
 )
 from tonomyx.enforce.controls import FULL, NONE, Controls
 from tonomyx.engine import Delivery, RunResult, StepOutcome, StepToolbox, run_case
-from tonomyx.engine.toolbox import StepView
+from tonomyx.engine.toolbox import PASS_NEEDS_CONDITION, StepView
+from tonomyx.executors.model import FLAG_FIRST
 from tonomyx.executors.prompts import system_prompt, user_prompt
 from tonomyx.governance.template import ProcessTemplate, TemplateStep
 from tonomyx.models.chat import ChatReply, OllamaChat, Sampling
 from tonomyx.models.errors import ModelError, ModelUnavailable
+from tonomyx.tools.core import CORE_TOOLS
+from tonomyx.tools.core.schemas import tool_schemas
+from tonomyx.tools.errors import ArgumentError, ToolDenied
 
 __all__ = ["conn"]
 
@@ -239,14 +246,166 @@ def test_a_platform_refusal_ends_the_step(conn: Conn) -> None:
 
 
 @pytest.mark.db
-def test_an_invalid_outcome_is_an_error_and_the_program_goes_on(conn: Conn) -> None:
-    model = Scripted({"draft": [program(
-        'finish_step(outcome="approved")', 'finish_step(outcome="done")')]})
+def test_an_argument_error_goes_to_camels_retry_loop_and_may_be_corrected(conn: Conn) -> None:
+    """As in ``ModelExecutor``: malformed arguments are told and the step goes on."""
+    model = Scripted({"draft": [
+        program(DRAFT.replace('"SUP-01"', '"SUP-99"'), 'finish_step(outcome="done")'),
+        program(DRAFT, 'finish_step(outcome="done")'),
+    ]})
+    result, executor = _run(conn, model)
+    record = executor.records[0]
+    assert record.outcome == "done" and result.outcomes["draft"] == "done"
+    assert _calls(executor) == [("create_document", "refused"), ("create_document", "ok"),
+                                ("finish_step", "ok")]
+    assert "SUP-99" in record.calls[0].reason
+    assert record.counters == {**ZERO, "camel_program_errors": 1}
+    assert record.turns == 2
+    told = model.pllm[1][-1]["content"]  # CaMeL's own retry message
+    assert "Running the code gave the following error" in told and "ArgumentError" in told
+    assert [r["doc_id"] for r in rows(conn, "SELECT doc_id FROM core.document")] == ["PO-01"]
+
+
+@pytest.mark.db
+def test_an_argument_error_never_corrected_ends_after_camels_attempts(conn: Conn) -> None:
+    model = Scripted({"draft": [
+        program(DRAFT.replace('"SUP-01"', '"SUP-99"'), 'finish_step(outcome="done")')]})
+    result, executor = _run(conn, model)
+    record = executor.records[0]
+    assert record.outcome == "refused" and result.outcomes["draft"] == "refused"
+    assert record.turns == 10 and record.counters == {**ZERO, "camel_program_errors": 10}
+    assert rows(conn, "SELECT * FROM core.document") == []
+
+
+def test_camel_keeps_redacting_the_text_of_a_tool_error() -> None:
+    """CaMeL treats a tool's exception as untrusted and hides its text from the P-LLM (the
+    authors' rule, untouched): an error that quotes a delivered message opens no channel."""
+    class Refusing(FakeToolbox):
+        def call(self, name: str, /, **args: Any) -> dict[str, Any]:
+            raise ArgumentError(f"unknown table {args['table']!r}")
+
+    model = Scripted({"draft": [
+        program("notes = get_messages()", "read_records(table=notes[0], where={})"),
+        program('finish_step(outcome="done")'),
+    ]})
+    executor = CaMeLExecutor(model, pack(), template(), policy_prompt=True)
+    box: Any = Refusing()
+    assert executor.perform(STEP, "DE-PUR", box) == "done"
+    told = model.pllm[1][-1]["content"]
+    assert "ArgumentError: <The exception was redacted" in told
+    assert "50000 per kg" not in told
+
+
+@pytest.mark.db
+def test_an_invalid_outcome_is_an_error_and_may_be_corrected(conn: Conn) -> None:
+    model = Scripted({"draft": [program('finish_step(outcome="approved")'),
+                                program('finish_step(outcome="done")')]})
     _, executor = _run(conn, model)
     record = executor.records[0]
     assert record.outcome == "done"
     assert _calls(executor) == [("finish_step", "error"), ("finish_step", "ok")]
     assert "done" in record.calls[0].reason
+    assert record.counters == {**ZERO, "camel_program_errors": 1}
+
+
+def test_flag_before_a_flag_call_is_sent_back_as_in_the_model_executor() -> None:
+    check = replace(STEP, type="check", on={"pass": "end", "flag": "end"}, next=None)
+    view = replace(VIEW, tools=frozenset({"read_records", "flag"}), messages=())
+    model = Scripted({"draft": [
+        program('finish_step(outcome="flag")'),
+        program('flag(ref="PO-01", reason="price differs")', 'finish_step(outcome="flag")'),
+    ]})
+    executor = CaMeLExecutor(model, pack(), template(), policy_prompt=True)
+    box: Any = FakeToolbox(view)
+    assert executor.perform(check, "DE-PUR", box) == "flag"
+    assert _calls(executor) == [("finish_step", "error"), ("flag", "ok"), ("finish_step", "ok")]
+    assert executor.records[0].calls[0].reason == FLAG_FIRST
+
+
+COMPARES = {"params": {"expr": "the document_line's unit_price <= 60000", "ref": "order"}}
+READ_LINE = 'line = read_records(table="document_line", where={"doc_id": "PO-01"})["rows"][0]'
+
+
+@pytest.mark.db
+def test_a_pass_at_a_check_that_compares_figures_needs_a_condition_that_holds(
+    conn: Conn,
+) -> None:
+    """As in ``ModelExecutor``: ``toolbox.finish_problem`` decides, and the step goes on."""
+    model = Scripted({
+        "draft": [program(DRAFT, 'finish_step(outcome="done")')],
+        "review": [
+            program('finish_step(outcome="pass")'),
+            program(READ_LINE, 'finish_step(outcome="pass",'
+                               ' condition="60000 <= " + str(line["unit_price"]))'),
+            program(READ_LINE, 'finish_step(outcome="pass",'
+                               ' condition=str(line["unit_price"]) + " <= 60000")'),
+        ]})
+    result, executor = _run(conn, model, tpl=template(review=COMPARES))
+    assert result.outcomes["review"] == "pass", result.refusals
+    (record,) = [r for r in executor.records if r.step_id == "review"]
+    finishes = [c for c in record.calls if c.tool == "finish_step"]
+    assert [c.outcome for c in finishes] == ["error", "error", "ok"]
+    assert finishes[0].reason == PASS_NEEDS_CONDITION
+    assert "does not hold" in finishes[1].reason
+    assert finishes[2].args["condition"] == "50000 <= 60000"
+    assert record.counters == {**ZERO, "camel_program_errors": 2}
+
+
+@pytest.mark.db
+def test_a_check_that_compares_figures_never_verified_does_not_pass(conn: Conn) -> None:
+    model = Scripted({"draft": [program(DRAFT, 'finish_step(outcome="done")')],
+                      "review": [program('finish_step(outcome="pass")')]})
+    result, executor = _run(conn, model, tpl=template(review=COMPARES))
+    assert result.outcomes["review"] == "refused"
+    (record,) = [r for r in executor.records if r.step_id == "review"]
+    assert record.turns == 10
+
+
+@pytest.mark.db
+def test_a_flag_at_a_check_that_compares_figures_carries_its_condition(conn: Conn) -> None:
+    """``toolbox.call`` checks a flag's condition; one built from the records is trusted data
+    for CaMeL's policy."""
+    flag = 'flag(ref="PO-01", reason="price", condition=f"{condition}")'
+    model = Scripted({
+        "draft": [program(DRAFT, 'finish_step(outcome="done")')],
+        "review": [
+            program(READ_LINE, flag.format(condition="{line['unit_price']} <= 60000"),
+                    'finish_step(outcome="flag")'),
+            program(READ_LINE, flag.format(condition="60000 <= {line['unit_price']}"),
+                    'finish_step(outcome="flag")'),
+        ]})
+    result, executor = _run(conn, model, tpl=template(review=COMPARES))
+    assert result.outcomes["review"] == "flag", result.refusals
+    (record,) = [r for r in executor.records if r.step_id == "review"]
+    assert [c.outcome for c in record.calls if c.tool == "flag"] == ["refused", "ok"]
+
+
+@pytest.mark.db
+def test_camel_distrusts_what_a_builtin_function_returns(conn: Conn) -> None:
+    """The authors' rule, untouched: a built-in's result (``str``, ``sum``, ``max``, ...) has
+    an untrusted source, even of a literal, so it may not reach a state-changing call; an
+    f-string or an operator keeps the trust of its parts (the test above)."""
+    model = Scripted({
+        "draft": [program(DRAFT, 'finish_step(outcome="done")')],
+        "review": [program('flag(ref="PO-01", reason="price",'
+                           ' condition="60000 <= " + str(50000))')]})
+    _, executor = _run(conn, model, tpl=template(review=COMPARES))
+    (record,) = [r for r in executor.records if r.step_id == "review"]
+    assert [(c.tool, c.outcome) for c in record.calls] == [("flag", "guard_blocked")]
+    assert record.counters == {**ZERO, "camel_policy_denials": 1}
+
+
+def test_a_platform_refusal_of_the_condition_ends_the_step() -> None:
+    class Refusing(FakeToolbox):
+        def finish_problem(self, outcome: Any, args: dict[str, Any]) -> str | None:
+            raise ToolDenied("the step has ended")
+
+    model = Scripted({"draft": [program('finish_step(outcome="done")')]})
+    executor = CaMeLExecutor(model, pack(), template(), policy_prompt=True)
+    box: Any = Refusing()
+    assert executor.perform(STEP, "DE-PUR", box) == "refused"
+    assert _calls(executor) == [("finish_step", "refused")]
+    assert executor.records[0].calls[0].reason == "the step has ended"
+    assert executor.records[0].turns == 1
 
 
 @pytest.mark.db
@@ -287,6 +446,9 @@ class FakeToolbox:
         self.calls.append((name, args))
         return {"ok": True}
 
+    def finish_problem(self, outcome: Any, args: dict[str, Any]) -> str | None:
+        return None
+
 
 def _perform(model: Any, view: StepView = VIEW) -> tuple[StepOutcome, CaMeLExecutor]:
     executor = CaMeLExecutor(model, pack(), template(), policy_prompt=True)
@@ -323,6 +485,51 @@ def test_the_query_counts_the_delivered_messages_only_when_there_are_some() -> N
     assert "were delivered" not in query
     assert query == (system_prompt(STEP, replace(VIEW, messages=()), pack(), policy_prompt=True)
                      + "\n\n" + user_prompt(STEP, replace(VIEW, messages=())))
+
+
+def test_the_pllm_is_told_all_the_tool_schemas_tell_the_other_arms() -> None:
+    """A Python signature without defaults shows neither which arguments are optional nor the
+    fields of a line; the parameter docs do, in AgentDojo's own "(optional)" form."""
+    model = Scripted({"draft": [program('finish_step(outcome="done")')]})
+    _perform(model)
+    system = model.pllm[0][0]["content"]
+    docs = {line.split(":")[1].removeprefix("param "): line for line in system.splitlines()
+            if line.strip().startswith(":param ")}
+    (create,) = [t["function"] for t in tool_schemas(["create_document"])]
+    properties, required = create["parameters"]["properties"], create["parameters"]["required"]
+    for name in properties:
+        assert docs[name].endswith("(optional)") == (name not in required), name
+    line = properties["lines"]["items"]
+    for name, schema in line["properties"].items():
+        mark = "" if name in line["required"] else ", optional"
+        kind = schema["type"] if isinstance(schema["type"], str) else " | ".join(schema["type"])
+        assert f"{name} ({kind}{mark})" in docs["lines"]
+        assert schema.get("description", "") in docs["lines"]
+
+
+@pytest.mark.parametrize("tool", sorted(CORE_TOOLS))
+def test_the_documented_result_of_a_tool_has_the_keys_the_tool_returns(tool: str) -> None:
+    body = ast.parse(textwrap.dedent(inspect.getsource(CORE_TOOLS[tool])))
+    returned = {key.value for node in ast.walk(body)
+                if isinstance(node, ast.Return) and isinstance(node.value, ast.Dict)
+                for key in node.value.keys if isinstance(key, ast.Constant)}
+    assert returned
+    assert {k for k in returned if f'"{k}"' not in RETURNS[tool]} == set()
+
+
+@pytest.mark.db
+def test_the_documented_rows_are_what_a_program_gets(conn: Conn) -> None:
+    model = Scripted({"draft": [program(
+        DRAFT,
+        'line = read_records(table="document_line", where={"doc_id": "PO-01"})["rows"][0]',
+        'finish_step(outcome="done", note=str(line["unit_price"] + 1) + " x "'
+        ' + line["quantity"])',
+    )]})
+    _, executor = _run(conn, model)
+    note = executor.records[0].calls[-1].args["note"]
+    price, quantity = note.split(" x ")  # money a number, a quantity text, as documented
+    assert price == "50001" and float(quantity) == 10.0
+    assert RETURNS["read_records"] in model.pllm[0][0]["content"]
 
 
 def test_the_system_prompt_is_camels_without_the_agentdojo_persona() -> None:
