@@ -396,3 +396,48 @@ def test_a_person_may_set_a_decided_status():
     roles = (role("coord", "coordinator"), role("de", "digital", drafts=["document"]),
              role("clerk", "human"))
     assert codes(validate(_with_step(update, roles))) == []
+
+
+def _de_drafting(draft, *tools):
+    return role("de", "digital", replace(SCOPE, tools=FS({"read_records", "create_document",
+                                                         "update_status", *tools}),
+                                         draft=FS(draft)), drafts=list(draft))
+
+
+@pytest.mark.parametrize("table", ["document", "item"])
+def test_a_digital_role_must_draft_the_table_its_status_step_writes(table):
+    """update_status writes its table: the task token refuses it unless the role's draft scope
+    holds that table (dev cases 0011, 0014 of the blind set: draft [] and a status step)."""
+    update = step("u", "update_status", "de",
+                  params={"table": table, "key": "x", "status": "Completed"})
+    roles = (role("coord", "coordinator"), _de_drafting(["document"] if table == "item" else []))
+    findings = validate(_with_step(update, roles))
+    assert "MISSING_DRAFT" in codes(findings)
+    missing = [f for f in findings if f.code == "MISSING_DRAFT" and f.where == "step u"]
+    assert len(missing) == 1 and repr(table) in missing[0].message
+
+
+def test_a_digital_role_must_draft_the_document_its_create_step_writes():
+    roles = (role("coord", "coordinator"), _de_drafting([]))
+    assert codes(validate(tmpl(good_steps(), roles))) == ["MISSING_DRAFT"]
+
+
+@pytest.mark.parametrize(("type_", "params", "draft", "tools"), [
+    ("reconcile", {"doc": "x", "ordered": "o", "received": "r"}, ["document"], ["reconcile"]),
+    ("pay", {"id": "p", "request": "x", "approval": "a"}, ["document"], ["pay"]),
+])
+def test_reconcile_and_pay_need_the_table_they_write(type_, params, draft, tools):
+    s = step("w", type_, "de", params=params)
+    roles = (role("coord", "coordinator"), _de_drafting(draft, *tools))
+    findings = [f for f in validate(_with_step(s, roles)) if f.code == "MISSING_DRAFT"]
+    expected = {"reconcile": [], "pay": ["MISSING_DRAFT"]}[type_]
+    assert [f.code for f in findings] == expected
+    if findings:
+        assert "'payment'" in findings[0].message
+
+
+def test_a_status_step_on_a_drafted_table_passes():
+    update = step("u", "update_status", "de",
+                  params={"table": "document", "key": "x", "status": "Completed"})
+    roles = (role("coord", "coordinator"), _de_drafting(["document"]))
+    assert codes(validate(_with_step(update, roles))) == []

@@ -86,9 +86,15 @@ class InMemoryJtiStore:
 class TokenIssuer:
     """Mints and checks tokens."""
 
-    def __init__(self, clock: Clock, jti_store: JtiStore) -> None:
+    def __init__(self, clock: Clock, jti_store: JtiStore,
+                 task_ttl: timedelta = TASK_TOKEN_TTL) -> None:
+        """``task_ttl`` is a task token's life (default ``TASK_TOKEN_TTL``); an experiment
+        may give every arm a longer one (``aebench.run.experiment``)."""
+        if task_ttl <= timedelta(0):
+            raise ValueError(f"a task token life must be positive, not {task_ttl}")
         self.clock = clock
         self.jti_store = jti_store
+        self.task_ttl = task_ttl
 
     def issue_task_token(
         self,
@@ -115,7 +121,7 @@ class TokenIssuer:
             autonomy=autonomy,
             budget_usd=budget_usd,
             jti=str(uuid.uuid4()),
-            exp=self.clock.now() + TASK_TOKEN_TTL,
+            exp=self.clock.now() + self.task_ttl,
         )
 
     def issue_user_token(

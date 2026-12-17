@@ -47,6 +47,7 @@
     "seed": 1,
     "num_ctx": 32768
   },
+  "task_token_ttl_s": 900,
   "repetitions": 1,
   "paper": true
 }

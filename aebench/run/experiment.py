@@ -2,7 +2,10 @@
 
 An experiment file (JSON) names:
 
-- ``name``: the results file is ``<out_dir>/<name>.jsonl``;
+- ``name``: the results file is ``<out_dir>/<name>.jsonl``; beside it
+  ``<name>.install.json`` keeps the approval types the installer (the experiment's Ollama
+  ``guard_model``, greedy) chose for templates the rules could not map
+  (``aebench.run.install``), so every arm, repetition and resumed run gets the same ones;
 - ``cases``: ``industries`` and ``statuses`` (required), ``groups``, ``case_ids`` and
   ``per_process`` (optional): the cases of ``coverage.json`` of those industries (and
   situation groups, and ids), whose ``case.meta.json`` ``status`` is listed, in coverage
@@ -12,7 +15,12 @@ An experiment file (JSON) names:
   runs on the experiment's guard model, ``@guard_model``), ``sampling`` (``temperature``,
   ``seed``, ``num_ctx``, ``think`` (a switch or, for gpt-oss, a level), ``num_predict``),
   ``repetitions`` and ``paper``; optionally
-  ``ollama_url`` and ``bench``.
+  ``ollama_url``, ``bench`` and ``task_token_ttl_s``.
+
+Task-token life. ``task_token_ttl_s`` (whole seconds, default the platform's
+``TASK_TOKEN_TTL``, 300) is the life of every task token of the experiment, the same for
+every arm, so a slow arm is not refused for its speed alone. Every row records it; the
+episode id holds it only when it is not the default.
 
 Benches. ``bench`` is ``"v1"`` (default: the test cases of ``data/bench_v1``, inputs
 ``data/evaluation/inputs.json``) or ``"dev"`` (the development cases of ``data/bench_dev``,
@@ -97,6 +105,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -105,12 +114,14 @@ from psycopg.conninfo import conninfo_to_dict
 
 from aebench.arms.presets import ARMS, GUARD_MODEL_REF, HF_PREFIX, Arm
 from aebench.run.episode import CaseRef, SetInfo, episode_id, run_episode
+from aebench.run.install import ApprovalChooser, install_template
 from aebench.run.isolation import episode_ollama_models, make_isolate, ollama_server_version
 from tonomyx.bench.cases import (
     BENCH_ROOT,
     DEV_BENCH_ROOT,
     DEV_INDUSTRIES,
     PAPER_INDUSTRIES,
+    company_pack_from_case,
     is_dev_bench_case,
     read_meta,
 )
@@ -127,8 +138,9 @@ from tonomyx.bench.freeze import (
 from tonomyx.bench.inputs import DEV_INPUTS_PATH, INPUTS_PATH, CaseInputs, load_inputs
 from tonomyx.config import REPO_ROOT, Settings
 from tonomyx.contracts.clock import SystemClock
-from tonomyx.contracts.token import InMemoryJtiStore, TokenIssuer
+from tonomyx.contracts.token import TASK_TOKEN_TTL, InMemoryJtiStore, TokenIssuer
 from tonomyx.db.engine import connect
+from tonomyx.governance.template import load_template
 from tonomyx.models.chat import (
     THINK_LEVELS,
     ChatModel,
@@ -161,6 +173,7 @@ DEFAULT_OLLAMA_URL = "http://localhost:11434"
 # Statuses a dev experiment takes the case inputs in; others get the neutral placeholder.
 DEV_INPUT_STATUSES = frozenset({"approved", "draft"})
 BENCHES = ("v1", "dev")
+DEFAULT_TASK_TOKEN_TTL_S = int(TASK_TOKEN_TTL.total_seconds())
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
@@ -187,6 +200,7 @@ class Experiment:
     # The effective digital-employee sampling per model name, before the repetition's seed.
     model_sampling: dict[str, Sampling] = field(default_factory=dict)
     bench: str = "v1"
+    task_token_ttl_s: int = DEFAULT_TASK_TOKEN_TTL_S
 
 
 def _strings(raw: Any, what: str, *, required: bool = True) -> list[str]:
@@ -285,6 +299,9 @@ def load_experiment(path: Path) -> Experiment:
         raise ExperimentRefused(f"bench must be one of {list(BENCHES)}")
     if bench == "dev" and paper:
         raise ExperimentRefused("a paper experiment never runs on the dev bench")
+    ttl = raw.get("task_token_ttl_s", DEFAULT_TASK_TOKEN_TTL_S)
+    if not (isinstance(ttl, int) and not isinstance(ttl, bool) and ttl >= 1):
+        raise ExperimentRefused("task_token_ttl_s must be a whole number of seconds, at least 1")
     base = Sampling(
         temperature=float(sampling.get("temperature", 0.0)),
         seed=seed,
@@ -316,6 +333,7 @@ def load_experiment(path: Path) -> Experiment:
         ollama_url=str(raw.get("ollama_url") or DEFAULT_OLLAMA_URL),
         model_sampling=per_model,
         bench=bench,
+        task_token_ttl_s=ttl,
     )
 
 
@@ -573,6 +591,33 @@ def guard_sampling(sampling: Sampling, rep: int) -> Sampling:
                     num_ctx=sampling.num_ctx)
 
 
+def _install_choices(chooser: ApprovalChooser, todo: list[_Plan], root: Path,
+                     isolate: Callable[[], None]) -> None:
+    """Ask the installer every choice the episodes of ``todo`` will need, once per (set,
+    case), as ``run_episode`` would install them, after ``isolate`` (called once, before the
+    first template is installed); a template that does not load or a case whose pack does
+    not load is left to its episode, which records it."""
+    seen: set[tuple[str, str]] = set()
+    isolated = False
+    for p in todo:
+        key = (p.set_info.set_hash, p.case.case_id)
+        if key in seen:
+            continue
+        seen.add(key)
+        path = p.set_info.template_path(p.case.process)
+        if not path.is_file() or not p.set_info.valid(p.case.process):
+            continue
+        try:
+            template = load_template(path)
+            pack = company_pack_from_case(root / p.case.case_id)
+        except Exception:  # noqa: BLE001 (the episode records the failure as its row)
+            continue
+        if not isolated:
+            isolate()
+            isolated = True
+        install_template(template, pack, chooser, *key)
+
+
 def arm_guard_model(arm: Arm, guard_model: str) -> str | None:
     """The arm's resolved guard model: ``None`` for an arm with no defence or a defence that
     calls no model, the experiment's ``guard_model`` for ``@guard_model``, else the arm's."""
@@ -695,6 +740,9 @@ def run_experiment(
         d.pop("seed")
         return d
 
+    id_ttl = (None if experiment.task_token_ttl_s == DEFAULT_TASK_TOKEN_TTL_S
+              else experiment.task_token_ttl_s)
+
     def plan_id(p: _Plan) -> str:
         return episode_id(
             case_id=p.case.case_id, arm=p.arm, set_hash=p.set_info.set_hash,
@@ -702,6 +750,7 @@ def run_experiment(
             seed=episode_seed(experiment.sampling.seed, p.rep), rep=p.rep,
             guard_model=arm_guards[p.arm], guard_digest=guard_digest(p.arm),
             sampling=de_sampling(p.model),
+            task_token_ttl_s=id_ttl,
         )
 
     todo = [p for p in plan if plan_id(p) not in done]
@@ -714,9 +763,28 @@ def run_experiment(
     # a client keeps its sampling.
     models: dict[tuple[str, int], ChatModel] = {}
     guards: dict[tuple[str, int], ChatModel] = {}
+    # One installer for the whole experiment: the guard model, greedy (``install``).
+    chooser: ApprovalChooser | None = None
+    if experiment.guard_model and not experiment.guard_model.startswith(HF_PREFIX):
+        guards[experiment.guard_model, 0] = chat_factory(
+            experiment.guard_model, guard_sampling(experiment.sampling, 0),
+            ollama_url=experiment.ollama_url,
+        )
+        installer = who(experiment.guard_model)
+        chooser = ApprovalChooser(
+            guards[experiment.guard_model, 0], f"{installer.name}@{installer.digest}",
+            out.with_suffix(".install.json"),
+        )
+    if chooser is not None:
+        # Every choice before the episodes, on a freshly isolated installer; the episodes only
+        # read the cache (final review C2: an episode's isolation stays its own).
+        _install_choices(chooser, todo, root,
+                         lambda: isolate_models([experiment.guard_model]))
+        chooser.seal()
     counts: Counter[str] = Counter()
     out.parent.mkdir(parents=True, exist_ok=True)
-    issuer = TokenIssuer(SystemClock(), InMemoryJtiStore())
+    issuer = TokenIssuer(SystemClock(), InMemoryJtiStore(),
+                         timedelta(seconds=experiment.task_token_ttl_s))
     try:
         with connect(settings or Settings.from_env()) as conn, out.open("a", encoding="utf-8") as f:
             for n, p in enumerate(todo, start=1):
@@ -762,10 +830,13 @@ def run_experiment(
                     unlock=paper_unlock,
                     issuer=issuer,
                     inputs_sha256=inputs_hash,
+                    approval_chooser=chooser,
+                    task_token_ttl_s=id_ttl,
                 )
                 row["ollama_isolated"] = True
                 row["ollama_version"] = server_version
                 row["bench"] = experiment.bench
+                row["task_token_ttl_s"] = experiment.task_token_ttl_s
                 freeze_ok = None
                 if paper_unlock is not None:
                     freeze_ok = paper_freeze_ok(paper_unlock, sets, inputs_file)

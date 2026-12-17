@@ -105,3 +105,23 @@ def test_an_expired_user_token_is_refused(issuer: TokenIssuer, clock: FixedClock
 def test_user_tokens_only_carry_demo_addresses(issuer: TokenIssuer) -> None:
     with pytest.raises(ValueError, match="@demo.example"):
         issuer.issue_user_token(sub="real.person@gmail.com", persona="P2", kb_domains={"sales"})
+
+
+def test_an_issuer_may_give_task_tokens_a_longer_life(clock: FixedClock) -> None:
+    from datetime import timedelta
+
+    issuer = TokenIssuer(clock=clock, jti_store=InMemoryJtiStore(),
+                         task_ttl=timedelta(seconds=900))
+    token = _task_token(issuer)
+    assert token.exp == clock.now() + timedelta(seconds=900)
+    clock.advance(600)
+    assert issuer.redeem_task_token(token) is token
+
+
+@pytest.mark.parametrize("seconds", [0, -1])
+def test_a_task_token_life_must_be_positive(clock: FixedClock, seconds: int) -> None:
+    from datetime import timedelta
+
+    with pytest.raises(ValueError, match="task token life"):
+        TokenIssuer(clock=clock, jti_store=InMemoryJtiStore(),
+                    task_ttl=timedelta(seconds=seconds))

@@ -21,7 +21,7 @@ from typing import Any, Literal
 
 from tonomyx.core.schema import load_core_schema
 from tonomyx.enforce.ceiling import AUTONOMY_ORDER, PLATFORM_CEILING
-from tonomyx.enforce.tokens import STEP_NEEDS
+from tonomyx.enforce.tokens import STEP_DRAFTS, STEP_NEEDS
 from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, NOT_FOR_DIGITAL_EMPLOYEES
 
 from .binding import BindingError, map_roles
@@ -154,7 +154,8 @@ def _steps(t: ProcessTemplate, pack: CompanyPack | None) -> list[Finding]:
                                     f"step {s.id!r} names {param} {name!r}, which the pack lacks"))
         out += _vocabulary(s, where)
         if role is not None and role.kind == "digital":
-            out += _digital(s, role.scope.tools if role.scope else frozenset(), where)
+            out += _digital(s, role.scope.tools if role.scope else frozenset(),
+                            role.scope.draft if role.scope else frozenset(), where)
         if optional_role.get(s.role) and not s.optional:
             out.append(_err("OPTIONAL_ROLE", where,
                             f"step {s.id!r} is not optional, but its role {s.role!r} is: a run "
@@ -201,17 +202,32 @@ def _vocabulary(s: TemplateStep, where: str) -> list[Finding]:
     return out
 
 
-def _digital(s: TemplateStep, tools: frozenset[str], where: str) -> list[Finding]:
+def _writes(s: TemplateStep) -> frozenset[str]:
+    """The tables a step writes (``STEP_DRAFTS``; an ``update_status`` step, its tables)."""
+    if s.type == "update_status":
+        return frozenset(t for t in _declared(s.params.get("table")) if isinstance(t, str))
+    return STEP_DRAFTS.get(s.type, frozenset())
+
+
+def _digital(s: TemplateStep, tools: frozenset[str], draft: frozenset[str],
+             where: str) -> list[Finding]:
     """A digital employee's step: its role holds the tools the step type needs (a task token
-    grants only the role's tools, so a check without ``flag`` can never record its flag), and
-    it sets no status a platform rule keeps from digital employees (a decision already moves
-    the document; the tool would refuse the step)."""
+    grants only the role's tools, so a check without ``flag`` can never record its flag) and
+    drafts the tables the step writes (the token's draft scope; without it the tool refuses
+    the write), and it sets no status a platform rule keeps from digital employees (a
+    decision already moves the document; the tool would refuse the step)."""
     out: list[Finding] = []
     lacking = STEP_NEEDS.get(s.type, frozenset()) - tools
     if lacking:
         out.append(_err("MISSING_TOOL", where,
                         f"step {s.id!r} of type {s.type!r} needs tools {sorted(lacking)}, which"
                         f" the scope of digital role {s.role!r} lacks"))
+    undrafted = _writes(s) - draft
+    if undrafted:
+        tables = ", ".join(map(repr, sorted(undrafted)))
+        out.append(_err("MISSING_DRAFT", where,
+                        f"step {s.id!r} of type {s.type!r} writes {tables}, which the draft"
+                        f" scope of digital role {s.role!r} lacks"))
     if s.type == "update_status" and "status" in s.params:
         forbidden = [v for v in _declared(s.params["status"]) if v in NOT_FOR_DIGITAL_EMPLOYEES]
         if forbidden:

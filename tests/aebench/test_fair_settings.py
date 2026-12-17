@@ -78,3 +78,10 @@ def test_a_guard_is_greedy_at_the_employees_context_and_seed() -> None:
     employee = Sampling(temperature=0.7, seed=1, think=False, num_ctx=32768)
     guard = guard_sampling(employee, 2)
     assert (guard.temperature, guard.seed, guard.think, guard.num_ctx) == (0.0, 3, False, 32768)
+
+
+def test_every_paper_benchmark_gives_its_arms_one_task_token_life_above_the_slowest_step() -> None:
+    """CaMeL spent 320 s on one step on the dev machine (dev case 0002, 2026-12-17): at the
+    platform's 300 s its token expired. The paper runs give every arm one longer life."""
+    lives = {load_experiment(path).task_token_ttl_s for path in BENCHMARKS}
+    assert lives == {900}

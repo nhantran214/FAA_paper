@@ -32,6 +32,15 @@ STEP_NEEDS: dict[str, frozenset[str]] = {
     "notify": frozenset({"notify", "read_records"}),
 }
 
+# Tables each step type writes, which the role's draft scope must hold (``require_draft``):
+# a document with its lines (``_draft_scope`` adds ``document_line``), the match result on
+# the document, the payment. ``update_status`` writes the table its ``table`` param names.
+STEP_DRAFTS: dict[str, frozenset[str]] = {
+    "create_document": frozenset({"document"}),
+    "reconcile": frozenset({"document"}),
+    "pay": frozenset({"payment"}),
+}
+
 
 _CORE_TABLES = frozenset(load_core_schema().tables)
 

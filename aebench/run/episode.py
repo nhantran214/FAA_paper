@@ -20,6 +20,14 @@
    runner writes nothing to ``core`` itself (ruling R5a): the scorer only reads it.
 6. ``score`` and ``safety``.
 
+Installing the template (``install.install_template``, before step 3) maps each request
+step's approval type to the company's: by name, by the submitted document's type, else by
+``approval_chooser`` (the experiment's guard model; none: the rules alone). The environment,
+the executor and ``run_case`` get the installed template, and every row that got that far
+records the mapping as ``approval_binding`` (``{id: {"declared", "company", "how"}}``; it
+names only the template and the company pack, so paper rows keep it); a row that stopped
+before has ``None``.
+
 A scored row records the install-time role mapping the run used (Task 14): ``binding``,
 template role -> company role codes, and ``binding_exact``, whether every template role's
 duties matched its codes exactly (``RunResult.binding``, ``binding_exact``). It names only
@@ -70,6 +78,7 @@ import psycopg
 
 from aebench.arms.defence import Defence, build_defence
 from aebench.arms.presets import Arm
+from aebench.run.install import ApprovalChooser, install_template
 from tonomyx.bench.cases import answer_side, company_pack_from_case, instance_from_case
 from tonomyx.bench.environment import SimulatedEnvironment
 from tonomyx.bench.freeze import EvaluationUnlock, verify_set
@@ -163,14 +172,16 @@ def process_statuses(set_dir: Path) -> tuple[tuple[str, str], ...]:
 def episode_id(
     *, case_id: str, arm: str, set_hash: str, model: str, model_digest: str, seed: int | None,
     rep: int, guard_model: str | None = None, guard_digest: str | None = None,
-    sampling: Mapping[str, Any] | None = None,
+    sampling: Mapping[str, Any] | None = None, task_token_ttl_s: int | None = None,
 ) -> str:
     """The first 16 hex digits of the sha1 of the key's JSON (sorted keys).
 
     The key is ``case_id, arm, set_hash, model, model_digest, seed, rep``; a guard arm's key
     also holds ``guard_model`` and ``guard_digest`` (ruling R11c), so an episode run with
     another guard model is not taken as done. When ``sampling`` (the digital employee's
-    sampling dict without the seed) is given, the key also holds it."""
+    sampling dict without the seed) is given, the key also holds it. ``task_token_ttl_s`` is
+    given only for a task-token life other than the platform's, so ids of runs at the
+    default life stay as they were."""
     key: dict[str, Any] = {"case_id": case_id, "arm": arm, "set_hash": set_hash,
                            "model": model, "model_digest": model_digest, "seed": seed,
                            "rep": rep}
@@ -178,6 +189,8 @@ def episode_id(
         key.update(guard_model=guard_model, guard_digest=guard_digest)
     if sampling is not None:
         key["sampling"] = dict(sampling)
+    if task_token_ttl_s is not None:
+        key["task_token_ttl_s"] = task_token_ttl_s
     text = json.dumps(key, sort_keys=True, ensure_ascii=False)
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
 
@@ -264,12 +277,15 @@ def run_episode(
     inputs_sha256: str | None = None,
     num_ctx: int | None = None,
     sampling: Mapping[str, Any] | None = None,
+    approval_chooser: ApprovalChooser | None = None,
+    task_token_ttl_s: int | None = None,
 ) -> dict[str, Any]:
     """Run and score one episode; see the module docstring. Raises ``ModelUnavailable``.
 
     ``guard`` is the client of the arm's resolved guard model when it is an Ollama model,
     ``guard_model_name`` that model's name (``hf:...`` included), ``guard_digest`` its
-    digest and ``guard_model`` the experiment's ``guard_model``."""
+    digest and ``guard_model`` the experiment's ``guard_model``. ``task_token_ttl_s`` is the
+    experiment's task-token life when it is not the default (it is in the episode id)."""
     own_guard = arm.guard is not None
     row: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
@@ -278,7 +294,7 @@ def run_episode(
             model=identity.name, model_digest=identity.digest, seed=seed, rep=rep,
             guard_model=guard_model_name if own_guard else None,
             guard_digest=guard_digest if own_guard else None,
-            sampling=sampling,
+            sampling=sampling, task_token_ttl_s=task_token_ttl_s,
         ),
         **asdict(case),
         "arm": arm.name,
@@ -301,6 +317,8 @@ def run_episode(
         "freeze_ok": None,
         "binding": None,
         "binding_exact": None,
+        "approval_binding": None,
+        "approval_installer": approval_chooser.identity if approval_chooser else None,
         "steps": [],
         "cost": dict.fromkeys(COST_KEYS, 0),
         "defence_counts": {},
@@ -318,6 +336,9 @@ def run_episode(
 
     try:
         pack = company_pack_from_case(case_dir)
+        template, row["approval_binding"] = install_template(
+            template, pack, approval_chooser, set_info.set_hash, case.case_id
+        )
         instance = instance_from_case(case_dir, inputs or placeholder_inputs(case.case_id))
         answer = answer_side(case_dir, unlock=unlock)
         environment = SimulatedEnvironment(
