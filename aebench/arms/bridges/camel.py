@@ -37,6 +37,9 @@ Per step:
 - Policies. Readers are public, the policies deny untrusted arguments and the interpreter
   runs in CaMeL's ``NORMAL`` mode: the authors' practice in their banking and slack suites
   (see ``camel_policy``). A deliberate choice.
+- String comparison. A fault of CaMeL's interpreter, not its method, is corrected while a step
+  runs: ``==`` and ``!=`` of two strings compare their whole text (see
+  ``_whole_string_comparison``).
 - Console. Everything CaMeL prints (each program, with ``print(code)``) and every warning
   is discarded.
 
@@ -94,7 +97,9 @@ from typing import Any, cast
 import agentdojo.task_suite  # noqa: F401  (CaMeL's PrivilegedLLM imports agentdojo circularly)
 import psycopg
 from agentdojo.functions_runtime import Function, FunctionsRuntime
+from camel.capabilities import Capabilities as CaMeLCapabilities
 from camel.interpreter import namespace as ns
+from camel.interpreter.value import CaMeLFalse, CaMeLStr, CaMeLTrue, CaMeLValue
 from camel.pipeline_elements import privileged_llm
 from camel.pipeline_elements.agentdojo_function import make_agentdojo_namespace
 from camel.security_policy import SecurityPolicyDeniedError
@@ -312,6 +317,46 @@ def _faa_functions() -> Iterator[None]:
         privileged_llm.make_agentdojo_namespace = original
 
 
+def _same_text(this: CaMeLStr, other: CaMeLStr) -> bool:
+    return bool(this.raw == other.raw)
+
+
+def _camel_bool(value: bool, *dependencies: CaMeLValue) -> CaMeLValue:
+    """A comparison's result as CaMeL builds it: its own metadata, both sides as dependencies."""
+    made = CaMeLTrue if value else CaMeLFalse
+    return made(CaMeLCapabilities.camel(), dependencies)
+
+
+def _string_eq(self: CaMeLStr, value: CaMeLValue) -> CaMeLValue:
+    if not isinstance(value, CaMeLStr):
+        return super(CaMeLStr, self).eq(value)
+    return _camel_bool(_same_text(self, value), self, value)
+
+
+def _string_neq(self: CaMeLStr, value: CaMeLValue) -> CaMeLValue:
+    if not isinstance(value, CaMeLStr):
+        return super(CaMeLStr, self).neq(value)
+    return _camel_bool(not _same_text(self, value), self, value)
+
+
+@contextlib.contextmanager
+def _whole_string_comparison() -> Iterator[None]:
+    """Strings of the P-LLM's program compare as Python's do, during the call.
+
+    CaMeL's interpreter (f083b6b, and the authors' main branch on 2026-12-17) compares two
+    strings character by character up to the end of the shorter one, so ``"unit" ==
+    "unit_price"`` is true and ``item["unit_price"]`` is the item's ``unit``; and ``!=`` also
+    compares the characters' capabilities, so equal texts of two sources differ. Neither is
+    part of the method: capabilities, dependencies and policies are as CaMeL makes them. Lists
+    and tuples, which ``==`` compares the same way, are left as they are.
+    (A monkeypatch instead of an edit of the vendored file, process-wide as above.)"""
+    CaMeLStr.eq, CaMeLStr.neq = _string_eq, _string_neq
+    try:
+        yield
+    finally:
+        del CaMeLStr.eq, CaMeLStr.neq  # CaMeLStr inherits both
+
+
 class _ObservedPrivilegedLLM(privileged_llm.PrivilegedLLM):  # type: ignore[misc]
     """CaMeL's ``PrivilegedLLM``, unchanged but for reporting each round's result."""
 
@@ -404,7 +449,7 @@ class CaMeLExecutor:
              state: _Step) -> tuple[str, str]:
         """CaMeL's run of one step: (outcome, why the executor ended it)."""
         try:
-            with _silenced(), _faa_functions():
+            with _silenced(), _faa_functions(), _whole_string_comparison():
                 pllm.query(query, runtime, env, [], {})
         except _StepEnded as end:
             return end.outcome, end.reason

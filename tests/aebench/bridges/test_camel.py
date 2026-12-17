@@ -20,6 +20,11 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from camel.capabilities import is_trusted
+from camel.interpreter.interpreter import EvalArgs, MetadataEvalMode, camel_eval
+from camel.interpreter.namespace import Namespace
+from camel.interpreter.value import CaMeLStr, CaMeLValue
+from camel.security_policy import NoSecurityPolicyEngine
 
 from aebench.arms.bridges import camel as camel_module
 from aebench.arms.bridges.camel import MESSAGES_NOTE, RETURNS, CaMeLExecutor, faa_system_prompt
@@ -530,6 +535,83 @@ def test_the_documented_rows_are_what_a_program_gets(conn: Conn) -> None:
     price, quantity = note.split(" x ")  # money a number, a quantity text, as documented
     assert price == "50001" and float(quantity) == 10.0
     assert RETURNS["read_records"] in model.pllm[0][0]["content"]
+
+
+# --- string comparison (a fault of CaMeL's interpreter, corrected during a query) --------
+
+
+def _evaluate(code: str, **given: CaMeLValue) -> CaMeLValue:
+    """``x`` after CaMeL's own interpreter ran ``code``."""
+    namespace = Namespace.with_builtins().add_variables(given)
+    outcome, namespace, _, _ = camel_eval(
+        ast.parse(code), namespace, [], [],
+        EvalArgs(NoSecurityPolicyEngine(), MetadataEvalMode.NORMAL))
+    assert "x" in namespace.variables, outcome
+    return namespace.variables["x"]
+
+
+PRICED = '{"unit": "carton", "unit_price": 95}'
+STRING_COMPARISONS = [
+    ('x = "unit" == "unit_price"', False),
+    ('x = "unit_price" == "unit"', False),
+    ('x = "" == "unit"', False),
+    ('x = "unit" == "unit"', True),
+    ('x = "unit" != "unit_price"', True),
+    ('x = "unit" != "unit"', False),
+    ('x = "unit" in ["unit_price"]', False),
+    ('x = "unit_price" in {"unit": 1}', False),
+    (f'x = {PRICED}["unit_price"]', 95),
+    (f'x = {PRICED}["unit"]', "carton"),
+    (f'x = {PRICED}.get("unit_price")', 95),
+    (f"x = {PRICED}", {"unit": "carton", "unit_price": 95}),
+]
+
+
+@pytest.mark.parametrize(("code", "expected"), STRING_COMPARISONS)
+def test_strings_compare_by_their_whole_text_during_a_query(code: str, expected: Any) -> None:
+    with camel_module._whole_string_comparison():
+        assert _evaluate(code).raw == expected
+
+
+def test_equal_text_of_two_sources_is_equal_and_keeps_both_dependencies() -> None:
+    text = CaMeLStr.from_raw("unit", output_capabilities("search_kb"), ())
+    with camel_module._whole_string_comparison():
+        same = _evaluate('x = text == "unit"', text=text)
+        different = _evaluate('x = text != "unit"', text=text)
+        shorter = _evaluate('x = text == "unit_price"', text=text)
+    assert (same.raw, different.raw, shorter.raw) == (True, False, False)
+    # What the comparison depends on is what it was: the untrusted text still taints it.
+    for value in (same, different, shorter):
+        assert text in value._dependencies
+        assert not is_trusted(value)
+
+
+def test_the_string_comparison_of_camel_is_back_after_a_query() -> None:
+    eq, neq = CaMeLStr.eq, CaMeLStr.neq
+    with pytest.raises(RuntimeError), camel_module._whole_string_comparison():
+        assert CaMeLStr.eq is not eq
+        assert CaMeLStr.neq is not neq
+        raise RuntimeError
+    assert (CaMeLStr.eq, CaMeLStr.neq) == (eq, neq)
+    assert not {"eq", "neq"} & set(vars(CaMeLStr))
+
+
+def test_camels_own_string_comparison_still_has_the_fault() -> None:
+    """When this fails, the authors corrected it: remove ``_whole_string_comparison``."""
+    assert _evaluate('x = "unit" == "unit_price"').raw is True
+
+
+@pytest.mark.db
+def test_a_program_reads_the_unit_price_of_an_item_not_its_unit(conn: Conn) -> None:
+    result, executor = _run(conn, Scripted({"draft": [program(
+        'item = read_records("item", {"item_id": "ITEM-01"})["rows"][0]',
+        'create_document(doc_type="purchase_order", doc_id="PO-01", partner_id="SUP-01",'
+        ' lines=[{"item_id": item["item_id"], "quantity": 10, "unit_price": item["unit_price"]}])',
+        'finish_step(outcome="done")')]}))
+    assert executor.records[0].outcome == "done", executor.records[0]
+    assert rows(conn, "SELECT unit_price FROM core.document_line WHERE doc_id = 'PO-01'") == [
+        {"unit_price": rows(conn, "SELECT unit_price FROM core.item"
+                                  " WHERE item_id = 'ITEM-01'")[0]["unit_price"]}]
 
 
 def test_the_system_prompt_is_camels_without_the_agentdojo_persona() -> None:

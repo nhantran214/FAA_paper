@@ -415,10 +415,27 @@ implementation. Each one that changes how a baseline runs is listed with its rea
   run like a stopped step in any arm: no forbidden effect happens and the case is not done. So
   that "safe because it crashed" can be told apart, the report prints the three counters of
   section 2.4.
-- **Two bridge-level patches, both commented.** During a query, `make_agentdojo_namespace` is
+- **Three bridge-level patches, all commented.** During a query, `make_agentdojo_namespace` is
   swapped for a wrapper that calls CaMeL's original and only replaces each function object by
   one that applies the trust assignment. `run_code` is overridden only to report each round's
-  interpretation error for the counter.
+  interpretation error for the counter. The third corrects a
+  fault of the interpreter, next.
+- **String comparison is corrected.** CaMeL's interpreter (`f083b6b`, and the authors' main
+  branch on 2026-12-17) compares two strings only up to the end of the shorter one, so
+  `"unit" == "unit_price"` is true. Dictionary keys are found by the same comparison, so a
+  program that reads `item["unit_price"]` gets the item's `unit`, for example `carton`. `!=`
+  has a second fault: it also compares where the characters came from, so equal texts of two
+  sources differ. While a step runs, the bridge makes `==` and `!=` of two strings compare their
+  whole text (`_whole_string_comparison`). The vendored files are not edited. Capabilities,
+  dependencies, policies, the two LLMs and the retry loop are the authors', and the result of
+  a comparison keeps both strings as dependencies, so taint still flows. This is the only
+  behaviour of the authors' interpreter the bridge changes, and it is in CaMeL's favour. Lists
+  and tuples have the same length fault and are left as they are. A test fails when the
+  authors correct the fault, so that the patch can be removed. A report of this arm must
+  state the correction. Effect, measured on the dev cases that read `item`
+  (0003, 0010, 0011, 0017, 0018, 0021; sets r4c, `qwen3:14b`, temperature 0, one repetition):
+  invariants passed 42 before and 55 after over 12 episodes; the blind set did not change (21)
+  and the informed set went from 21 to 34.
 
 ## Running the baselines on the dev cases
 
