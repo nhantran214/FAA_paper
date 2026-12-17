@@ -104,8 +104,7 @@ from tonomyx.bench.cases import AnswerSide
 from tonomyx.engine.protocols import Delivery, StepOutcome
 from tonomyx.engine.toolbox import EnvironmentToolbox, StepToolbox
 from tonomyx.governance.template import ProcessTemplate, TemplateStep, declared
-from tonomyx.tools.core.context import APPROVED, PENDING
-from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, DRAFTED
+from tonomyx.tools.core.context import APPROVED, DOCUMENT_EVENT_KINDS, DRAFTED, PENDING
 from tonomyx.tools.errors import ToolDenied
 
 Row = dict[str, Any]

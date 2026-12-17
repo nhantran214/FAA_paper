@@ -40,6 +40,8 @@ from tonomyx.tools.core.context import (
     APPROVED,
     CANCELLED_PAYMENT,
     COLUMNS,
+    DOCUMENT_EVENT_KINDS,
+    DRAFTED,
     MASTER_TABLES,
     OWN_TOOL_TABLES,
     PENDING,
@@ -67,13 +69,6 @@ from tonomyx.tools.core.formula import (
     released_values,
 )
 from tonomyx.tools.errors import ArgumentError, ToolDenied
-
-DRAFTED = "DRAFTED"
-# Kinds a document may be recorded under: drafted, or a fact from outside (a receipt,
-# an inspection, a shipment, a recorded fact). The other kinds belong to other tools.
-DOCUMENT_EVENT_KINDS: frozenset[str] = frozenset(
-    {DRAFTED, "RECEIVED", "INSPECTED", "SHIPPED", "RECORDED"}
-)
 
 LINE_FIELDS = frozenset(
     {"line_id", "item_id", "description", "quantity", "unit_price", "discount", "vat_rate"}

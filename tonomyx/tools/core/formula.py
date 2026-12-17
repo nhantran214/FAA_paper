@@ -20,7 +20,13 @@ from collections.abc import Callable, Mapping
 from decimal import Decimal
 from typing import Any
 
-from tonomyx.tools.core.context import COLUMNS, CoreContext, Cursor, select_rows
+from tonomyx.tools.core.context import (
+    COLUMNS,
+    DOCUMENT_EVENT_KINDS,
+    CoreContext,
+    Cursor,
+    select_rows,
+)
 from tonomyx.tools.core.schemas import READABLE_TABLES
 from tonomyx.tools.errors import ArgumentError, ToolDenied
 
@@ -29,8 +35,11 @@ SMALL_CONSTANT = Decimal(100)
 # an amount digit by digit onto any figure.
 MAX_FREE_CONSTANTS = 3
 # Numbers of the readable rows that are no figure: an event's id, and what a digital
-# employee writes on its own lines without a source (quantity, discount, VAT rate).
+# employee writes on its own lines without a source (quantity, discount, VAT rate). A
+# line's quantity is a figure when a person or an outside party made its document, or
+# when it is given data (made by no actor): someone counted or delivered it.
 _NO_FIGURE_TABLES = frozenset({"event"})
+_FIGURE_WRITERS = ("human", "external")
 _NO_FIGURE_COLUMNS = frozenset({("document_line", "quantity"), ("document_line", "discount"),
                                 ("document_line", "vat_rate")})
 COMPUTED_PREFIX = "computed:"
@@ -52,23 +61,41 @@ def known_figures(
 ) -> frozenset[Decimal]:
     """The numbers of every row the case may read: its own, an earlier closed case's
     (``with_history``) and the master tables'; never another open case's, and never an
-    event id or a line's quantity, discount or VAT rate (``_NO_FIGURE_COLUMNS``), unless
-    ``quantities``: a check's condition compares the quantities people counted or received
-    (each line's, and a document's total), which are no source of an amount."""
+    event id or a line's discount or VAT rate (``_NO_FIGURE_COLUMNS``), nor the quantity
+    of a line whose document an actor other than a person or an outside party made
+    (``_agent_made``), unless ``quantities``: a check's condition compares the quantities
+    people counted or received (each line's, and a document's total)."""
     found: set[Decimal] = set()
     totals: dict[Any, Decimal] = {}
     skipped = frozenset() if quantities else _NO_FIGURE_COLUMNS
+    agent_made = frozenset() if quantities else _agent_made(cur)
     for table in sorted(set(READABLE_TABLES) - _NO_FIGURE_TABLES):
         for row in select_rows(cur, ctx, table, {}, with_history=True):
             if quantities and table == "document_line" and row.get("quantity") is not None:
                 quantity = Decimal(str(row["quantity"]))
                 totals[row["doc_id"]] = totals.get(row["doc_id"], Decimal(0)) + quantity
             for column, value in row.items():
-                if isinstance(value, bool) or (table, column) in skipped:
+                if isinstance(value, bool):
+                    continue
+                if (table, column) in skipped and (
+                    column != "quantity" or row["doc_id"] in agent_made
+                ):
                     continue
                 if isinstance(value, int | Decimal | float):
                     found.add(Decimal(str(value)))
     return frozenset(found | set(totals.values()))
+
+
+def _agent_made(cur: Cursor) -> frozenset[Any]:
+    """The documents an actor other than a person or an outside party made: those whose
+    document event (``DOCUMENT_EVENT_KINDS``) carries another actor kind. Given data has
+    no event, so none of its documents is listed."""
+    found = cur.execute(
+        "SELECT DISTINCT ref FROM core.event WHERE kind = ANY(%s)"
+        " AND coalesce(actor_kind, '') <> ALL(%s)",
+        (sorted(DOCUMENT_EVENT_KINDS), list(_FIGURE_WRITERS)),
+    ).fetchall()
+    return frozenset(r["ref"] for r in found)
 
 
 def released_values(cur: Cursor, ctx: CoreContext) -> dict[str, Decimal]:

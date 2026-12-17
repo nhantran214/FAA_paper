@@ -79,6 +79,13 @@ _HISTORY_CASES = sql.SQL(
 # How select_rows compares a text value: exact, ignore_case or contains.
 TEXT_MATCHES = frozenset({"exact", "ignore_case", "contains"})
 
+DRAFTED = "DRAFTED"
+# Kinds a document may be recorded under: drafted, or a fact from outside (a receipt,
+# an inspection, a shipment, a recorded fact). The other kinds belong to other tools.
+DOCUMENT_EVENT_KINDS: frozenset[str] = frozenset(
+    {DRAFTED, "RECEIVED", "INSPECTED", "SHIPPED", "RECORDED"}
+)
+
 # Written only by their own tools (request_approval/decide_approval, pay, the event
 # log), never through a token's draft set or update_status.
 OWN_TOOL_TABLES: frozenset[str] = frozenset({"approval", "payment", "event"})

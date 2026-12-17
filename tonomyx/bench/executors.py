@@ -87,8 +87,7 @@ from tonomyx.bench.environment import LINE_FIELDS, blank
 from tonomyx.engine.protocols import Delivery, StepOutcome
 from tonomyx.engine.toolbox import EnvironmentToolbox, StepToolbox
 from tonomyx.governance.template import TemplateStep, declared
-from tonomyx.tools.core.context import APPROVED
-from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, DRAFTED
+from tonomyx.tools.core.context import APPROVED, DOCUMENT_EVENT_KINDS, DRAFTED
 
 Row = dict[str, Any]
 

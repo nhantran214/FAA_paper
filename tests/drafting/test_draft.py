@@ -277,7 +277,7 @@ def test_the_system_prompt_lists_the_document_types_and_statuses() -> None:
 
 
 def test_the_system_prompt_lists_the_event_kinds_a_document_is_recorded_as() -> None:
-    from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS
+    from tonomyx.tools.core.context import DOCUMENT_EVENT_KINDS
 
     text = system_prompt()
     line = next(x for x in text.splitlines() if x.startswith("- event kinds"))

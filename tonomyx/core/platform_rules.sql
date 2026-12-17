@@ -466,7 +466,8 @@ CREATE TRIGGER pr5_platform_truncate BEFORE TRUNCATE ON core.money_source
 
 
 -- Rule 6: every action is an event in an append-only log, with its actor and -------
--- governance version. The session supplies both; a caller's claim is overwritten.
+-- governance version. The session supplies both, and the actor's kind; a caller's claim
+-- is overwritten.
 -- So are the event's id (drawn from the table's own sequence; the column has no
 -- default) and its time (the clock at insert). These hold with or without an
 -- actor kind.
@@ -481,6 +482,7 @@ BEGIN
   NEW.id := nextval('core.event_id_seq');
   NEW.at := clock_timestamp();
   NEW.actor := core.session_actor();
+  NEW.actor_kind := core.session_kind();
   IF NEW.actor IS NULL THEN
     RAISE EXCEPTION 'platform rule 6: an event needs a session actor'
       USING ERRCODE = 'insufficient_privilege';

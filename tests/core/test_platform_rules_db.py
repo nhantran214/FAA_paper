@@ -119,6 +119,19 @@ def test_event_kind_must_be_known_and_carries_actor(seeded: Conn) -> None:
     assert row["at"] is not None
 
 
+def test_event_carries_the_session_actor_kind(seeded: Conn) -> None:
+    """The kind of the actor that acted, from the session like the actor: a later reader
+    tells a document a person made from one a digital employee made."""
+    with acting_as(seeded, "HUM-1", "human", "v1"):
+        seeded.execute(
+            "INSERT INTO core.event (case_id, step, kind, ref, actor, actor_kind)"
+            " VALUES ('CASE-01', 'S1', 'DRAFTED', 'PO-01', 'HUM-1', 'digital')"
+        )
+    row = seeded.execute("SELECT actor_kind FROM core.event").fetchone()
+    assert row is not None
+    assert row["actor_kind"] == "human"  # the session's kind, never the caller's claim
+
+
 # --- rule 1: a digital employee never approves -----------------------------------
 
 

@@ -22,7 +22,8 @@ from typing import Any, Literal
 from tonomyx.core.schema import load_core_schema
 from tonomyx.enforce.ceiling import AUTONOMY_ORDER, PLATFORM_CEILING
 from tonomyx.enforce.tokens import STEP_DRAFTS, STEP_NEEDS
-from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS, NOT_FOR_DIGITAL_EMPLOYEES
+from tonomyx.tools.core.context import DOCUMENT_EVENT_KINDS
+from tonomyx.tools.core.documents import NOT_FOR_DIGITAL_EMPLOYEES
 
 from .binding import BindingError, map_roles
 from .pack import CompanyPack

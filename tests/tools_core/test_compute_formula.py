@@ -127,6 +127,26 @@ def test_a_quantity_a_digital_employee_wrote_is_no_figure(
         compute_amount(make_ctx(), var="x", basis="x", formula="123456789")
 
 
+def test_a_quantity_a_person_wrote_is_a_figure(priced: Conn, make_ctx: MakeCtx) -> None:
+    """A person counted the goods and wrote the receipt: the counted quantity is the case's
+    figure, and a digital employee may value it (a receipt over the slip, dev case 0021)."""
+    create_document(
+        make_ctx("HUM-1", "human"), doc_type="goods_receipt", doc_id="GR-77",
+        partner_id="SUP-01", lines=[{"item_id": "ITEM-01", "quantity": 440}],
+    )
+    out = compute_amount(make_ctx(), var="x", basis="x", formula="abs(440 - 12) * 50000")
+    assert out["value"] == 21400000
+
+
+def test_a_quantity_of_the_given_data_is_a_figure(priced: Conn, make_ctx: MakeCtx) -> None:
+    """A case's starting records are given data, made by no actor: their quantities are the
+    case's figures (an invoice's delivered quantity, dev case 0005)."""
+    priced.execute("UPDATE core.document_line SET quantity = 120 WHERE doc_id = 'INV-01'")
+    priced.commit()
+    out = compute_amount(make_ctx(), var="x", basis="x", formula="120 * 50000")
+    assert out["value"] == 6000000
+
+
 def test_an_event_id_is_no_figure(priced: Conn, make_ctx: MakeCtx) -> None:
     compute_amount(make_ctx(), var="a", basis="a", formula="750000 - 50000")
     event_id = one(priced, "SELECT max(id) AS id FROM core.event")["id"]

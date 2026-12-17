@@ -17,7 +17,7 @@ from tonomyx.drafting.sources import CaseView, ProcessBrief
 from tonomyx.enforce.ceiling import PLATFORM_CEILING
 from tonomyx.enforce.tokens import STEP_NEEDS
 from tonomyx.governance.template import _step_types
-from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS
+from tonomyx.tools.core.context import DOCUMENT_EVENT_KINDS
 
 MAX_DATA_LINES = 12
 MAX_KB_CHARS = 900

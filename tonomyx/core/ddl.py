@@ -15,9 +15,11 @@ from tonomyx.core.schema import CORE_SCHEMA_NAME, Column, CoreSchema
 EVENT_TABLE = "event"
 
 # Columns the event log carries beyond the JSON: the governance version that
-# allowed the action (rule 6) and when it happened. A trigger fills the version.
+# allowed the action (rule 6), the kind of the actor that acted, and when it happened.
+# A trigger fills the version and the kind from the session.
 _EVENT_EXTRA_COLUMNS = (
     "governance_version text NOT NULL",
+    "actor_kind text",
     "at timestamptz NOT NULL DEFAULT now()",
 )
 

@@ -69,7 +69,7 @@ from tonomyx.bench.environment import (
 )
 from tonomyx.core.schema import CORE_SCHEMA_NAME, load_core_schema
 from tonomyx.engine.run import RunResult
-from tonomyx.tools.core.documents import DOCUMENT_EVENT_KINDS
+from tonomyx.tools.core.context import DOCUMENT_EVENT_KINDS
 
 Row = dict[str, str]
 Tables = dict[str, list[Row]]
