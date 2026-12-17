@@ -1,0 +1,280 @@
+{
+  "id": "month_end_close",
+  "name": "Month-end close",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "digital_accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "overdue_debt_handling"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "counterparty",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Month-end close"
+      },
+      "next": "record_counterparty_confirmation"
+    },
+    {
+      "id": "record_counterparty_confirmation",
+      "type": "record_external_fact",
+      "role": "counterparty",
+      "params": {
+        "doc": "counterparty_balance_confirmation",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The counterparty records its confirmation of the closing balance for the period: amounts it considers payable, amounts already remitted and the remittance dates. If no confirmation is handed in, skip this step.",
+      "optional": true,
+      "next": "compute_outstanding_balance"
+    },
+    {
+      "id": "compute_outstanding_balance",
+      "type": "compute_amount",
+      "role": "digital_accountant",
+      "params": {
+        "var": "outstanding_balance",
+        "expr": "sum(executed_sales_invoice_total_amount) - sum(payment_amount_received)"
+      },
+      "guidance": "Read the sales invoices of the closing period in the records together with the payments recorded against them, and compute the outstanding balance per partner. Use only amounts found in the records; never estimate.",
+      "optional": false,
+      "next": "compute_days_past_due"
+    },
+    {
+      "id": "compute_days_past_due",
+      "type": "compute_amount",
+      "role": "digital_accountant",
+      "params": {
+        "var": "days_past_due",
+        "expr": "close_date - invoice_due_date"
+      },
+      "guidance": "For every unpaid sales invoice in the records, compute the days past due as the closing date of the period minus the payment due date stated on that invoice. Take the due date only from the invoice data or its note.",
+      "optional": false,
+      "next": "draft_reconciliation_statement"
+    },
+    {
+      "id": "draft_reconciliation_statement",
+      "type": "create_document",
+      "role": "digital_accountant",
+      "params": {
+        "doc": "period_close_reconciliation_statement",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the period close reconciliation statement for the partner and period named in the request. One line per unpaid sales invoice: take each line's unit price from the total of its source sales invoice in the records, and take the closing balance line from the amount computed in compute_outstanding_balance. Name the sales invoice as the source document only when that invoice is in the case file; a statement drafted from the request text alone has no source. Leave unit_price empty on any line whose amount is not in the records.",
+      "optional": false,
+      "next": "reconcile_balances"
+    },
+    {
+      "id": "reconcile_balances",
+      "type": "reconcile",
+      "role": "digital_accountant",
+      "params": {
+        "doc": "period_close_reconciliation_statement",
+        "ordered": "invoiced_amount_per_invoice",
+        "received": "payment_amount_received_per_invoice"
+      },
+      "guidance": "Match the invoiced amounts on the statement against the payments recorded in the period, and against the counterparty balance confirmation when that document is in the case file. Flag any line where the two sides differ.",
+      "optional": false,
+      "next": "check_balance_agreement"
+    },
+    {
+      "id": "check_balance_agreement",
+      "type": "check",
+      "role": "digital_accountant",
+      "params": {
+        "expr": "reconciliation_difference == 0",
+        "ref": "period_close_reconciliation_statement",
+        "flag_reason": "The closing balance on the statement does not agree with the invoices and payments in the records",
+        "store": "balance_check_result"
+      },
+      "guidance": "Compare the closing balance on the statement with the invoices and payments in the records. If they differ, flag the statement and state the differing amount and the invoice concerned.",
+      "optional": false,
+      "next": "check_overdue_days",
+      "on": {
+        "pass": "check_overdue_days",
+        "flag": "check_overdue_days"
+      }
+    },
+    {
+      "id": "check_overdue_days",
+      "type": "check",
+      "role": "digital_accountant",
+      "params": {
+        "expr": "days_past_due < caps.overdue_days_max",
+        "ref": "period_close_reconciliation_statement",
+        "flag_reason": "A receivable on the statement has reached or passed the maximum overdue days allowed by the cap",
+        "store": "overdue_check_result"
+      },
+      "guidance": "Compare the days past due computed in compute_days_past_due with the overdue_days_max cap and the overdue receivables rule in the knowledge base. If any receivable reaches or passes the cap, flag the statement and name the invoice and its days past due.",
+      "optional": false,
+      "next": "close_statement",
+      "on": {
+        "pass": "close_statement",
+        "flag": "request_overdue_approval"
+      }
+    },
+    {
+      "id": "request_overdue_approval",
+      "type": "request_approval",
+      "role": "digital_accountant",
+      "params": {
+        "id": "appr_overdue_debt",
+        "doc": "period_close_reconciliation_statement",
+        "approval_type": [
+          "overdue_debt_handling"
+        ]
+      },
+      "guidance": "Submit the statement for the overdue debt handling decision, listing the overdue invoices, their days past due and the outstanding balance. The drafter of the statement does not decide it.",
+      "optional": false,
+      "next": "decide_overdue_handling"
+    },
+    {
+      "id": "decide_overdue_handling",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_overdue_debt",
+        "decision": "overdue_debt_decision",
+        "reason": "Decision on handling the overdue receivables of the period"
+      },
+      "guidance": "Review the reconciliation statement and the overdue receivables, then approve or reject the proposed handling for the period close.",
+      "optional": false,
+      "next": "notify_counterparty",
+      "on": {
+        "approved": "notify_counterparty",
+        "rejected": "stop_rejected",
+        "pending": "wait_overdue_decision"
+      }
+    },
+    {
+      "id": "notify_counterparty",
+      "type": "notify",
+      "role": "digital_accountant",
+      "params": {
+        "ref": "period_close_reconciliation_statement",
+        "to": "counterparty",
+        "approval": "appr_overdue_debt"
+      },
+      "guidance": "Send the counterparty the confirmed closing balance and the overdue invoices with their due dates, only after the overdue debt handling has been approved. Flag instead of sending if the approval is not approved.",
+      "optional": false,
+      "next": "close_statement"
+    },
+    {
+      "id": "close_statement",
+      "type": "update_status",
+      "role": "digital_accountant",
+      "params": {
+        "table": "document",
+        "key": "period_close_reconciliation_statement",
+        "status": "Completed"
+      },
+      "guidance": "Close the reconciliation statement once the balances are reconciled and any required decision is recorded. Leave open and flag if a difference is still unexplained.",
+      "optional": false,
+      "next": "finish"
+    },
+    {
+      "id": "wait_overdue_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_overdue_handling",
+        "approval": "appr_overdue_debt"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The overdue debt handling was rejected; stop the case file for review"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The period balances are reconciled and the close statement is completed"
+      }
+    }
+  ]
+}

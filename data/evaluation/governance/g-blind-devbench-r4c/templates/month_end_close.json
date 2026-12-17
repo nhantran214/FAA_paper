@@ -1,0 +1,332 @@
+{
+  "id": "month_end_close",
+  "name": "Month-end close",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "closing_accountant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "reconcile",
+          "flag",
+          "update_status",
+          "request_approval",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "approval",
+          "payment",
+          "partner",
+          "item"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "bank",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "stock_counter",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "closing_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "month_end_close"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Month-end close"
+      },
+      "next": "receive_bank_statement"
+    },
+    {
+      "id": "receive_bank_statement",
+      "type": "record_external_fact",
+      "role": "bank",
+      "params": {
+        "doc": "bank_statement",
+        "doc_type": "bank_statement",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The bank hands in the closing-period account statement with the closing balance and the movements of the period.",
+      "optional": true,
+      "next": "record_stock_count"
+    },
+    {
+      "id": "record_stock_count",
+      "type": "record_external_fact",
+      "role": "stock_counter",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": "stock_count_sheet",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The person who performed the count records what was physically counted at period end: item, quantity counted, place and date of the count.",
+      "optional": true,
+      "next": "reconcile_bank"
+    },
+    {
+      "id": "reconcile_bank",
+      "type": "reconcile",
+      "role": "closing_accountant",
+      "params": {
+        "doc": "bank_reconciliation_sheet",
+        "ordered": "ledger_cash_movements_of_the_period",
+        "received": "bank_statement_movements_of_the_period"
+      },
+      "guidance": "Match the recorded cash and payment movements of the period against the bank statement when it is in the case file; otherwise match them against the period and account named in the request. List every movement found on one side only as an open item.",
+      "next": "check_bank_difference"
+    },
+    {
+      "id": "check_bank_difference",
+      "type": "check",
+      "role": "closing_accountant",
+      "params": {
+        "expr": "bank_reconciliation_sheet_has_no_unexplained_difference",
+        "ref": "bank_reconciliation_sheet",
+        "flag_reason": "The bank reconciliation sheet leaves a difference that no open item explains",
+        "store": "bank_difference"
+      },
+      "guidance": "Check that every open item on the bank reconciliation sheet has an explanation (in transit, not yet recorded, fee). Flag the sheet when a difference remains unexplained.",
+      "next": "check_open_documents",
+      "on": {
+        "flag": "flag_bank_difference"
+      }
+    },
+    {
+      "id": "flag_bank_difference",
+      "type": "flag_exception",
+      "role": "closing_accountant",
+      "params": {
+        "ref": "bank_reconciliation_sheet",
+        "reason": "Unexplained cash difference at period end; accounting review needed before the close"
+      },
+      "guidance": "Record the unexplained cash difference against the bank reconciliation sheet, naming the amount and the movements concerned, and continue the close.",
+      "next": "check_open_documents"
+    },
+    {
+      "id": "check_open_documents",
+      "type": "check",
+      "role": "closing_accountant",
+      "params": {
+        "expr": "no_document_of_the_period_left_in_draft_or_pending_approval",
+        "ref": "case_documents_of_the_period",
+        "flag_reason": "Documents of the period are still in Draft or Pending approval and cannot be closed"
+      },
+      "guidance": "Read the documents belonging to the period named in the request and check that none is still Draft or Pending approval. Flag and list the document numbers that are still open.",
+      "next": "check_cutoff",
+      "on": {
+        "flag": "flag_open_documents"
+      }
+    },
+    {
+      "id": "flag_open_documents",
+      "type": "flag_exception",
+      "role": "closing_accountant",
+      "params": {
+        "ref": "case_documents_of_the_period",
+        "reason": "Open documents of the period remain unapproved or unposted at the close"
+      },
+      "guidance": "Record which documents of the period are still open and who holds them, then continue the close.",
+      "next": "check_cutoff"
+    },
+    {
+      "id": "check_cutoff",
+      "type": "check",
+      "role": "closing_accountant",
+      "params": {
+        "expr": "every_document_of_the_period_is_dated_inside_the_period",
+        "ref": "case_documents_of_the_period",
+        "flag_reason": "A document is recorded in the period but dated outside it",
+        "store": "cutoff_result"
+      },
+      "guidance": "Compare the document dates with the period named in the request. Flag any document recorded inside the period but dated after its end, or dated before the period and recorded now.",
+      "next": "compute_adjustment_total",
+      "on": {
+        "flag": "compute_adjustment_total"
+      }
+    },
+    {
+      "id": "compute_adjustment_total",
+      "type": "compute_amount",
+      "role": "closing_accountant",
+      "params": {
+        "var": "adjustment_total",
+        "expr": "sum_of_unexplained_bank_difference_and_cutoff_items_and_stock_count_differences"
+      },
+      "guidance": "Add up the amounts needing an adjusting entry: the unexplained difference of the bank reconciliation sheet, the cut-off items found, and the value difference of the stock count sheet when it is in the case file. Take every amount from the records; compute nothing that has no recorded source.",
+      "next": "draft_adjusting_entries"
+    },
+    {
+      "id": "draft_adjusting_entries",
+      "type": "create_document",
+      "role": "closing_accountant",
+      "params": {
+        "doc": "adjusting_entry_list",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft one line per adjustment found: cut-off item, bank difference, stock count difference. Each line's amount comes from the bank reconciliation sheet, from the stock count sheet when it is in the case file, or from the amount computed in compute_adjustment_total; leave the amount empty when no recorded source gives it. Name the bank reconciliation sheet and the stock count sheet as source documents only when they are in the case file; if the adjustment rests on the request text alone, it has no source document.",
+      "next": "draft_close_report"
+    },
+    {
+      "id": "draft_close_report",
+      "type": "create_document",
+      "role": "closing_accountant",
+      "params": {
+        "doc": "month_end_close_report",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the close report for the period named in the request: the checks run and their outcome, the open items of the bank reconciliation sheet, the documents left open, and the adjustments of the adjusting entry list with the total computed in compute_adjustment_total. Take every amount from those documents; write no amount of your own. Name the bank reconciliation sheet, the adjusting entry list, the bank statement and the stock count sheet as sources only for those that are in the case file.",
+      "next": "request_close_approval"
+    },
+    {
+      "id": "request_close_approval",
+      "type": "request_approval",
+      "role": "closing_accountant",
+      "params": {
+        "id": "appr_month_end_close",
+        "doc": "month_end_close_report",
+        "approval_type": "month_end_close"
+      },
+      "guidance": "Submit the close report with the adjusting entry list to the person who decides the close; the drafter of the report does not decide it.",
+      "next": "decide_close"
+    },
+    {
+      "id": "decide_close",
+      "type": "decide_approval",
+      "role": "closing_approver",
+      "params": {
+        "approval": "appr_month_end_close",
+        "decision": "close_decision",
+        "reason": "Reason for approving or rejecting the close"
+      },
+      "guidance": "Review the close report, the flagged items and the adjustments, then approve or reject the close of the period.",
+      "next": "notify_close_result",
+      "on": {
+        "rejected": "cancel_report",
+        "pending": "wait_close_decision"
+      }
+    },
+    {
+      "id": "notify_close_result",
+      "type": "notify",
+      "role": "closing_accountant",
+      "params": {
+        "ref": "month_end_close_report",
+        "to": "accounting_and_reporting_recipients",
+        "approval": "appr_month_end_close"
+      },
+      "guidance": "Only after the close is approved, send the close report and the list of remaining open items to the recipients named in the request. Flag if no recipient is named.",
+      "next": "complete_report"
+    },
+    {
+      "id": "complete_report",
+      "type": "update_status",
+      "role": "closing_accountant",
+      "params": {
+        "table": "document",
+        "key": "month_end_close_report",
+        "status": "Completed"
+      },
+      "guidance": "Close the approved close report once the recipients have been informed and the adjustments are recorded.",
+      "next": "finish_closed"
+    },
+    {
+      "id": "cancel_report",
+      "type": "update_status",
+      "role": "closing_accountant",
+      "params": {
+        "table": "document",
+        "key": "adjusting_entry_list",
+        "status": "Cancelled"
+      },
+      "guidance": "The close was rejected: cancel the adjusting entry list so none of its lines is used, and leave the reason of the decision on the case file.",
+      "next": "finish_rejected"
+    },
+    {
+      "id": "wait_close_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_close",
+        "approval": "appr_month_end_close"
+      }
+    },
+    {
+      "id": "finish_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The close was rejected; the period stays open and the case file stops"
+      }
+    },
+    {
+      "id": "finish_closed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The period was closed, the report approved and the recipients informed"
+      }
+    }
+  ]
+}

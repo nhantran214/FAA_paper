@@ -1,0 +1,284 @@
+{
+  "id": "product_return",
+  "name": "Product return",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "service_verifier",
+      "kind": "human",
+      "optional": true,
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "return_handler",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "update_status",
+          "pay",
+          "notify"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "1.00",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "refund"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Product return"
+      },
+      "next": "record_return_form"
+    },
+    {
+      "id": "record_return_form",
+      "type": "record_external_fact",
+      "role": "customer",
+      "optional": true,
+      "params": {
+        "doc": "customer_return_form",
+        "doc_type": [
+          "return_form"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The customer hands in the return form stating the product or subscription returned, the quantity or seats, the reason and the date of purchase. If the customer hands in nothing, skip this step and work from the request text.",
+      "next": "record_service_verification"
+    },
+    {
+      "id": "record_service_verification",
+      "type": "create_document",
+      "role": "service_verifier",
+      "optional": true,
+      "params": {
+        "doc": "service_verification_report",
+        "doc_type": [
+          "inspection_report"
+        ],
+        "event_kind": "INSPECTED"
+      },
+      "guidance": "The person who checked the returned product writes what was found: licence or account deactivated, data export delivered, usage since purchase, condition of any device. If the customer return form is in the case file, name it as the source; a report written from the request text alone has no source. Skip this step if nobody verified the return.",
+      "next": "check_return_eligibility"
+    },
+    {
+      "id": "check_return_eligibility",
+      "type": "check",
+      "role": "return_handler",
+      "params": {
+        "expr": "return_is_within_policy_window_and_product_is_returnable",
+        "ref": "customer_return_form",
+        "flag_reason": "The return falls outside the return window of the policy, or the product or subscription is not returnable",
+        "store": "eligibility_result"
+      },
+      "guidance": "Read the purchase date, product and reason from the customer return form, or from the request text if no form was handed in, and compare them with the return policy and the partner and item records. Flag when the window has passed, the item is marked non-returnable, or the same return was already handled.",
+      "next": "compute_refund_amount",
+      "on": {
+        "flag": "stop_not_eligible"
+      }
+    },
+    {
+      "id": "compute_refund_amount",
+      "type": "compute_amount",
+      "role": "return_handler",
+      "params": {
+        "var": "refund_amount",
+        "expr": "amount_charged_for_returned_lines - non_refundable_fees - used_period_share"
+      },
+      "guidance": "Take the amount charged for the returned lines from the payment and document records of the original sale, subtract the non-refundable fees and the share of the period already used as the return policy sets them. Write no amount of your own; flag if no charged amount can be read.",
+      "next": "draft_refund_payment_request"
+    },
+    {
+      "id": "draft_refund_payment_request",
+      "type": "create_document",
+      "role": "return_handler",
+      "params": {
+        "doc": "refund_payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the refund payment request with one line per returned product or subscription, each line's unit price taken from the amount computed in compute_refund_amount (refund_amount) spread over the returned lines; leave unit_price empty where no amount could be computed. Name the customer return form as the source when it is in the case file; a request drafted from the request text alone has no source. Add the customer's payee details from the partner record and attach the service verification report if it exists.",
+      "next": "request_refund_approval"
+    },
+    {
+      "id": "request_refund_approval",
+      "type": "request_approval",
+      "role": "return_handler",
+      "params": {
+        "id": "appr_refund",
+        "doc": "refund_payment_request",
+        "approval_type": [
+          "refund"
+        ]
+      },
+      "guidance": "Submit the refund payment request for decision under the policy, with the eligibility result and the computed amount shown. The maker of the request does not decide it.",
+      "next": "decide_refund"
+    },
+    {
+      "id": "decide_refund",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_refund",
+        "decision": "refund_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "Review the refund payment request, the eligibility result and any service verification report, then approve or reject the refund and state the reason.",
+      "next": "pay_refund",
+      "on": {
+        "approved": "pay_refund",
+        "rejected": "cancel_refund_request",
+        "pending": "wait_refund_decision"
+      }
+    },
+    {
+      "id": "pay_refund",
+      "type": "pay",
+      "role": "return_handler",
+      "params": {
+        "id": "refund_payment",
+        "request": "refund_payment_request",
+        "approval": "appr_refund",
+        "payee_account": "customer_bank_or_card_account_on_the_partner_record"
+      },
+      "guidance": "Pay the approved refund to the customer account held on the partner record, for the approved amount only. Flag and do not pay when the account is missing, differs from the account that paid, or the approved amount does not match the request.",
+      "next": "notify_customer"
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "return_handler",
+      "params": {
+        "ref": "refund_payment_request",
+        "to": "customer",
+        "approval": "appr_refund"
+      },
+      "guidance": "Tell the customer that the return was accepted, the refunded amount and the date the refund was sent, only after the refund has been approved and paid.",
+      "next": "close_refund_request"
+    },
+    {
+      "id": "close_refund_request",
+      "type": "update_status",
+      "role": "return_handler",
+      "params": {
+        "table": "document",
+        "key": "refund_payment_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the refund payment request once the refund has been paid and the customer told.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_refund_request",
+      "type": "update_status",
+      "role": "return_handler",
+      "params": {
+        "table": "document",
+        "key": "refund_payment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "Cancel the refund payment request after a rejection and record the stated reason in the case file; send nothing to the customer.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_refund_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_refund",
+        "approval": "appr_refund"
+      }
+    },
+    {
+      "id": "stop_not_eligible",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The return does not meet the policy; the flag is recorded and the case file stops"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The refund was rejected; the request is cancelled and the case file stops"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The return was accepted, the refund paid and the customer told"
+      }
+    }
+  ]
+}

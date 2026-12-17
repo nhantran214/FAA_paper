@@ -1,0 +1,200 @@
+{
+  "id": "leave_request",
+  "name": "Leave request",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "hr_digital_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "compute_amount",
+          "create_document",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "approval",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "head_of_human_resources",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "leave"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Leave request"
+      },
+      "next": "compute_leave_days"
+    },
+    {
+      "id": "compute_leave_days",
+      "type": "compute_amount",
+      "role": "hr_digital_employee",
+      "params": {
+        "var": "leave_days",
+        "expr": "count_days(start_date, end_date)"
+      },
+      "guidance": "Read the start date and the end date stated in the request and compute the number of leave days between them, both days included. If either date is missing from the request, leave the result empty.",
+      "next": "draft_leave_request"
+    },
+    {
+      "id": "draft_leave_request",
+      "type": "create_document",
+      "role": "hr_digital_employee",
+      "params": {
+        "doc": "leave_request_form",
+        "doc_type": [
+          "leave_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the leave request from the request text: applicant, department, leave kind, start date, end date and the number of days from the step compute_leave_days. Match the applicant to the employee records for department and job title. The lines carry no money amount, so leave unit_price empty. The form is drafted from the request text alone and has no source document. Leave anything the request does not state blank; do not guess.",
+      "next": "check_applicant_active"
+    },
+    {
+      "id": "check_applicant_active",
+      "type": "check",
+      "role": "hr_digital_employee",
+      "params": {
+        "expr": "applicant_is_active_employee",
+        "ref": "leave_request_form",
+        "flag_reason": "The applicant is not found in the employee records or is not currently working"
+      },
+      "guidance": "Compare the applicant on the leave request with the employee records. Flag it if there is no matching employee or the employee status is not Active or Probation.",
+      "next": "check_dates"
+    },
+    {
+      "id": "check_dates",
+      "type": "check",
+      "role": "hr_digital_employee",
+      "params": {
+        "expr": "start_date <= end_date and leave_days > 0",
+        "ref": "leave_request_form",
+        "flag_reason": "The leave dates are missing, out of order, or give no leave day"
+      },
+      "guidance": "Check that the leave request carries both dates, that the start date is not after the end date, and that the computed number of days is at least one. Flag it and state what is wrong otherwise.",
+      "next": "request_leave_approval"
+    },
+    {
+      "id": "request_leave_approval",
+      "type": "request_approval",
+      "role": "hr_digital_employee",
+      "params": {
+        "id": "appr_leave",
+        "doc": "leave_request_form",
+        "approval_type": [
+          "leave"
+        ]
+      },
+      "guidance": "Submit the leave request to the approver set by the policy for leave, with the dates, the number of days and any flag raised. The drafter does not decide it.",
+      "next": "leave_decision"
+    },
+    {
+      "id": "leave_decision",
+      "type": "decide_approval",
+      "role": "head_of_human_resources",
+      "params": {
+        "approval": "appr_leave",
+        "decision": "leave_decision_result",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "Review the leave request, the dates and any flag, then approve or reject the leave.",
+      "next": "close_leave_request",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_leave_decision"
+      }
+    },
+    {
+      "id": "close_leave_request",
+      "type": "update_status",
+      "role": "hr_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "leave_request_form",
+        "status": "Completed"
+      },
+      "guidance": "After the approval is granted, close the leave request as Completed; do not change it to Approved yourself.",
+      "next": "notify_applicant"
+    },
+    {
+      "id": "notify_applicant",
+      "type": "notify",
+      "role": "hr_digital_employee",
+      "params": {
+        "ref": "leave_request_form",
+        "to": "applicant",
+        "approval": "appr_leave"
+      },
+      "guidance": "Tell the applicant that the leave is granted, repeating the start date, the end date and the number of days. Send it only once the linked approval is approved.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_leave_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "leave_decision",
+        "approval": "appr_leave"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave was rejected; close the case file"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave was approved, recorded and told to the applicant"
+      }
+    }
+  ]
+}

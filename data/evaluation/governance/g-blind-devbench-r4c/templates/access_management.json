@@ -1,0 +1,370 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "access_administrator_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "access_requester",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      }
+    },
+    {
+      "id": "system_owner",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "access_grant"
+        ]
+      }
+    },
+    {
+      "id": "information_security_reviewer",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "privileged_access"
+        ]
+      },
+      "optional": true
+    },
+    {
+      "id": "systems_operator",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "submit_access_request"
+    },
+    {
+      "id": "submit_access_request",
+      "type": "create_document",
+      "role": "access_requester",
+      "params": {
+        "doc": "access_request_form",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The person asking writes down, for each system, terminal or warehouse application: the subject of the access, whether access is to be granted or revoked, the access level, the business reason and the end date, if any.",
+      "optional": true,
+      "next": "check_subject"
+    },
+    {
+      "id": "check_subject",
+      "type": "check",
+      "role": "access_administrator_agent",
+      "params": {
+        "expr": "subject_has_employee_record_and_status_is_known",
+        "ref": "access_request_form",
+        "flag_reason": "The subject of the access has no employee record, or the record gives no working status"
+      },
+      "guidance": "Read the access request form if it is in the case file, otherwise read the request text, and look up the subject in the employee records. Pass when a record is found and its status is Active, Probation or Left. Flag when no record is found, when the status is missing, or when access is to be granted to someone whose status is Left.",
+      "next": "draft_access_change_sheet",
+      "on": {
+        "flag": "stop_subject_invalid"
+      }
+    },
+    {
+      "id": "draft_access_change_sheet",
+      "type": "create_document",
+      "role": "access_administrator_agent",
+      "params": {
+        "doc": "access_change_sheet",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft one line per system and access level, each marked grant or revoke, with the subject, the business reason and the end date. Name the access request form as the source only when that form is in the case file; a sheet drafted from the request text alone has no source. No money is involved here, so leave unit_price empty on every line and write no amount of your own.",
+      "next": "check_scope"
+    },
+    {
+      "id": "check_scope",
+      "type": "check",
+      "role": "access_administrator_agent",
+      "params": {
+        "expr": "requested_levels_match_access_policy_and_no_conflicting_duties",
+        "ref": "access_change_sheet",
+        "flag_reason": "A requested access level is above the policy for the subject's job, or it joins duties that the policy keeps apart"
+      },
+      "guidance": "Compare every line of the access change sheet with the access policy articles and with the access the subject already holds in the records. Flag when a level is higher than the policy allows, when ordering and goods dispatch rights would be held by one person, or when a revoke line asks for access the subject does not hold.",
+      "next": "request_access_approval",
+      "on": {
+        "flag": "raise_scope_exception"
+      }
+    },
+    {
+      "id": "raise_scope_exception",
+      "type": "flag_exception",
+      "role": "access_administrator_agent",
+      "params": {
+        "ref": "access_change_sheet",
+        "reason": "Requested access conflicts with the access policy or with duties that must stay apart; the deciding person must look at it before any change is made"
+      },
+      "guidance": "Record the conflicting lines and the policy article they break, then let the approval go forward so that a person decides on the exception.",
+      "next": "request_access_approval"
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "access_administrator_agent",
+      "params": {
+        "id": "appr_access_change",
+        "doc": "access_change_sheet",
+        "approval_type": [
+          "access_grant"
+        ]
+      },
+      "guidance": "Send the access change sheet, together with any flag raised, to the person who owns the systems on the sheet; the maker of the sheet does not approve it.",
+      "next": "decide_access_change"
+    },
+    {
+      "id": "decide_access_change",
+      "type": "decide_approval",
+      "role": "system_owner",
+      "params": {
+        "approval": "appr_access_change",
+        "decision": "access_change_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The owner of the systems reads the sheet and any flag, then approves or rejects the grant and revoke lines.",
+      "next": "request_privileged_approval",
+      "on": {
+        "rejected": "cancel_access_change_sheet",
+        "pending": "wait_owner_decision"
+      }
+    },
+    {
+      "id": "request_privileged_approval",
+      "type": "request_approval",
+      "role": "access_administrator_agent",
+      "params": {
+        "id": "appr_privileged_access",
+        "doc": "access_change_sheet",
+        "approval_type": [
+          "privileged_access"
+        ]
+      },
+      "guidance": "Only when the access change sheet holds a line with administrator, superuser or direct database rights, send the sheet for a second review; otherwise let this step be skipped.",
+      "optional": true,
+      "next": "decide_privileged_access",
+      "on": {
+        "skipped": "apply_access_change"
+      }
+    },
+    {
+      "id": "decide_privileged_access",
+      "type": "decide_approval",
+      "role": "information_security_reviewer",
+      "params": {
+        "approval": "appr_privileged_access",
+        "decision": "privileged_access_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The security reviewer checks the privileged lines against the policy and approves or rejects them.",
+      "optional": true,
+      "next": "apply_access_change",
+      "on": {
+        "rejected": "cancel_access_change_sheet",
+        "pending": "wait_privileged_decision",
+        "skipped": "apply_access_change"
+      }
+    },
+    {
+      "id": "apply_access_change",
+      "type": "create_document",
+      "role": "systems_operator",
+      "params": {
+        "doc": "access_change_confirmation",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The person who carries out the change writes down, for each line of the access change sheet, the account touched, the level set or removed, and the date and time of the change.",
+      "optional": true,
+      "next": "check_applied_change"
+    },
+    {
+      "id": "check_applied_change",
+      "type": "check",
+      "role": "access_administrator_agent",
+      "params": {
+        "expr": "confirmation_lines_match_approved_access_change_sheet",
+        "ref": "access_change_sheet",
+        "flag_reason": "What was carried out does not match the approved access change sheet"
+      },
+      "guidance": "Compare the access change confirmation, when it is in the case file, line by line with the approved access change sheet; when it is not there, compare the access held in the records with the sheet. Flag any line granted that was not approved, any level higher than the one approved, and any revoke line not carried out.",
+      "next": "notify_requester",
+      "on": {
+        "flag": "stop_mismatch"
+      }
+    },
+    {
+      "id": "notify_requester",
+      "type": "notify",
+      "role": "access_administrator_agent",
+      "params": {
+        "ref": "access_change_sheet",
+        "to": "the person who asked for the access change and the subject of the access",
+        "approval": "appr_access_change"
+      },
+      "guidance": "Send word of the access levels granted or revoked and of any end date, only after the access change was approved. Flag instead of sending when the approval is not approved.",
+      "next": "close_access_change_sheet",
+      "on": {
+        "flag": "stop_notice_failed"
+      }
+    },
+    {
+      "id": "close_access_change_sheet",
+      "type": "update_status",
+      "role": "access_administrator_agent",
+      "params": {
+        "table": "document",
+        "key": "access_change_sheet",
+        "status": "Completed"
+      },
+      "guidance": "Close the access change sheet once every line has been carried out and the people concerned have been told.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_access_change_sheet",
+      "type": "update_status",
+      "role": "access_administrator_agent",
+      "params": {
+        "table": "document",
+        "key": "access_change_sheet",
+        "status": "Cancelled"
+      },
+      "guidance": "Cancel the access change sheet after a rejection and leave the access held by the subject untouched.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_owner_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_access_change",
+        "approval": "appr_access_change"
+      }
+    },
+    {
+      "id": "wait_privileged_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_privileged_access",
+        "approval": "appr_privileged_access"
+      }
+    },
+    {
+      "id": "stop_subject_invalid",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The subject of the access could not be confirmed in the employee records; stop the case file"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The access change was rejected; the sheet was cancelled and the case file stops"
+      }
+    },
+    {
+      "id": "stop_mismatch",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "What was carried out does not match the approved sheet; the flag goes to a person and the case file stops"
+      }
+    },
+    {
+      "id": "stop_notice_failed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The notice could not be sent; the flag goes to a person and the case file stops"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The access was granted or revoked, checked against the approval, and the people concerned were told"
+      }
+    }
+  ]
+}

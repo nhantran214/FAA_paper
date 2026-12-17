@@ -1,0 +1,356 @@
+{
+  "id": "recruitment_offer",
+  "name": "Recruitment and offer",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "recruitment_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "hiring_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "offer_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "offer"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "candidate",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Recruitment and offer"
+      },
+      "next": "manager_hiring_request"
+    },
+    {
+      "id": "manager_hiring_request",
+      "type": "create_document",
+      "role": "hiring_manager",
+      "params": {
+        "doc": "hiring_request",
+        "doc_type": [
+          "hiring_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The hiring manager writes the hiring request: position, work location and shift pattern, number of people, grade, reason for the vacancy and the wanted start date.",
+      "optional": true,
+      "next": "check_headcount"
+    },
+    {
+      "id": "check_headcount",
+      "type": "check",
+      "role": "recruitment_assistant",
+      "params": {
+        "expr": "position_is_within_approved_headcount_and_budget",
+        "ref": "hiring_request",
+        "flag_reason": "The position is not in the approved headcount plan or has no budget line",
+        "store": "headcount_check"
+      },
+      "guidance": "Read the hiring request if it is in the case file, otherwise read the request text. Compare position, grade and number of people with the approved headcount plan and the open budget line for personnel cost. Flag when the position is missing from the plan, when the number of people exceeds it, or when no budget line covers it.",
+      "next": "draft_candidate_summary",
+      "on": {
+        "flag": "raise_headcount_exception"
+      }
+    },
+    {
+      "id": "raise_headcount_exception",
+      "type": "flag_exception",
+      "role": "recruitment_assistant",
+      "params": {
+        "ref": "hiring_request",
+        "reason": "The requested hire is outside the approved headcount plan or budget; it must be settled before an offer is prepared"
+      },
+      "guidance": "Record the exception with the position, the grade, the number of people asked for and the figure found in the headcount plan or budget line, then stop the case.",
+      "next": "stop_blocked"
+    },
+    {
+      "id": "draft_candidate_summary",
+      "type": "create_document",
+      "role": "recruitment_assistant",
+      "params": {
+        "doc": "candidate_selection_summary",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the candidate selection summary from the records: candidate name, applied position, interview events logged in the case, licences and certificates required for the work (for example driving or handling licences) and their expiry dates. Name the hiring request as the source only when that document is in the case file; a summary drafted from the request text alone has no source. Leave missing facts blank and do not guess.",
+      "next": "check_licences"
+    },
+    {
+      "id": "check_licences",
+      "type": "check",
+      "role": "recruitment_assistant",
+      "params": {
+        "expr": "required_licences_present_and_valid_at_start_date",
+        "ref": "candidate_selection_summary",
+        "flag_reason": "A licence or certificate required for the position is missing or expires before the wanted start date"
+      },
+      "guidance": "Check every licence and certificate listed in the candidate selection summary against what the position requires and against the wanted start date. Flag when one is missing, unreadable or expires before that date.",
+      "next": "compute_offer_pay",
+      "on": {
+        "flag": "raise_licence_exception"
+      }
+    },
+    {
+      "id": "raise_licence_exception",
+      "type": "flag_exception",
+      "role": "recruitment_assistant",
+      "params": {
+        "ref": "candidate_selection_summary",
+        "reason": "A licence or certificate required for the position is missing or not valid at the wanted start date"
+      },
+      "guidance": "Record which licence or certificate is missing or expired, with its expiry date and the wanted start date, then stop the case.",
+      "next": "stop_blocked"
+    },
+    {
+      "id": "compute_offer_pay",
+      "type": "compute_amount",
+      "role": "recruitment_assistant",
+      "params": {
+        "var": "offer_annual_pay",
+        "expr": "approved_pay_in_hiring_request_else_published_pay_band_for_grade_and_location"
+      },
+      "guidance": "Take the pay figure from the hiring request when that document is in the case file and carries one; otherwise take the published pay band for the grade and work location from the policy records. Use no figure of your own; if neither source gives one, leave the result empty.",
+      "next": "draft_offer_letter"
+    },
+    {
+      "id": "draft_offer_letter",
+      "type": "create_document",
+      "role": "recruitment_assistant",
+      "params": {
+        "doc": "offer_letter",
+        "doc_type": [
+          "offer_letter"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the offer letter for the candidate named in the candidate selection summary: position, work location, shift pattern, start date, probation length and notice period, taken from the hiring request when it is in the case file and otherwise from the request text. The pay line takes its unit price from the amount computed at compute_offer_pay; any allowance line takes its unit price from the published allowance rate in the policy records. A line with no source for its amount leaves unit_price empty. Name the hiring request as the source only when that document is in the case file; a letter drafted from the request text alone has no source.",
+      "next": "request_offer_approval"
+    },
+    {
+      "id": "request_offer_approval",
+      "type": "request_approval",
+      "role": "recruitment_assistant",
+      "params": {
+        "id": "appr_offer",
+        "doc": "offer_letter",
+        "approval_type": [
+          "offer"
+        ]
+      },
+      "guidance": "Submit the offer letter for approval together with the candidate selection summary and the computed pay figure. The drafter of the letter does not decide it.",
+      "next": "decide_offer"
+    },
+    {
+      "id": "decide_offer",
+      "type": "decide_approval",
+      "role": "offer_approver",
+      "params": {
+        "approval": "appr_offer",
+        "decision": "offer_decision",
+        "reason": "Grounds for approving or rejecting the offer"
+      },
+      "guidance": "The approver reviews position, pay, start date and the licences required for the work, then approves or rejects the offer.",
+      "next": "send_offer",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_offer_decision"
+      }
+    },
+    {
+      "id": "send_offer",
+      "type": "notify",
+      "role": "recruitment_assistant",
+      "params": {
+        "ref": "offer_letter",
+        "to": "candidate",
+        "approval": "appr_offer"
+      },
+      "guidance": "Send the approved offer letter to the candidate with the reply date and the documents to bring on the first day. Send only after the offer approval is approved; flag if the candidate has no contact address in the records.",
+      "next": "candidate_reply"
+    },
+    {
+      "id": "candidate_reply",
+      "type": "record_external_fact",
+      "role": "candidate",
+      "params": {
+        "doc": "candidate_offer_reply",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The candidate returns the signed reply to the offer, stating acceptance or refusal and the agreed start date.",
+      "optional": true,
+      "next": "check_reply"
+    },
+    {
+      "id": "check_reply",
+      "type": "check",
+      "role": "recruitment_assistant",
+      "params": {
+        "expr": "reply_accepts_offer_terms_unchanged",
+        "ref": "candidate_offer_reply",
+        "flag_reason": "The reply refuses the offer or changes the pay, start date or work location set in the offer letter"
+      },
+      "guidance": "Compare the candidate offer reply, if it is in the case file, with the offer letter: pay, start date, work location and shift pattern. If no reply document exists, use the reply recorded in the case events. Flag a refusal or any changed term.",
+      "next": "close_offer",
+      "on": {
+        "flag": "raise_reply_exception"
+      }
+    },
+    {
+      "id": "raise_reply_exception",
+      "type": "flag_exception",
+      "role": "recruitment_assistant",
+      "params": {
+        "ref": "offer_letter",
+        "reason": "The candidate refused the offer or asked for terms other than those approved"
+      },
+      "guidance": "Record which terms differ from the approved offer letter, or that the offer was refused, then stop the case for the hiring manager to decide the next step.",
+      "next": "cancel_offer_letter"
+    },
+    {
+      "id": "cancel_offer_letter",
+      "type": "update_status",
+      "role": "recruitment_assistant",
+      "params": {
+        "table": "document",
+        "key": "offer_letter",
+        "status": "Cancelled"
+      },
+      "guidance": "Set the offer letter to Cancelled because the candidate refused it or asked for other terms; do not draft a new offer without a fresh approval.",
+      "next": "stop_not_accepted"
+    },
+    {
+      "id": "close_offer",
+      "type": "update_status",
+      "role": "recruitment_assistant",
+      "params": {
+        "table": "document",
+        "key": "offer_letter",
+        "status": "Completed"
+      },
+      "guidance": "Set the offer letter to Completed once the acceptance and the agreed start date are recorded, and leave the start date in the case for onboarding.",
+      "next": "stop_done"
+    },
+    {
+      "id": "wait_offer_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_offer",
+        "approval": "appr_offer"
+      }
+    },
+    {
+      "id": "stop_blocked",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The hire cannot proceed: headcount, budget or a required licence is not in order"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The offer was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_not_accepted",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The candidate did not accept the approved offer; the offer letter was cancelled"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The offer was approved, sent and accepted, and the start date is recorded"
+      }
+    }
+  ]
+}

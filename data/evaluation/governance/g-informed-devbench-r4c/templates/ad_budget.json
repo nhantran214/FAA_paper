@@ -1,0 +1,303 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "marketing_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "media_partner",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "advertising_list_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "advertising_list"
+        ]
+      }
+    },
+    {
+      "id": "payment_request_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payment_request"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Advertising budget and media plan"
+      },
+      "next": "record_partner_quotation"
+    },
+    {
+      "id": "record_partner_quotation",
+      "type": "record_external_fact",
+      "role": "media_partner",
+      "params": {
+        "doc": "partner_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The media partner hands in its quotation for the campaign: channels, broadcast periods, quantities and quoted prices. Record it as received exactly as issued.",
+      "optional": true,
+      "next": "draft_advertising_plan"
+    },
+    {
+      "id": "draft_advertising_plan",
+      "type": "create_document",
+      "role": "marketing_assistant",
+      "params": {
+        "doc": "advertising_plan",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the list of advertising channels and the broadcast schedule from the request: one line per channel with period, quantity and unit. Take each line's unit price from the matching line of the partner quotation when that quotation is in the case file; otherwise from the item's unit_price for the advertising service; if neither exists, leave unit_price empty and never estimate a price. Name the partner quotation as the source only when it is in the case file; a plan drafted from the request text alone has no source.",
+      "next": "compute_pretax_total"
+    },
+    {
+      "id": "compute_pretax_total",
+      "type": "compute_amount",
+      "role": "marketing_assistant",
+      "params": {
+        "var": "pretax_total",
+        "expr": "sum(advertising_plan.lines.quantity * advertising_plan.lines.unit_price)"
+      },
+      "guidance": "Add up the lines of the advertising plan to get the pre-tax value of the campaign. Use only the quantities and unit prices already on the plan lines.",
+      "next": "check_remaining_budget"
+    },
+    {
+      "id": "check_remaining_budget",
+      "type": "check",
+      "role": "marketing_assistant",
+      "params": {
+        "expr": "pretax_total <= budget_limit - spent",
+        "ref": "advertising_plan",
+        "flag_reason": "The pre-tax value of the plan exceeds the remaining advertising budget of the period (limit minus amount already used)",
+        "store": "remaining_budget_check"
+      },
+      "guidance": "Read the advertising budget of the department for the period and compare pretax_total with the limit minus the amount already used. Flag the plan when the pre-tax value is higher, and state the two amounts in the reason.",
+      "next": "request_advertising_list_approval"
+    },
+    {
+      "id": "request_advertising_list_approval",
+      "type": "request_approval",
+      "role": "marketing_assistant",
+      "params": {
+        "id": "appr_advertising_list",
+        "doc": "advertising_plan",
+        "approval_type": "advertising_list"
+      },
+      "guidance": "Submit the channel list and broadcast schedule for approval as required by policy. Attach any flag raised on the budget check so the approver sees it; the drafter of the plan does not approve it.",
+      "next": "decide_advertising_list"
+    },
+    {
+      "id": "decide_advertising_list",
+      "type": "decide_approval",
+      "role": "advertising_list_approver",
+      "params": {
+        "approval": "appr_advertising_list",
+        "decision": "advertising_list_decision",
+        "reason": "advertising_list_reason"
+      },
+      "guidance": "Review the channel list and broadcast schedule against the request and the remaining budget, then approve or reject it.",
+      "next": "compute_total_with_tax",
+      "on": {
+        "rejected": "stop_plan_rejected",
+        "pending": "wait_advertising_list"
+      }
+    },
+    {
+      "id": "compute_total_with_tax",
+      "type": "compute_amount",
+      "role": "marketing_assistant",
+      "params": {
+        "var": "total_incl_tax",
+        "expr": "pretax_total * (1 + statutory_vat_rate)"
+      },
+      "guidance": "Apply the statutory VAT rate named in the policy to pretax_total to obtain the total payable including tax. Use no rate other than the one in the policy.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "marketing_assistant",
+      "params": {
+        "doc": "campaign_payment_request",
+        "doc_type": "payment_request",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payment request for the campaign to the media partner: pre-tax amount from pretax_total, tax from the policy rate and total payable from total_incl_tax; take no amount from anywhere else. Name the approved advertising plan as its source, and also the partner quotation when that quotation is in the case file.",
+      "next": "check_payee_details"
+    },
+    {
+      "id": "check_payee_details",
+      "type": "check",
+      "role": "marketing_assistant",
+      "params": {
+        "expr": "partner_tax_code_and_bank_account_on_file and payment_request_total == total_incl_tax",
+        "ref": "campaign_payment_request",
+        "flag_reason": "The media partner has no tax code or no bank account on file, or the amount on the payment request differs from the computed total including tax"
+      },
+      "guidance": "Check the partner named in the request against the partner records for a tax code and a bank account, and that the amount on the payment request matches total_incl_tax. Flag the payment request when anything is missing or differs.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "marketing_assistant",
+      "params": {
+        "id": "appr_payment_request",
+        "doc": "campaign_payment_request",
+        "approval_type": "payment_request"
+      },
+      "guidance": "Submit the payment request for approval, routed by its total including tax to the approval tier set in the policy. Do not split the amount and do not skip a tier because the case is urgent; the drafter does not approve it.",
+      "next": "decide_payment_request"
+    },
+    {
+      "id": "decide_payment_request",
+      "type": "decide_approval",
+      "role": "payment_request_approver",
+      "params": {
+        "approval": "appr_payment_request",
+        "decision": "payment_decision",
+        "reason": "payment_reason"
+      },
+      "guidance": "Review the payment request, the approved advertising plan and the budget position, then approve or reject the spending.",
+      "next": "notify_partner",
+      "on": {
+        "rejected": "stop_payment_rejected",
+        "pending": "wait_payment_request"
+      }
+    },
+    {
+      "id": "notify_partner",
+      "type": "notify",
+      "role": "marketing_assistant",
+      "params": {
+        "ref": "campaign_payment_request",
+        "to": "media_partner_contact_and_requesting_department",
+        "approval": "appr_payment_request"
+      },
+      "guidance": "Only after the payment request is approved, tell the media partner and the requesting department that the budget is approved and the broadcast schedule may be held, quoting the approved total. Flag instead of sending if the approval is not approved.",
+      "next": "close_advertising_plan"
+    },
+    {
+      "id": "close_advertising_plan",
+      "type": "update_status",
+      "role": "marketing_assistant",
+      "params": {
+        "table": "document",
+        "key": "advertising_plan",
+        "status": "Completed"
+      },
+      "guidance": "Close the advertising plan once the budget is approved and the partner has been told; change no other document status.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_advertising_list",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_advertising_list",
+        "approval": "appr_advertising_list"
+      }
+    },
+    {
+      "id": "wait_payment_request",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment_request",
+        "approval": "appr_payment_request"
+      }
+    },
+    {
+      "id": "stop_plan_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The channel list and broadcast schedule were rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advertising payment request was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advertising budget was approved, the partner was told and the plan was closed"
+      }
+    }
+  ]
+}

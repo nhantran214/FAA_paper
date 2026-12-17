@@ -1,0 +1,265 @@
+{
+  "id": "complaint",
+  "name": "Complaint",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "goods_inspector",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "complaint_handler",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "approval",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "remedy_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "complaint_remedy"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Customer complaint"
+      },
+      "next": "record_customer_complaint"
+    },
+    {
+      "id": "record_customer_complaint",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_complaint_letter",
+        "doc_type": "complaint",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The customer hands in the written complaint: items concerned, quantity, the defect or shortage, and what is asked for.",
+      "optional": true,
+      "next": "check_sales_reference"
+    },
+    {
+      "id": "check_sales_reference",
+      "type": "check",
+      "role": "complaint_handler",
+      "params": {
+        "expr": "complained_items_match_a_delivered_sales_document_of_this_customer",
+        "ref": "customer_complaint_letter",
+        "flag_reason": "The complained items or quantities do not match any sales order or sales invoice recorded for this customer",
+        "store": "reference_check"
+      },
+      "guidance": "Read the request and, if it is in the case file, the customer complaint letter. Look up the customer's sales orders and sales invoices and their lines in the records. Pass when every complained item and quantity appears on one of them; otherwise flag with the reason.",
+      "next": "check_claim_window"
+    },
+    {
+      "id": "check_claim_window",
+      "type": "check",
+      "role": "complaint_handler",
+      "params": {
+        "expr": "complaint_raised_within_the_claim_period_of_the_policy",
+        "ref": "customer_complaint_letter",
+        "flag_reason": "The complaint was raised after the claim period allowed by the policy",
+        "store": "window_check"
+      },
+      "guidance": "Compare the delivery or invoice date in the records with the complaint date in the request. Check it against the claim period in the policy articles. Flag when the period has passed.",
+      "next": "record_return_inspection"
+    },
+    {
+      "id": "record_return_inspection",
+      "type": "create_document",
+      "role": "goods_inspector",
+      "params": {
+        "doc": "return_inspection_report",
+        "doc_type": "inspection_report",
+        "event_kind": "INSPECTED"
+      },
+      "guidance": "The inspector writes down what was seen on the returned or photographed goods: quantity checked, defects found, and whether the goods can be resold.",
+      "optional": true,
+      "next": "compute_remedy_amount"
+    },
+    {
+      "id": "compute_remedy_amount",
+      "type": "compute_amount",
+      "role": "complaint_handler",
+      "params": {
+        "var": "remedy_amount",
+        "expr": "sum_of_line_amounts_of_the_complained_quantities_on_the_referenced_sales_document"
+      },
+      "guidance": "Take the unit prices and quantities of the complained items from the lines of the customer's sales order or sales invoice in the records. Multiply the accepted complained quantity by its line unit price and add the lines up. Use no price of your own.",
+      "next": "draft_complaint_assessment"
+    },
+    {
+      "id": "draft_complaint_assessment",
+      "type": "create_document",
+      "role": "complaint_handler",
+      "params": {
+        "doc": "complaint_assessment",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the assessment: complained items, quantities, the cause found, and the remedy proposed. Name the customer complaint letter and the return inspection report as source only when they are in the case file; a draft made from the request text alone has no source. Each line's unit price comes from the line of the referenced sales document, and the total from the amount computed in compute_remedy_amount; leave unit_price empty when no such price exists.",
+      "next": "request_remedy_approval"
+    },
+    {
+      "id": "request_remedy_approval",
+      "type": "request_approval",
+      "role": "complaint_handler",
+      "params": {
+        "id": "appr_complaint_remedy",
+        "doc": "complaint_assessment",
+        "approval_type": "complaint_remedy"
+      },
+      "guidance": "Submit the complaint assessment and the computed remedy amount for decision. State any flag raised in the earlier checks. The drafter does not decide.",
+      "next": "decide_remedy"
+    },
+    {
+      "id": "decide_remedy",
+      "type": "decide_approval",
+      "role": "remedy_approver",
+      "params": {
+        "approval": "appr_complaint_remedy",
+        "decision": "remedy_decision",
+        "reason": "remedy_decision_reason"
+      },
+      "guidance": "Review the assessment, the cause found and the remedy amount, then approve or reject the remedy.",
+      "next": "notify_customer",
+      "on": {
+        "rejected": "notify_refusal_flag",
+        "pending": "wait_remedy_decision"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "complaint_handler",
+      "params": {
+        "ref": "complaint_assessment",
+        "to": "customer",
+        "approval": "appr_complaint_remedy"
+      },
+      "guidance": "Send the customer the outcome and the agreed remedy only after the remedy approval is approved. Flag when the customer has no usable contact address in the records.",
+      "next": "close_assessment"
+    },
+    {
+      "id": "close_assessment",
+      "type": "update_status",
+      "role": "complaint_handler",
+      "params": {
+        "table": "document",
+        "key": "complaint_assessment",
+        "status": "Completed"
+      },
+      "guidance": "Close the complaint assessment once the customer has been told and the remedy is settled.",
+      "next": "finish"
+    },
+    {
+      "id": "notify_refusal_flag",
+      "type": "flag_exception",
+      "role": "complaint_handler",
+      "params": {
+        "ref": "complaint_assessment",
+        "reason": "The remedy was rejected; the customer must be answered by a person of the company"
+      },
+      "guidance": "Record the rejection and its stated reason so a person can answer the customer. Do not send anything outside.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_remedy_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_remedy",
+        "approval": "appr_complaint_remedy"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The remedy was rejected; the case file stops for a person to answer the customer"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The complaint was assessed, the remedy approved and the customer told"
+      }
+    }
+  ]
+}

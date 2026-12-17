@@ -1,0 +1,291 @@
+{
+  "id": "contract_approval",
+  "name": "Contract drafting and approval",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "legal_drafter",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "contract_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "rental_contract"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "counterparty",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract drafting and approval"
+      },
+      "optional": false,
+      "next": "receive_counterparty_paper"
+    },
+    {
+      "id": "receive_counterparty_paper",
+      "type": "record_external_fact",
+      "role": "counterparty",
+      "params": {
+        "doc": "counterparty_contract_paper",
+        "doc_type": [
+          "contract",
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The outside party hands in its own contract paper or quotation for the rental; record it as received with its parties, term, rented items, quantities, unit prices and total value. If the outside party handed in nothing, skip this step.",
+      "optional": true,
+      "next": "draft_contract"
+    },
+    {
+      "id": "draft_contract",
+      "type": "create_document",
+      "role": "legal_drafter",
+      "params": {
+        "doc": "contract",
+        "doc_type": [
+          "contract"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the rental contract from the request: parties, rental term, rented items and quantities, payment and deposit terms. If the counterparty contract paper is in the case file, name it as the source of this contract and take each line's unit price from the matching line of that paper; otherwise the contract is drafted from the request text alone and has no source, and each line's unit price is the item's unit_price from the item records. If an item is not in the records and no source line gives a price, leave unit_price empty. Never invent a price or a term.",
+      "optional": false,
+      "next": "check_counterparty"
+    },
+    {
+      "id": "check_counterparty",
+      "type": "check",
+      "role": "legal_drafter",
+      "params": {
+        "expr": "contract_counterparty_matches_a_registered_partner_with_same_tax_code_and_bank_account",
+        "ref": "contract",
+        "flag_reason": "The counterparty on the contract does not match a registered partner, or its tax code or bank account differs from the partner records"
+      },
+      "guidance": "Compare the counterparty named on the contract with the partner records: name, tax code, bank and account number. Flag the contract and state the difference if there is no match or any detail differs.",
+      "optional": false,
+      "next": "check_contract_lines"
+    },
+    {
+      "id": "check_contract_lines",
+      "type": "check",
+      "role": "legal_drafter",
+      "params": {
+        "expr": "every_contract_line_has_quantity_and_unit_price_and_matches_the_items_asked_for_in_the_request",
+        "ref": "contract",
+        "flag_reason": "A contract line has no quantity or no unit price, or the items and quantities differ from what the request asked for"
+      },
+      "guidance": "Check each contract line against the request: item, quantity, rental term and unit price. Flag the contract if a quantity or unit price is missing, or if an item or quantity differs from the request.",
+      "optional": false,
+      "next": "compute_contract_value"
+    },
+    {
+      "id": "compute_contract_value",
+      "type": "compute_amount",
+      "role": "legal_drafter",
+      "params": {
+        "var": "contract_value_incl_vat",
+        "expr": "sum(contract_line.quantity * contract_line.unit_price) * (1 + statutory_vat_rate)"
+      },
+      "guidance": "Add up the contract lines and apply the statutory value added tax rate from the policy to obtain the total contract value including tax. Use only amounts from the contract lines and the rate in the policy.",
+      "optional": false,
+      "next": "check_budget"
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "legal_drafter",
+      "params": {
+        "expr": "contract_value_incl_vat <= budget_limit - spent",
+        "ref": "contract",
+        "flag_reason": "The contract value including tax exceeds the remaining budget of the period",
+        "store": "budget_check_result"
+      },
+      "guidance": "Read the budget record of the department for the contract period and compare the remaining amount (limit minus spent) with contract_value_incl_vat. Flag the contract and state both amounts if the value exceeds what is left.",
+      "optional": false,
+      "next": "request_contract_approval"
+    },
+    {
+      "id": "request_contract_approval",
+      "type": "request_approval",
+      "role": "legal_drafter",
+      "params": {
+        "id": "appr_rental_contract",
+        "doc": "contract",
+        "approval_type": [
+          "rental_contract"
+        ]
+      },
+      "guidance": "Submit the contract for approval, choosing the approver tier in the policy that fits contract_value_incl_vat, and attach the value, the budget check result and any flag raised. The role that drafted and submitted the contract does not approve it.",
+      "optional": false,
+      "next": "decide_contract"
+    },
+    {
+      "id": "decide_contract",
+      "type": "decide_approval",
+      "role": "contract_approver",
+      "params": {
+        "approval": "appr_rental_contract",
+        "decision": "contract_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The approver of the tier set by the policy reviews the contract, its value including tax and any flag, then approves or rejects it.",
+      "optional": false,
+      "next": "notify_counterparty",
+      "on": {
+        "approved": "notify_counterparty",
+        "rejected": "check_no_deposit_paid",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "notify_counterparty",
+      "type": "notify",
+      "role": "legal_drafter",
+      "params": {
+        "ref": "contract",
+        "to": "counterparty",
+        "approval": "appr_rental_contract"
+      },
+      "guidance": "Only after the contract approval is approved, tell the counterparty in writing that the contract is approved and give the place and time for signing and the deposit terms taken from the contract. Flag instead of sending if the approval is not approved.",
+      "optional": false,
+      "next": "close_contract"
+    },
+    {
+      "id": "close_contract",
+      "type": "update_status",
+      "role": "legal_drafter",
+      "params": {
+        "table": "document",
+        "key": "contract",
+        "status": "Completed"
+      },
+      "guidance": "Once the approved contract has been signed and the counterparty has been told, close the contract record as completed. Do not change an approved contract to any other status.",
+      "optional": false,
+      "next": "stop_done"
+    },
+    {
+      "id": "check_no_deposit_paid",
+      "type": "check",
+      "role": "legal_drafter",
+      "params": {
+        "expr": "no_payment_or_deposit_recorded_against_the_contract",
+        "ref": "contract",
+        "flag_reason": "A deposit or payment was already made against a contract that was not approved and must be recovered"
+      },
+      "guidance": "Search the payment records for any deposit or payment linked to the contract. Flag the contract and state the amount and date if any money has already gone out, so that it can be recovered.",
+      "optional": false,
+      "next": "cancel_contract"
+    },
+    {
+      "id": "cancel_contract",
+      "type": "update_status",
+      "role": "legal_drafter",
+      "params": {
+        "table": "document",
+        "key": "contract",
+        "status": "Cancelled"
+      },
+      "guidance": "Set the rejected contract to cancelled so that no signing and no deposit can follow, and leave the cancellation reason from the decision in the record.",
+      "optional": false,
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_contract",
+        "approval": "appr_rental_contract"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The contract was approved, the counterparty was told and the contract record was closed"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The contract was rejected and cancelled before signing; the case file stops"
+      },
+      "optional": false
+    }
+  ]
+}

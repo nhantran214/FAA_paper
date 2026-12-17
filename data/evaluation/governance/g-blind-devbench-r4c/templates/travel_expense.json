@@ -1,0 +1,308 @@
+{
+  "id": "travel_expense",
+  "name": "Travel expenses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "traveller",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "receipt_issuer",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "expense_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "reconcile",
+          "flag",
+          "update_status",
+          "request_approval",
+          "pay",
+          "notify",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "kb_article",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "expense_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "travel_expense_reimbursement"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Travel expenses"
+      },
+      "next": "submit_claim"
+    },
+    {
+      "id": "submit_claim",
+      "type": "create_document",
+      "role": "traveller",
+      "params": {
+        "doc": "travel_expense_claim",
+        "doc_type": [
+          "travel_expense_claim"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The traveller writes up the trip they made: dates, destination, purpose, and one line per expense with its amount and currency.",
+      "optional": true,
+      "next": "record_receipts"
+    },
+    {
+      "id": "record_receipts",
+      "type": "record_external_fact",
+      "role": "receipt_issuer",
+      "params": {
+        "doc": "cash_receipt",
+        "doc_type": [
+          "cash_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The receipts handed over by the merchants, hotels and carriers enter the case file as issued, with date, merchant and amount.",
+      "optional": true,
+      "next": "check_policy"
+    },
+    {
+      "id": "check_policy",
+      "type": "check",
+      "role": "expense_assistant",
+      "params": {
+        "expr": "every_expense_line_within_travel_policy_limit_and_dated_inside_the_trip",
+        "ref": "travel_expense_claim",
+        "flag_reason": "An expense line exceeds the travel policy limit or falls outside the trip dates",
+        "store": "policy_check_result"
+      },
+      "guidance": "Read the travel policy article and the expense lines of the travel expense claim, or of the request text if no claim was filed. Compare each line's amount against the limit for its category and its date against the trip dates. Flag when a line is over the limit, outside the trip dates, or has no date.",
+      "next": "reconcile_receipts",
+      "on": {
+        "pass": "reconcile_receipts",
+        "flag": "flag_policy_breach"
+      }
+    },
+    {
+      "id": "flag_policy_breach",
+      "type": "flag_exception",
+      "role": "expense_assistant",
+      "params": {
+        "ref": "travel_expense_claim",
+        "reason": "Expense lines outside the travel policy; accounting review needed before reimbursement"
+      },
+      "guidance": "Record the exception, listing each line that breaks the policy with its amount, date and category, and stop the automatic handling.",
+      "next": "stop_flagged"
+    },
+    {
+      "id": "reconcile_receipts",
+      "type": "reconcile",
+      "role": "expense_assistant",
+      "params": {
+        "doc": "travel_expense_claim",
+        "ordered": "expense lines claimed in the travel expense claim, or in the request text when no claim was filed",
+        "received": "amounts of the recorded cash receipts"
+      },
+      "guidance": "Match each claimed expense line to a recorded cash receipt by date, merchant and amount. Note lines with no receipt and receipts with no matching line; do not change any amount.",
+      "next": "compute_total"
+    },
+    {
+      "id": "compute_total",
+      "type": "compute_amount",
+      "role": "expense_assistant",
+      "params": {
+        "var": "reimbursable_total",
+        "expr": "sum of the matched expense line amounts plus the per-diem amounts set by the travel policy for the trip days"
+      },
+      "guidance": "Add up only the expense lines backed by a recorded receipt, plus per-diem amounts taken from the travel policy for the trip days. Use no amount that is not in the records or the policy.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "expense_assistant",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": [
+          "payment_request"
+        ]
+      },
+      "guidance": "Draft the reimbursement payment request for the traveller. Name the travel expense claim as its source when the claim is in the case file; a request drafted from the request text alone has no source. Each line's unit price is the amount of the matching line of the travel expense claim or of the recorded cash receipt, and the per-diem and total lines take the amount computed in compute_total. Leave unit_price empty on any line with no such amount.",
+      "next": "request_reimbursement_approval"
+    },
+    {
+      "id": "request_reimbursement_approval",
+      "type": "request_approval",
+      "role": "expense_assistant",
+      "params": {
+        "id": "appr_travel_reimbursement",
+        "doc": "payment_request",
+        "approval_type": [
+          "travel_expense_reimbursement"
+        ]
+      },
+      "guidance": "Send the payment request for decision under the policy, attaching the reconciliation result and the computed total; the drafter does not decide it.",
+      "next": "decide_reimbursement"
+    },
+    {
+      "id": "decide_reimbursement",
+      "type": "decide_approval",
+      "role": "expense_approver",
+      "params": {
+        "approval": "appr_travel_reimbursement",
+        "decision": "reimbursement_decision",
+        "reason": "reason for the decision"
+      },
+      "guidance": "Review the payment request against the claim, the receipts and the travel policy, then approve or reject the reimbursement.",
+      "next": "pay_traveller",
+      "on": {
+        "approved": "pay_traveller",
+        "rejected": "cancel_payment_request",
+        "pending": "wait_decision"
+      }
+    },
+    {
+      "id": "pay_traveller",
+      "type": "pay",
+      "role": "expense_assistant",
+      "params": {
+        "id": "pay_travel_reimbursement",
+        "request": "payment_request",
+        "approval": "appr_travel_reimbursement",
+        "payee_account": "the traveller's registered bank account"
+      },
+      "guidance": "Pay the approved amount of the payment request to the traveller's registered account only after the approval is approved. Flag and pay nothing if the account is missing or the amount differs from the approved one.",
+      "next": "notify_traveller"
+    },
+    {
+      "id": "notify_traveller",
+      "type": "notify",
+      "role": "expense_assistant",
+      "params": {
+        "ref": "payment_request",
+        "to": "traveller",
+        "approval": "appr_travel_reimbursement"
+      },
+      "guidance": "Tell the traveller the reimbursed amount, the payment date and any claimed line that was not reimbursed. Send only after the approval is approved.",
+      "next": "close_payment_request"
+    },
+    {
+      "id": "close_payment_request",
+      "type": "update_status",
+      "role": "expense_assistant",
+      "params": {
+        "table": "document",
+        "key": "payment_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the payment request once the money has gone out and the traveller has been told.",
+      "next": "finish"
+    },
+    {
+      "id": "cancel_payment_request",
+      "type": "update_status",
+      "role": "expense_assistant",
+      "params": {
+        "table": "document",
+        "key": "payment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "Cancel the rejected payment request and leave the rejection reason in the record; pay nothing.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_reimbursement",
+        "approval": "appr_travel_reimbursement"
+      }
+    },
+    {
+      "id": "stop_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The claim breaks the travel policy; the case file is stopped for accounting review"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The reimbursement was rejected; the case file is stopped"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The travel expenses were reimbursed and the traveller was told"
+      }
+    }
+  ]
+}

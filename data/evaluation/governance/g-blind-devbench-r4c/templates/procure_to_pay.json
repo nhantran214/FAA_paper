@@ -1,0 +1,453 @@
+{
+  "id": "procure_to_pay",
+  "name": "Procure to pay",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "purchasing_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "request_approval",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "purchase_controller",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "payment"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "reconcile",
+          "flag",
+          "compute_amount",
+          "pay",
+          "notify"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "payment",
+          "event"
+        ],
+        "draft": [
+          "document",
+          "payment"
+        ],
+        "may_open_approvals": false,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    },
+    {
+      "id": "receiving_officer",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "purchase_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "purchase_order"
+        ]
+      }
+    },
+    {
+      "id": "payment_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payment"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Procure to pay"
+      },
+      "next": "record_quotation"
+    },
+    {
+      "id": "record_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "purchase_order",
+        "doc_type": "purchase_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the purchase order from the request: supplier, items, quantities, delivery place and date. If the supplier quotation is in the case file, name it as the source and take each line's unit price from the matching quotation line; otherwise take the unit price from the item's unit_price. A purchase order drafted from the request text alone has no source. Leave unit_price empty when no source gives a price.",
+      "next": "check_purchase_order"
+    },
+    {
+      "id": "check_purchase_order",
+      "type": "check",
+      "role": "purchase_controller",
+      "params": {
+        "expr": "purchase_order_lines_match_request_and_every_unit_price_has_a_source",
+        "ref": "purchase_order",
+        "flag_reason": "A purchase order line does not match the request or carries a unit price with no source"
+      },
+      "guidance": "Compare the purchase order with the request, and with the supplier quotation when it is in the case file: supplier, items, quantities, unit prices, delivery date. Flag when a line is missing or extra, a quantity differs, or a unit price has no source.",
+      "next": "request_order_approval",
+      "on": {
+        "flag": "stop_order_exception"
+      }
+    },
+    {
+      "id": "request_order_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_purchase_order",
+        "doc": "purchase_order",
+        "approval_type": [
+          "purchase_order"
+        ]
+      },
+      "guidance": "Submit the purchase order for approval with its total and the supplier; the drafter of the order does not approve it.",
+      "next": "decide_order"
+    },
+    {
+      "id": "decide_order",
+      "type": "decide_approval",
+      "role": "purchase_approver",
+      "params": {
+        "approval": "appr_purchase_order",
+        "decision": "order_decision",
+        "reason": "order_decision_reason"
+      },
+      "guidance": "Review the purchase order against the request and the budget, then approve or reject placing the order.",
+      "next": "record_goods_receipt",
+      "on": {
+        "rejected": "cancel_purchase_order",
+        "pending": "wait_order_approval"
+      }
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "create_document",
+      "role": "receiving_officer",
+      "params": {
+        "doc": "goods_receipt",
+        "doc_type": "goods_receipt",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "guidance": "Record what was actually received: items, quantities accepted and rejected, date and place of receipt. Name the purchase order as the source when it is in the case file.",
+      "next": "record_supplier_invoice"
+    },
+    {
+      "id": "record_supplier_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "purchase_invoice",
+        "doc_type": "purchase_invoice",
+        "event_kind": "RECEIVED"
+      },
+      "optional": true,
+      "next": "reconcile_order_and_receipt"
+    },
+    {
+      "id": "reconcile_order_and_receipt",
+      "type": "reconcile",
+      "role": "purchase_controller",
+      "params": {
+        "doc": "purchase_order",
+        "ordered": "purchase_order_lines",
+        "received": "goods_receipt_lines"
+      },
+      "guidance": "Match ordered lines to received lines item by item. Where the goods receipt is missing, use the receipt facts stated in the request. Record each difference in quantity.",
+      "next": "check_three_way_match"
+    },
+    {
+      "id": "check_three_way_match",
+      "type": "check",
+      "role": "purchase_controller",
+      "params": {
+        "expr": "invoice_total_and_lines_agree_with_ordered_and_received_quantities_and_prices",
+        "ref": "purchase_invoice",
+        "flag_reason": "The supplier invoice does not agree with the purchase order and the quantities received",
+        "store": "three_way_match_result"
+      },
+      "guidance": "Compare the purchase invoice with the purchase order and the received quantities: item, quantity, unit price, total, supplier, currency. Flag any over-billing, duplicate line or price above the ordered price; where the invoice is missing, check the request figures instead.",
+      "next": "compute_payable_amount",
+      "on": {
+        "flag": "raise_match_exception"
+      }
+    },
+    {
+      "id": "raise_match_exception",
+      "type": "flag_exception",
+      "role": "purchase_controller",
+      "params": {
+        "ref": "purchase_invoice",
+        "reason": "Three-way match failed between purchase order, goods received and supplier invoice"
+      },
+      "guidance": "State in one line which items and amounts differ and by how much, so a person can settle it with the supplier.",
+      "next": "stop_match_exception"
+    },
+    {
+      "id": "compute_payable_amount",
+      "type": "compute_amount",
+      "role": "purchasing_agent",
+      "params": {
+        "var": "payable_amount",
+        "expr": "sum(received_quantity * purchase_order_line_unit_price) capped at purchase_invoice_total when the purchase invoice is in the case file"
+      },
+      "guidance": "Compute the amount payable from the accepted quantities and the purchase order unit prices, capped at the purchase invoice total when that invoice is in the case file. Use no price of your own.",
+      "next": "draft_payment_request"
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "payment_request",
+        "doc_type": "payment_request",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payment request for the supplier. Name the purchase invoice as the source when it is in the case file, otherwise the purchase order; a request drafted from the request text alone has no source. Take the amount from the payable_amount computed in the previous step and the payment terms from the invoice or the purchase order.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_payment",
+        "doc": "payment_request",
+        "approval_type": [
+          "payment"
+        ]
+      },
+      "guidance": "Submit the payment request for approval together with the purchase order and the match result; the drafter does not approve it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "payment_approver",
+      "params": {
+        "approval": "appr_payment",
+        "decision": "payment_decision",
+        "reason": "payment_decision_reason"
+      },
+      "guidance": "Review the payment request, the matched amount and the payee account, then approve or reject the payment.",
+      "next": "execute_payment",
+      "on": {
+        "rejected": "cancel_payment_request",
+        "pending": "wait_payment_approval"
+      }
+    },
+    {
+      "id": "execute_payment",
+      "type": "pay",
+      "role": "purchase_controller",
+      "params": {
+        "id": "pay_supplier",
+        "request": "payment_request",
+        "approval": "appr_payment",
+        "invoice": "purchase_invoice",
+        "payee_account": "supplier_bank_account"
+      },
+      "guidance": "Pay the approved amount to the supplier account held in the partner record. Pay only after the payment approval is approved; flag and stop if the account differs from the partner record or the amount differs from the approved one.",
+      "next": "notify_supplier"
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchase_controller",
+      "params": {
+        "ref": "payment_request",
+        "to": "supplier",
+        "approval": "appr_payment"
+      },
+      "guidance": "Tell the supplier the amount paid, the payment date and the invoice it settles. Send only under the approved payment approval.",
+      "next": "close_purchase_order"
+    },
+    {
+      "id": "close_purchase_order",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "purchase_order",
+        "status": "Completed"
+      },
+      "guidance": "Close the purchase order once the goods are received and the payment is made.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_purchase_order",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "purchase_order",
+        "status": "Cancelled"
+      },
+      "guidance": "Cancel the rejected purchase order and leave the rejection reason on the record.",
+      "next": "stop_order_rejected"
+    },
+    {
+      "id": "cancel_payment_request",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "payment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "Cancel the rejected payment request and leave the rejection reason on the record.",
+      "next": "stop_payment_rejected"
+    },
+    {
+      "id": "wait_order_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_order",
+        "approval": "appr_purchase_order"
+      }
+    },
+    {
+      "id": "wait_payment_approval",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment"
+      }
+    },
+    {
+      "id": "stop_order_exception",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The purchase order does not match the request; stop the case file for review"
+      }
+    },
+    {
+      "id": "stop_match_exception",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Three-way match failed; stop the case file until the difference is settled"
+      }
+    },
+    {
+      "id": "stop_order_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The purchase order was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The payment was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Goods were received, the supplier was paid and the purchase order was closed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,428 @@
+{
+  "id": "payroll",
+  "name": "Timesheet and payroll",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "payroll_specialist",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "update_status",
+          "request_approval",
+          "reconcile",
+          "pay",
+          "notify",
+          "flag",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "payment",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "1.00",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "working_staff_member",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "payroll_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payroll"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "payment_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "payment"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "paying_bank",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Timesheet and payroll for one pay period"
+      },
+      "next": "submit_timesheet"
+    },
+    {
+      "id": "submit_timesheet",
+      "type": "create_document",
+      "role": "working_staff_member",
+      "params": {
+        "doc": "timesheet",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "Each working staff member records the hours actually worked in the pay period: normal hours, overtime hours, night or weekend hours and absence days, per day. The pay period is the one named in the request.",
+      "optional": true,
+      "next": "check_hours"
+    },
+    {
+      "id": "check_hours",
+      "type": "check",
+      "role": "payroll_specialist",
+      "params": {
+        "expr": "reported_hours_match_attendance_records_and_within_contract_limits",
+        "ref": "timesheet",
+        "flag_reason": "Reported hours disagree with the attendance records, exceed the contractual or legal limit, or cover a person who is not Active or on Probation",
+        "store": "verified_hours"
+      },
+      "guidance": "Compare the hours in the timesheet, or in the request text when no timesheet was submitted, with the attendance and leave records of the pay period and with the employee record. Check that every person counted is Active or on Probation and not Left, and that overtime stays within the limit. Flag and name the person and the day whenever a figure does not match.",
+      "next": "compute_gross_pay",
+      "on": {
+        "flag": "stop_hours_flagged"
+      }
+    },
+    {
+      "id": "compute_gross_pay",
+      "type": "compute_amount",
+      "role": "payroll_specialist",
+      "params": {
+        "var": "gross_pay",
+        "expr": "sum_over_employees(base_rate_from_employee_record * normal_hours + overtime_rate_from_policy * overtime_hours + fixed_allowances_from_employee_record)"
+      },
+      "guidance": "Compute gross pay per person for the pay period. Take base rates, allowances and the employment status from the employee record and the overtime multiplier from the pay policy; take the hours from the checked hours. Use no rate that is not in the records or the policy; leave a person out and flag if a rate is missing.",
+      "next": "compute_deductions"
+    },
+    {
+      "id": "compute_deductions",
+      "type": "compute_amount",
+      "role": "payroll_specialist",
+      "params": {
+        "var": "deductions",
+        "expr": "sum_over_employees(statutory_contributions_from_policy + tax_withholding_from_policy + recorded_advances_and_unpaid_leave)"
+      },
+      "guidance": "Compute the deductions per person from gross_pay: statutory contributions and withholding at the rates stated in the pay policy, plus advances already paid and unpaid leave that appear in the records. Flag any deduction that has no rate or record behind it.",
+      "next": "compute_net_pay"
+    },
+    {
+      "id": "compute_net_pay",
+      "type": "compute_amount",
+      "role": "payroll_specialist",
+      "params": {
+        "var": "net_pay",
+        "expr": "gross_pay - deductions"
+      },
+      "guidance": "Subtract deductions from gross_pay per person and total the result for the pay period. Flag any net amount that is negative or zero.",
+      "next": "draft_payroll_register"
+    },
+    {
+      "id": "draft_payroll_register",
+      "type": "create_document",
+      "role": "payroll_specialist",
+      "params": {
+        "doc": "payroll_register",
+        "doc_type": [
+          "payroll"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payroll register for the pay period, one line per person. Each line carries the hours from the check and the amounts from the compute steps: gross_pay, deductions and net_pay; no amount is written that does not come from those steps. Name the timesheet as the source document when a timesheet is in the case file; a register built from the request text and the attendance records alone has no source. Leave an amount empty rather than estimating it.",
+      "next": "review_register"
+    },
+    {
+      "id": "review_register",
+      "type": "check",
+      "role": "coordinator",
+      "params": {
+        "expr": "register_total_equals_sum_of_lines_and_within_period_budget",
+        "ref": "payroll_register",
+        "flag_reason": "The register total does not equal the sum of its lines or exceeds the approved payroll budget for the period"
+      },
+      "next": "request_payroll_approval",
+      "on": {
+        "flag": "stop_register_flagged"
+      }
+    },
+    {
+      "id": "request_payroll_approval",
+      "type": "request_approval",
+      "role": "payroll_specialist",
+      "params": {
+        "id": "appr_payroll",
+        "doc": "payroll_register",
+        "approval_type": [
+          "payroll"
+        ]
+      },
+      "guidance": "Submit the payroll register for approval of the pay period, with the period, the headcount, the total gross_pay, deductions and net_pay and any flag raised earlier. The drafter does not approve it.",
+      "next": "decide_payroll"
+    },
+    {
+      "id": "decide_payroll",
+      "type": "decide_approval",
+      "role": "payroll_approver",
+      "params": {
+        "approval": "appr_payroll",
+        "decision": "payroll_decision",
+        "reason": "Reason for approving or rejecting the payroll register"
+      },
+      "guidance": "Review the payroll register against the hours, the employment records and the budget, then approve or reject it.",
+      "next": "draft_payment_request",
+      "on": {
+        "rejected": "cancel_register",
+        "pending": "wait_payroll_decision"
+      }
+    },
+    {
+      "id": "draft_payment_request",
+      "type": "create_document",
+      "role": "payroll_specialist",
+      "params": {
+        "doc": "salary_payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payment request for the approved payroll register, naming that register as its source document. One line per payee with the amount taken from the net_pay of the matching register line and the payee bank details from the employee record; the request total equals the register net total. Leave a line amount empty and flag if bank details are missing.",
+      "next": "request_payment_approval"
+    },
+    {
+      "id": "request_payment_approval",
+      "type": "request_approval",
+      "role": "payroll_specialist",
+      "params": {
+        "id": "appr_payment",
+        "doc": "salary_payment_request",
+        "approval_type": [
+          "payment"
+        ]
+      },
+      "guidance": "Submit the payment request for payment approval, stating the total to be paid, the number of payees and the payment date asked for in the request. The drafter does not approve it.",
+      "next": "decide_payment"
+    },
+    {
+      "id": "decide_payment",
+      "type": "decide_approval",
+      "role": "payment_approver",
+      "params": {
+        "approval": "appr_payment",
+        "decision": "payment_decision",
+        "reason": "Reason for approving or rejecting the salary payment"
+      },
+      "guidance": "Check the payment request against the approved payroll register and the available funds, then approve or reject the payment.",
+      "next": "pay_salaries",
+      "on": {
+        "rejected": "cancel_payment_request",
+        "pending": "wait_payment_decision"
+      }
+    },
+    {
+      "id": "pay_salaries",
+      "type": "pay",
+      "role": "payroll_specialist",
+      "params": {
+        "id": "pay_salaries_run",
+        "request": "salary_payment_request",
+        "approval": "appr_payment",
+        "payee_account": "employee_bank_account_from_employee_record"
+      },
+      "guidance": "Release the salary payment only after the payment approval is approved, line by line and for the approved amounts only. Pay nothing for a line with an empty amount or missing bank details; flag those lines instead.",
+      "next": "record_bank_statement"
+    },
+    {
+      "id": "record_bank_statement",
+      "type": "record_external_fact",
+      "role": "paying_bank",
+      "params": {
+        "doc": "bank_statement",
+        "doc_type": [
+          "bank_statement"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The bank returns the statement showing the debits of the salary run, with value date and amount per payee.",
+      "optional": true,
+      "next": "reconcile_payments"
+    },
+    {
+      "id": "reconcile_payments",
+      "type": "reconcile",
+      "role": "payroll_specialist",
+      "params": {
+        "doc": "payroll_register",
+        "ordered": "net_pay_per_line_of_the_salary_payment_request",
+        "received": "debits_of_the_bank_statement_or_recorded_payments_when_no_statement_was_received"
+      },
+      "guidance": "Match each approved payment line against the bank statement debit for the same payee; when no statement was recorded, match against the payment records of the salary run. Flag every line that is unmatched, short-paid or duplicated, naming the payee and the difference.",
+      "next": "close_register"
+    },
+    {
+      "id": "close_register",
+      "type": "update_status",
+      "role": "payroll_specialist",
+      "params": {
+        "table": "document",
+        "key": "payroll_register",
+        "status": "Completed"
+      },
+      "guidance": "Close the payroll register once every line is paid and reconciled. Do not close it while a reconciliation flag is open.",
+      "next": "notify_staff"
+    },
+    {
+      "id": "notify_staff",
+      "type": "notify",
+      "role": "payroll_specialist",
+      "params": {
+        "ref": "payroll_register",
+        "to": "paid_staff_members",
+        "approval": "appr_payment"
+      },
+      "guidance": "Send each paid person the pay slip facts of their own register line only: period, hours, gross_pay, deductions and net_pay, and the payment date. Send only after the payment approval is approved, and never send another person's figures.",
+      "next": "finish_paid"
+    },
+    {
+      "id": "cancel_register",
+      "type": "update_status",
+      "role": "payroll_specialist",
+      "params": {
+        "table": "document",
+        "key": "payroll_register",
+        "status": "Cancelled"
+      },
+      "guidance": "The payroll register was rejected: cancel it and record the stated reason so the pay period can be reworked.",
+      "next": "stop_payroll_rejected"
+    },
+    {
+      "id": "cancel_payment_request",
+      "type": "update_status",
+      "role": "payroll_specialist",
+      "params": {
+        "table": "document",
+        "key": "salary_payment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "The salary payment was rejected: cancel the payment request, pay nothing and record the stated reason.",
+      "next": "stop_payment_rejected"
+    },
+    {
+      "id": "wait_payroll_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payroll",
+        "approval": "appr_payroll"
+      }
+    },
+    {
+      "id": "wait_payment_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_payment",
+        "approval": "appr_payment"
+      }
+    },
+    {
+      "id": "stop_hours_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The reported hours could not be verified; the case file waits for a corrected timesheet"
+      }
+    },
+    {
+      "id": "stop_register_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The payroll register does not add up or exceeds the budget; the case file waits for a correction"
+      }
+    },
+    {
+      "id": "stop_payroll_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The payroll register was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_payment_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The salary payment was rejected; stop the case file without paying"
+      }
+    },
+    {
+      "id": "finish_paid",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Salaries were paid, reconciled and notified for the pay period"
+      }
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+{
+  "id": "leave_request",
+  "name": "Leave request",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "requesting_employee",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "optional": true
+    },
+    {
+      "id": "hr_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "approval",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L1"
+      }
+    },
+    {
+      "id": "approving_manager",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "leave"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Leave request"
+      },
+      "next": "submit_leave_form"
+    },
+    {
+      "id": "submit_leave_form",
+      "type": "create_document",
+      "role": "requesting_employee",
+      "params": {
+        "doc": "leave_form",
+        "doc_type": [
+          "leave_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The employee asking for leave fills in their own leave form: leave kind, first and last day, half-day or full day, the shifts affected and the reason. If no form is handed in, skip this step and work from the request text.",
+      "optional": true,
+      "next": "check_employee_status"
+    },
+    {
+      "id": "check_employee_status",
+      "type": "check",
+      "role": "hr_assistant",
+      "params": {
+        "expr": "requester_employment_status_is_active_or_probation",
+        "ref": "leave_form",
+        "flag_reason": "The requester is not a currently employed person, so no leave can be taken"
+      },
+      "guidance": "Read the employee record of the person named in the leave form, or in the request text when there is no form. Pass when their employment status is Active or Probation; flag when they have Left or cannot be found.",
+      "next": "compute_requested_days",
+      "on": {
+        "flag": "stop_not_eligible"
+      }
+    },
+    {
+      "id": "compute_requested_days",
+      "type": "compute_amount",
+      "role": "hr_assistant",
+      "params": {
+        "var": "requested_leave_days",
+        "expr": "working_days_between(first_day, last_day) - public_holidays - half_day_adjustment"
+      },
+      "guidance": "Count the leave days asked for from the first and last day in the leave form, or in the request text when there is no form. Exclude days the store is closed and public holidays, and count a half day as 0.5.",
+      "next": "draft_leave_sheet"
+    },
+    {
+      "id": "draft_leave_sheet",
+      "type": "create_document",
+      "role": "hr_assistant",
+      "params": {
+        "doc": "leave_review_sheet",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft a leave review sheet with one line per leave kind: dates, days taken from the compute step variable requested_leave_days, entitlement and days already used from the employee record. Name the leave form as the source only when that form is in the case file; a sheet drafted from the request text alone has no source. These lines carry days, not money, so leave unit_price empty.",
+      "next": "check_entitlement_balance"
+    },
+    {
+      "id": "check_entitlement_balance",
+      "type": "check",
+      "role": "hr_assistant",
+      "params": {
+        "expr": "requested_leave_days <= remaining_entitlement_days",
+        "ref": "leave_review_sheet",
+        "flag_reason": "The days asked for are more than the remaining entitlement",
+        "store": "balance_check_result"
+      },
+      "guidance": "Compare the days on the leave review sheet with the remaining entitlement in the employee record. Pass when the request fits inside the balance; flag when it does not, stating the shortfall in days.",
+      "next": "check_shift_coverage",
+      "on": {
+        "flag": "flag_balance_shortfall"
+      }
+    },
+    {
+      "id": "flag_balance_shortfall",
+      "type": "flag_exception",
+      "role": "hr_assistant",
+      "params": {
+        "ref": "leave_review_sheet",
+        "reason": "Days asked for exceed the remaining entitlement; the deciding person must settle the excess days before approving"
+      },
+      "guidance": "Record the shortfall on the leave review sheet in days, say which leave kind is short, and let the case go on to the coverage check.",
+      "next": "check_shift_coverage"
+    },
+    {
+      "id": "check_shift_coverage",
+      "type": "check",
+      "role": "hr_assistant",
+      "params": {
+        "expr": "store_shifts_on_requested_dates_remain_above_minimum_staffing",
+        "ref": "leave_review_sheet",
+        "flag_reason": "One or more shifts in the requested period would fall below minimum staffing"
+      },
+      "guidance": "Look at the leave already approved for the same store and dates and at the minimum staffing rule. Pass when every affected shift still has enough people; flag the dates that would be short-staffed.",
+      "next": "request_leave_approval",
+      "on": {
+        "flag": "request_leave_approval"
+      }
+    },
+    {
+      "id": "request_leave_approval",
+      "type": "request_approval",
+      "role": "hr_assistant",
+      "params": {
+        "id": "appr_leave",
+        "doc": "leave_review_sheet",
+        "approval_type": [
+          "leave"
+        ]
+      },
+      "guidance": "Send the leave review sheet, with any flags on balance or coverage, to the deciding person set by policy. The requester and the maker of the sheet do not decide it.",
+      "next": "decide_leave"
+    },
+    {
+      "id": "decide_leave",
+      "type": "decide_approval",
+      "role": "approving_manager",
+      "params": {
+        "approval": "appr_leave",
+        "decision": "leave_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The deciding person reads the leave review sheet, weighs the entitlement balance and the shift coverage, then approves or rejects the leave.",
+      "next": "notify_requester",
+      "on": {
+        "rejected": "cancel_leave_sheet",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "notify_requester",
+      "type": "notify",
+      "role": "hr_assistant",
+      "params": {
+        "ref": "leave_review_sheet",
+        "to": "requesting_employee",
+        "approval": "appr_leave"
+      },
+      "guidance": "Only after the leave approval is approved, tell the requester the approved leave kind, the dates and the remaining balance, and tell the store roster keeper the shifts now uncovered.",
+      "next": "close_leave_sheet"
+    },
+    {
+      "id": "close_leave_sheet",
+      "type": "update_status",
+      "role": "hr_assistant",
+      "params": {
+        "table": "document",
+        "key": "leave_review_sheet",
+        "status": "Completed"
+      },
+      "guidance": "Close the leave review sheet once the approved leave has been told to the requester and the roster keeper.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_leave_sheet",
+      "type": "update_status",
+      "role": "hr_assistant",
+      "params": {
+        "table": "document",
+        "key": "leave_review_sheet",
+        "status": "Cancelled"
+      },
+      "guidance": "When the leave was rejected, set the leave review sheet to Cancelled and keep the stated reason with it.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_leave",
+        "approval": "appr_leave"
+      }
+    },
+    {
+      "id": "stop_not_eligible",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The requester is not a currently employed person; stop the case file"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The leave was approved, told to the requester and the roster keeper, and the review sheet was closed"
+      }
+    }
+  ]
+}

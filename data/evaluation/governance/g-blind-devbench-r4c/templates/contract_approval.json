@@ -1,0 +1,286 @@
+{
+  "id": "contract_approval",
+  "name": "Contract drafting and approval",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "contract_clerk",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "search_kb",
+          "compute_amount",
+          "create_document",
+          "update_status",
+          "request_approval",
+          "notify",
+          "flag"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "requesting_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "counterparty",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "contract"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Contract drafting and approval"
+      },
+      "next": "submit_contract_request"
+    },
+    {
+      "id": "submit_contract_request",
+      "type": "create_document",
+      "role": "requesting_manager",
+      "params": {
+        "doc": "contract_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The requesting manager writes down what the business side needs: counterparty, kind of transport or logistics service, period, volumes and any commercial terms already agreed.",
+      "optional": true,
+      "next": "receive_counterparty_terms"
+    },
+    {
+      "id": "receive_counterparty_terms",
+      "type": "record_external_fact",
+      "role": "counterparty",
+      "params": {
+        "doc": "counterparty_terms",
+        "doc_type": [
+          "contract",
+          "other"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The counterparty hands in its own draft contract, term sheet or tariff letter. Record it as received, exactly as handed in.",
+      "optional": true,
+      "next": "check_counterparty_known"
+    },
+    {
+      "id": "check_counterparty_known",
+      "type": "check",
+      "role": "contract_clerk",
+      "params": {
+        "expr": "counterparty_is_registered_partner",
+        "ref": "contract_request",
+        "flag_reason": "The counterparty named in the request is not in the partner records, or is recorded as blocked",
+        "store": "counterparty_check"
+      },
+      "guidance": "Look up the counterparty named in the request, and in the counterparty terms document if it is in the case file, against the partner records. Flag when there is no matching partner or the partner is blocked.",
+      "next": "check_terms_against_policy"
+    },
+    {
+      "id": "check_terms_against_policy",
+      "type": "check",
+      "role": "contract_clerk",
+      "params": {
+        "expr": "requested_terms_within_contract_policy",
+        "ref": "counterparty_terms",
+        "flag_reason": "The requested or offered terms fall outside the contracting policy: period, liability, indemnity, insurance cover or payment term",
+        "store": "policy_check"
+      },
+      "guidance": "Read the contracting policy articles in the knowledge base and compare them with the terms in the request and, when it is in the case file, in the counterparty terms document. Check contract period, liability cap, cargo insurance cover, termination notice and payment term. Flag each term that goes beyond the policy and name it.",
+      "next": "compute_contract_value"
+    },
+    {
+      "id": "compute_contract_value",
+      "type": "compute_amount",
+      "role": "contract_clerk",
+      "params": {
+        "var": "contract_value",
+        "expr": "sum_of_service_line_amounts_over_contract_period"
+      },
+      "guidance": "Work out the total value over the contract period from the service lines of the counterparty terms document when it is in the case file; otherwise from the item unit_price of each service named in the request multiplied by the volume given there. If neither gives a figure, leave the result empty.",
+      "next": "draft_contract"
+    },
+    {
+      "id": "draft_contract",
+      "type": "create_document",
+      "role": "contract_clerk",
+      "params": {
+        "doc": "contract",
+        "doc_type": [
+          "contract"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the contract: parties, services, routes, period, liability, insurance and payment term. Name the counterparty terms document as the source only when it is in the case file; a contract drafted from the request text alone has no source. Each service line takes its unit price from the matching line of the counterparty terms document when that document is in the case file, otherwise from the item's unit_price; the total value is the amount computed in compute_contract_value. Leave unit_price empty on any line with no such source and never set a price of your own. Repeat in the draft every term flagged in check_terms_against_policy.",
+      "next": "mark_contract_pending"
+    },
+    {
+      "id": "mark_contract_pending",
+      "type": "update_status",
+      "role": "contract_clerk",
+      "params": {
+        "table": "document",
+        "key": "contract",
+        "status": "Pending approval"
+      },
+      "guidance": "Move the drafted contract to Pending approval once the draft is complete and the flags are written down.",
+      "next": "request_contract_approval"
+    },
+    {
+      "id": "request_contract_approval",
+      "type": "request_approval",
+      "role": "contract_clerk",
+      "params": {
+        "id": "appr_contract",
+        "doc": "contract",
+        "approval_type": [
+          "contract"
+        ]
+      },
+      "guidance": "Submit the contract for approval following the policy. Put in the request the computed contract value and every flag from the two checks. The drafter does not approve it.",
+      "next": "contract_decision"
+    },
+    {
+      "id": "contract_decision",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_contract",
+        "decision": "contract_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The approver reads the contract, the computed value and the flagged terms, then approves or rejects signing.",
+      "next": "notify_counterparty",
+      "on": {
+        "rejected": "cancel_contract",
+        "pending": "wait_contract_decision"
+      }
+    },
+    {
+      "id": "notify_counterparty",
+      "type": "notify",
+      "role": "contract_clerk",
+      "params": {
+        "ref": "contract",
+        "to": "counterparty",
+        "approval": "appr_contract"
+      },
+      "guidance": "Only after the contract approval is approved, send the approved contract to the counterparty for signature and state the signing deadline. Flag if no sending address is on record.",
+      "next": "close_contract"
+    },
+    {
+      "id": "close_contract",
+      "type": "update_status",
+      "role": "contract_clerk",
+      "params": {
+        "table": "document",
+        "key": "contract",
+        "status": "Completed"
+      },
+      "guidance": "Close the contract document once it has been approved and sent to the counterparty.",
+      "next": "finish_approved"
+    },
+    {
+      "id": "cancel_contract",
+      "type": "update_status",
+      "role": "contract_clerk",
+      "params": {
+        "table": "document",
+        "key": "contract",
+        "status": "Cancelled"
+      },
+      "guidance": "When signing was rejected, move the contract to Cancelled and write the rejection reason in the case file.",
+      "next": "finish_rejected"
+    },
+    {
+      "id": "wait_contract_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "contract_decision",
+        "approval": "appr_contract"
+      }
+    },
+    {
+      "id": "finish_approved",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The contract was approved, sent to the counterparty and closed"
+      }
+    },
+    {
+      "id": "finish_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Signing the contract was rejected; the draft was cancelled and the case file stops"
+      }
+    }
+  ]
+}

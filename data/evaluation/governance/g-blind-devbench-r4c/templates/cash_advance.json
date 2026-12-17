@@ -1,0 +1,420 @@
+{
+  "id": "cash_advance",
+  "name": "Cash advance and settlement",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "accounting_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "reconcile",
+          "update_status",
+          "request_approval",
+          "pay",
+          "notify",
+          "flag"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "approval",
+          "payment",
+          "partner",
+          "budget",
+          "event"
+        ],
+        "draft": [
+          "document",
+          "document_line",
+          "payment"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "1.00",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "advance_holder",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "cash_advance",
+          "advance_settlement"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "receipt_issuer",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Cash advance and settlement"
+      },
+      "next": "draft_advance_request"
+    },
+    {
+      "id": "draft_advance_request",
+      "type": "create_document",
+      "role": "advance_holder",
+      "params": {
+        "doc": "advance_request",
+        "doc_type": [
+          "advance_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The person who will hold the cash writes the advance request: purpose, the period the cash is needed for, the planned spending lines with their amounts, and the bank account to receive the money.",
+      "optional": true,
+      "next": "check_advance_request"
+    },
+    {
+      "id": "check_advance_request",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "purpose_and_period_stated and every_spending_line_has_an_amount and no_earlier_advance_of_this_person_is_unsettled",
+        "ref": "advance_request",
+        "flag_reason": "The purpose or period is missing, a spending line has no amount, or an earlier advance of the same person is still unsettled"
+      },
+      "guidance": "Read the advance request if it is in the case file, otherwise the request text, and read earlier advance documents and their settlements for the same person. Flag when the purpose or period is missing, when a spending line carries no amount, or when an earlier advance is still open.",
+      "next": "compute_advance_total"
+    },
+    {
+      "id": "compute_advance_total",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "advance_total",
+        "expr": "sum_of_advance_request_line_amounts"
+      },
+      "guidance": "Add up the line amounts of the advance request when it is in the case file; otherwise take the amount stated in the request text. Never estimate an amount that is written nowhere.",
+      "next": "draft_advance_payment_request"
+    },
+    {
+      "id": "draft_advance_payment_request",
+      "type": "create_document",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "advance_payment_request",
+        "doc_type": [
+          "payment_request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the payment request for the advance. Copy each line and its unit price from the matching line of the advance request when that document is in the case file, and name the advance request as its source; when only the request text exists, take the amount from the compute step advance_total and leave the source empty. Leave a price empty when no line, no request text and no computed amount gives it.",
+      "next": "request_advance_approval"
+    },
+    {
+      "id": "request_advance_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_cash_advance",
+        "doc": "advance_payment_request",
+        "approval_type": [
+          "cash_advance"
+        ]
+      },
+      "guidance": "Send the payment request for the advance to the person who decides advances under the policy, with the computed total and the purpose; the drafter never decides it.",
+      "next": "decide_advance"
+    },
+    {
+      "id": "decide_advance",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_cash_advance",
+        "decision": "advance_decision",
+        "reason": "advance_decision_reason"
+      },
+      "guidance": "The approver checks purpose, amount and budget, then approves or rejects paying out the advance.",
+      "next": "pay_advance",
+      "on": {
+        "rejected": "cancel_advance_payment_request",
+        "pending": "wait_advance_decision"
+      }
+    },
+    {
+      "id": "cancel_advance_payment_request",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "advance_payment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "The advance was rejected: set the payment request for the advance to Cancelled and leave a note of the rejection reason.",
+      "next": "stop_advance_rejected"
+    },
+    {
+      "id": "pay_advance",
+      "type": "pay",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "pay_advance_out",
+        "request": "advance_payment_request",
+        "approval": "appr_cash_advance",
+        "payee_account": "account_named_in_the_advance_payment_request"
+      },
+      "guidance": "Pay the approved advance to the bank account written in the payment request. Flag and do not pay when the account is missing, when it does not belong to the person who will hold the cash, or when the amount differs from the approved one.",
+      "next": "mark_advance_executed"
+    },
+    {
+      "id": "mark_advance_executed",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "advance_payment_request",
+        "status": "Executed"
+      },
+      "guidance": "After the payment is booked, set the payment request for the advance to Executed.",
+      "next": "notify_advance_paid"
+    },
+    {
+      "id": "notify_advance_paid",
+      "type": "notify",
+      "role": "accounting_assistant",
+      "params": {
+        "ref": "advance_payment_request",
+        "to": "person_holding_the_advance",
+        "approval": "appr_cash_advance"
+      },
+      "guidance": "Tell the holder that the advance was paid, the amount, and by which date receipts and the settlement are due. Send only after the advance approval is approved.",
+      "next": "record_receipts"
+    },
+    {
+      "id": "record_receipts",
+      "type": "record_external_fact",
+      "role": "receipt_issuer",
+      "params": {
+        "doc": "spending_receipt",
+        "doc_type": [
+          "cash_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The shop, supplier or carrier that was paid hands in its receipt: date, amount, tax and what was bought.",
+      "optional": true,
+      "next": "draft_settlement"
+    },
+    {
+      "id": "draft_settlement",
+      "type": "create_document",
+      "role": "advance_holder",
+      "params": {
+        "doc": "advance_settlement",
+        "doc_type": [
+          "advance_settlement"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The holder writes the settlement: one line per amount actually spent, each pointing to its receipt when a receipt is in the case file, and the cash left over or spent beyond the advance.",
+      "optional": true,
+      "next": "compute_settled_total"
+    },
+    {
+      "id": "compute_settled_total",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "settled_total",
+        "expr": "sum_of_advance_settlement_line_amounts"
+      },
+      "guidance": "Add up the spent amounts from the settlement lines when the settlement is in the case file; otherwise add up the receipt amounts recorded in the case, and if neither exists take the spent amount stated in the request text.",
+      "next": "reconcile_advance"
+    },
+    {
+      "id": "reconcile_advance",
+      "type": "reconcile",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "advance_settlement",
+        "ordered": "advance_total",
+        "received": "settled_total"
+      },
+      "guidance": "Match the advance paid out against the amount settled, line by line where possible, and record each difference with the line it belongs to.",
+      "next": "check_settlement"
+    },
+    {
+      "id": "check_settlement",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "every_settlement_line_has_a_receipt and settled_total_does_not_exceed_advance_total and settlement_is_within_the_due_period",
+        "ref": "advance_settlement",
+        "flag_reason": "A settled line has no receipt, the settled amount is above the advance paid out, or the settlement is late"
+      },
+      "guidance": "Compare the settlement lines with the receipts recorded in the case and with the purpose and period in the request. Flag a line without a receipt, spending above the advance, duplicated receipts, or a settlement past its due date.",
+      "next": "compute_balance_due"
+    },
+    {
+      "id": "compute_balance_due",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "balance_due",
+        "expr": "advance_total_minus_settled_total"
+      },
+      "guidance": "Work out the balance: advance paid out from compute step advance_total less the settled amount from compute step settled_total. A positive balance is cash to be returned, a negative one is money owed to the holder.",
+      "next": "request_settlement_approval"
+    },
+    {
+      "id": "request_settlement_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_advance_settlement",
+        "doc": "advance_settlement",
+        "approval_type": [
+          "advance_settlement"
+        ]
+      },
+      "guidance": "Send the settlement for decision with the settled total, the balance from compute step balance_due and every flag raised at the check step.",
+      "next": "decide_settlement"
+    },
+    {
+      "id": "decide_settlement",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_advance_settlement",
+        "decision": "settlement_decision",
+        "reason": "settlement_decision_reason"
+      },
+      "guidance": "The approver reviews the settlement, its receipts and the balance, then approves or rejects the settlement.",
+      "next": "close_settlement",
+      "on": {
+        "rejected": "flag_settlement_rejected",
+        "pending": "wait_settlement_decision"
+      }
+    },
+    {
+      "id": "flag_settlement_rejected",
+      "type": "flag_exception",
+      "role": "accounting_assistant",
+      "params": {
+        "ref": "advance_settlement",
+        "reason": "The settlement was rejected; the advance stays open until it is corrected and settled again"
+      },
+      "guidance": "Record the rejection with its reason and the open balance so the advance keeps showing as unsettled for this person.",
+      "next": "stop_settlement_rejected"
+    },
+    {
+      "id": "close_settlement",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "advance_settlement",
+        "status": "Completed"
+      },
+      "guidance": "The settlement is approved and its work is done: set it to Completed.",
+      "next": "notify_balance"
+    },
+    {
+      "id": "notify_balance",
+      "type": "notify",
+      "role": "accounting_assistant",
+      "params": {
+        "ref": "advance_settlement",
+        "to": "person_holding_the_advance",
+        "approval": "appr_advance_settlement"
+      },
+      "guidance": "Tell the holder the settled total and the balance from compute step balance_due: cash to return, or money to be paid back to them, with the due date. Send only after the settlement approval is approved.",
+      "next": "stop_done"
+    },
+    {
+      "id": "wait_advance_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_advance",
+        "approval": "appr_cash_advance"
+      }
+    },
+    {
+      "id": "wait_settlement_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_settlement",
+        "approval": "appr_advance_settlement"
+      }
+    },
+    {
+      "id": "stop_advance_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advance was rejected and no money was paid out; stop the case file"
+      }
+    },
+    {
+      "id": "stop_settlement_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The settlement was rejected and flagged; stop the case file with the advance still open"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The advance was paid, settled, approved and the balance was told to the holder"
+      }
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "id": "it_incident",
+  "name": "IT incident",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "service_desk_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "update_status",
+          "request_approval",
+          "notify",
+          "flag",
+          "search_kb"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "incident_reporter",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      }
+    },
+    {
+      "id": "resolution_approver",
+      "kind": "human",
+      "duties": {
+        "decides": [
+          "incident_resolution"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "IT incident"
+      },
+      "next": "record_incident"
+    },
+    {
+      "id": "record_incident",
+      "type": "create_document",
+      "role": "incident_reporter",
+      "params": {
+        "doc": "incident_report",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The person who met the fault writes what happened: the system or device affected, the time it started, the symptom, who and which site is blocked, and what was already tried.",
+      "optional": true,
+      "next": "classify_incident"
+    },
+    {
+      "id": "classify_incident",
+      "type": "create_document",
+      "role": "service_desk_agent",
+      "params": {
+        "doc": "incident_triage_record",
+        "doc_type": "other"
+      },
+      "guidance": "Draft the triage record: affected system or device, start time, symptom, number of users and sites blocked, and the severity level taken from the incident policy article in the knowledge base. Name the incident report as source when it is in the case file; a record drafted from the request text alone has no source. These lines carry no money, so leave unit_price empty.",
+      "next": "check_affected_asset"
+    },
+    {
+      "id": "check_affected_asset",
+      "type": "check",
+      "role": "service_desk_agent",
+      "params": {
+        "expr": "affected_system_is_registered_and_severity_matches_policy",
+        "ref": "incident_triage_record",
+        "flag_reason": "The affected system or device is not in the asset records, or the severity does not match the policy table"
+      },
+      "guidance": "Compare the affected system or device in the triage record with the registered item records, and the severity with the policy table. Flag and state the reason when the asset is unknown or the severity does not fit the recorded impact.",
+      "next": "check_recurrence"
+    },
+    {
+      "id": "check_recurrence",
+      "type": "check",
+      "role": "service_desk_agent",
+      "params": {
+        "expr": "no_other_open_incident_for_the_same_system_and_symptom",
+        "ref": "incident_triage_record",
+        "flag_reason": "Another open incident records the same system and the same symptom"
+      },
+      "guidance": "Read the event log and open case files for the same system and symptom. Flag when a duplicate or a repeat of a recently closed fault exists, so the two are handled together.",
+      "next": "draft_resolution_plan"
+    },
+    {
+      "id": "draft_resolution_plan",
+      "type": "create_document",
+      "role": "service_desk_agent",
+      "params": {
+        "doc": "resolution_plan",
+        "doc_type": "other"
+      },
+      "guidance": "Draft the plan from the triage record: cause as far as known, the repair or workaround steps, the target restoration time, and one line for each replacement part or licence needed. Take each line's unit price from that item's unit_price in the item records; leave unit_price empty for a line with no item, such as a labour or workaround step. Name the triage record as source.",
+      "next": "compute_resolution_cost"
+    },
+    {
+      "id": "compute_resolution_cost",
+      "type": "compute_amount",
+      "role": "service_desk_agent",
+      "params": {
+        "var": "estimated_resolution_cost",
+        "expr": "sum(resolution_plan_lines.unit_price * resolution_plan_lines.quantity)"
+      },
+      "guidance": "Add up the priced lines of the resolution plan to get the estimated cost. Lines with an empty unit price count as zero and are listed separately in the plan.",
+      "next": "check_cost_limit"
+    },
+    {
+      "id": "check_cost_limit",
+      "type": "check",
+      "role": "service_desk_agent",
+      "params": {
+        "expr": "estimated_resolution_cost <= incident_repair_limit_in_policy",
+        "ref": "resolution_plan",
+        "flag_reason": "The estimated resolution cost is above the repair limit set in the incident policy"
+      },
+      "guidance": "Compare the computed estimated_resolution_cost with the repair limit in the incident policy article. Flag and state the amount and the limit when it is above.",
+      "next": "request_resolution_approval"
+    },
+    {
+      "id": "request_resolution_approval",
+      "type": "request_approval",
+      "role": "service_desk_agent",
+      "params": {
+        "id": "appr_incident_resolution",
+        "doc": "resolution_plan",
+        "approval_type": [
+          "incident_resolution"
+        ]
+      },
+      "guidance": "Send the resolution plan, the severity and the estimated cost for decision according to the policy. Attach every flag raised earlier. The drafter does not decide.",
+      "next": "decide_resolution"
+    },
+    {
+      "id": "decide_resolution",
+      "type": "decide_approval",
+      "role": "resolution_approver",
+      "params": {
+        "approval": "appr_incident_resolution",
+        "decision": "resolution_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The person in charge reads the triage record and the resolution plan, then approves or rejects carrying out the repair, and gives a reason when rejecting.",
+      "next": "notify_reporter",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_resolution_decision"
+      }
+    },
+    {
+      "id": "notify_reporter",
+      "type": "notify",
+      "role": "service_desk_agent",
+      "params": {
+        "ref": "resolution_plan",
+        "to": "reporter",
+        "approval": "appr_incident_resolution"
+      },
+      "guidance": "Only after the resolution plan is approved, tell the person who reported the fault what will be done, the target restoration time and any workaround to use meanwhile.",
+      "next": "record_restoration"
+    },
+    {
+      "id": "record_restoration",
+      "type": "create_document",
+      "role": "incident_reporter",
+      "params": {
+        "doc": "service_restoration_confirmation",
+        "doc_type": "other",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The person who reported the fault writes down whether the service works again, the time it was back, and anything still not working.",
+      "optional": true,
+      "next": "check_restoration"
+    },
+    {
+      "id": "check_restoration",
+      "type": "check",
+      "role": "service_desk_agent",
+      "params": {
+        "expr": "service_restored_within_target_time_and_no_open_symptom",
+        "ref": "resolution_plan",
+        "flag_reason": "The service is not confirmed back, or the restoration is later than the target time in the plan"
+      },
+      "guidance": "Compare the restoration confirmation, or the latest records of the affected system when no confirmation was handed in, with the target restoration time in the resolution plan. Flag when the fault is still open or the target was missed.",
+      "next": "close_incident_record"
+    },
+    {
+      "id": "close_incident_record",
+      "type": "update_status",
+      "role": "service_desk_agent",
+      "params": {
+        "table": "document",
+        "key": "incident_triage_record",
+        "status": "Completed"
+      },
+      "guidance": "Close the triage record once the repair is done and the result is recorded; leave it open and rely on the flag when the service is not back.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_resolution_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_resolution",
+        "approval": "appr_incident_resolution"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The resolution plan was rejected; stop the case file with the reason given"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The incident was resolved, confirmed and the record closed"
+      }
+    }
+  ]
+}

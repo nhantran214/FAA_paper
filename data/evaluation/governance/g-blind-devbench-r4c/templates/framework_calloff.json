@@ -1,0 +1,307 @@
+{
+  "id": "framework_calloff",
+  "name": "Framework contract call-off",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "purchasing_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "request_approval",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "requesting_user",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "call_off_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "call_off_order"
+        ]
+      }
+    },
+    {
+      "id": "framework_supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Framework contract call-off"
+      },
+      "next": "record_framework_contract"
+    },
+    {
+      "id": "record_framework_contract",
+      "type": "record_external_fact",
+      "role": "framework_supplier",
+      "params": {
+        "doc": "framework_contract",
+        "doc_type": "contract",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The supplier files the signed framework contract with its rate card, validity dates and total ceiling. If the contract is not handed in, skip this step; the later steps then work from the request text and the records.",
+      "optional": true,
+      "next": "record_requirement"
+    },
+    {
+      "id": "record_requirement",
+      "type": "record_external_fact",
+      "role": "requesting_user",
+      "params": {
+        "doc": "call_off_requirement",
+        "doc_type": "request",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The requesting person writes down what is needed under the framework: service or licence items, quantities, period and delivery date. If nothing is handed in, skip this step and rely on the request text.",
+      "optional": true,
+      "next": "record_supplier_quotation"
+    },
+    {
+      "id": "record_supplier_quotation",
+      "type": "record_external_fact",
+      "role": "framework_supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The supplier files its quotation for this call-off, with unit rates and effort per item. If no quotation is handed in, skip this step.",
+      "optional": true,
+      "next": "check_framework_cover"
+    },
+    {
+      "id": "check_framework_cover",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "framework_is_valid_today_and_covers_every_requested_item",
+        "ref": "framework_contract",
+        "flag_reason": "The framework contract is expired, or an item asked for is not on its rate card"
+      },
+      "guidance": "Compare the items and the period in the request, and in the requirement document if it is in the case file, with the validity dates and rate card of the framework contract. If the framework contract is not in the case file, check the framework terms in the records. Flag when the period is over or an item is missing from the rate card.",
+      "next": "compute_call_off_total",
+      "on": {
+        "flag": "stop_not_covered"
+      }
+    },
+    {
+      "id": "compute_call_off_total",
+      "type": "compute_amount",
+      "role": "purchasing_assistant",
+      "params": {
+        "var": "call_off_total",
+        "expr": "sum(requested_quantity * contracted_unit_rate)"
+      },
+      "guidance": "For each requested line take the quantity from the request, or from the requirement document when it is in the case file, and the unit rate from the matching rate card line of the framework contract; use the supplier quotation line only when the rate card has no rate. Add the lines up; never invent a rate.",
+      "next": "check_remaining_ceiling"
+    },
+    {
+      "id": "check_remaining_ceiling",
+      "type": "check",
+      "role": "purchasing_assistant",
+      "params": {
+        "expr": "call_off_total <= remaining_framework_ceiling",
+        "ref": "framework_contract",
+        "flag_reason": "The call-off amount exceeds the ceiling left on the framework contract",
+        "store": "ceiling_check"
+      },
+      "guidance": "Add up the call-offs already placed under this framework in the records, take that away from the contract ceiling, and compare the rest with call_off_total. Flag when call_off_total is larger.",
+      "next": "draft_call_off_order",
+      "on": {
+        "flag": "flag_ceiling_exceeded"
+      }
+    },
+    {
+      "id": "flag_ceiling_exceeded",
+      "type": "flag_exception",
+      "role": "purchasing_assistant",
+      "params": {
+        "ref": "framework_contract",
+        "reason": "The call-off amount exceeds the ceiling left on the framework contract; a contract amendment is needed before a call-off"
+      },
+      "guidance": "Record the exception with call_off_total, the ceiling and the amount already called off, and hand the case to the purchasing owner.",
+      "next": "stop_ceiling_exceeded"
+    },
+    {
+      "id": "draft_call_off_order",
+      "type": "create_document",
+      "role": "purchasing_assistant",
+      "params": {
+        "doc": "call_off_order",
+        "doc_type": "purchase_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the call-off order: supplier, service period, delivery date and one line per requested item. Each line's unit price is the unit rate of the matching rate card line of the framework contract; where the rate card has no rate, take the unit price from the matching line of the supplier quotation; where neither exists, leave unit_price empty. The order total must equal call_off_total from the compute step. Name the framework contract as the source document when it is in the case file; a draft made from the request text alone has no source. Leave missing data blank.",
+      "next": "request_call_off_approval"
+    },
+    {
+      "id": "request_call_off_approval",
+      "type": "request_approval",
+      "role": "purchasing_assistant",
+      "params": {
+        "id": "appr_call_off",
+        "doc": "call_off_order",
+        "approval_type": [
+          "call_off_order"
+        ]
+      },
+      "guidance": "Send the call-off order for approval with call_off_total, the ceiling left and the result of the two checks attached; the drafter does not approve it.",
+      "next": "decide_call_off"
+    },
+    {
+      "id": "decide_call_off",
+      "type": "decide_approval",
+      "role": "call_off_approver",
+      "params": {
+        "approval": "appr_call_off",
+        "decision": "call_off_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The approver reviews the call-off order against the framework terms and the budget left, then approves or rejects placing it with the supplier.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "cancel_call_off_order",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "cancel_call_off_order",
+      "type": "update_status",
+      "role": "purchasing_assistant",
+      "params": {
+        "table": "document",
+        "key": "call_off_order",
+        "status": "Cancelled"
+      },
+      "guidance": "Set the rejected call-off order to Cancelled and note the reason given by the approver.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchasing_assistant",
+      "params": {
+        "ref": "call_off_order",
+        "to": "supplier_contact",
+        "approval": "appr_call_off"
+      },
+      "guidance": "Send the approved call-off order to the supplier contact with the items, quantities, rates, period and delivery date. Send only after the approval is approved; flag if the contact address is missing.",
+      "next": "close_call_off_order"
+    },
+    {
+      "id": "close_call_off_order",
+      "type": "update_status",
+      "role": "purchasing_assistant",
+      "params": {
+        "table": "document",
+        "key": "call_off_order",
+        "status": "Completed"
+      },
+      "guidance": "Once the supplier has been told, set the call-off order to Completed and record the called-off amount against the framework ceiling.",
+      "next": "stop_done"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_call_off",
+        "approval": "appr_call_off"
+      }
+    },
+    {
+      "id": "stop_not_covered",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The framework does not cover the request or is no longer valid; stop the case file"
+      }
+    },
+    {
+      "id": "stop_ceiling_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The framework ceiling is exhausted; stop the case file until the contract is amended"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The call-off was rejected and the order cancelled; stop the case file"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The call-off order was approved, sent to the supplier and closed"
+      }
+    }
+  ]
+}

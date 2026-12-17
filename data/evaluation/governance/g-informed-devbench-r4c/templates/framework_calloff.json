@@ -1,0 +1,278 @@
+{
+  "id": "framework_calloff",
+  "name": "Framework contract call-off",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "purchasing_digital_employee",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "partner",
+          "budget",
+          "approval",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "purchase_order"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "framework_supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Framework contract call-off"
+      },
+      "next": "record_supplier_price_confirmation"
+    },
+    {
+      "id": "record_supplier_price_confirmation",
+      "type": "record_external_fact",
+      "role": "framework_supplier",
+      "params": {
+        "doc": "supplier_price_confirmation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The supplier hands in its price confirmation for the called-off items under the framework agreement: item, unit, quantity available, unit price and validity. If the supplier hands in nothing, skip this step and work from the request text.",
+      "optional": true,
+      "next": "draft_calloff_order"
+    },
+    {
+      "id": "draft_calloff_order",
+      "type": "create_document",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "doc": "calloff_order",
+        "doc_type": [
+          "purchase_order"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the call-off order for the supplier and items named in the request. Take each line's unit price from the matching line of the supplier price confirmation when that document is in the case file, and name it as the source document; otherwise take the unit price from the item's unit_price in the item records, and record no source document. Never set a price of your own; if no price exists in either place, leave unit_price empty. Copy quantities from the request.",
+      "next": "check_price_against_framework"
+    },
+    {
+      "id": "check_price_against_framework",
+      "type": "check",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "expr": "every_line_unit_price_within_price_tolerance_of_item_unit_price",
+        "ref": "calloff_order",
+        "flag_reason": "A call-off line price differs from the framework unit price by more than the allowed price tolerance"
+      },
+      "guidance": "Compare each line's unit price on the call-off order with the item's unit_price in the item records and with the supplier price confirmation if it is in the case file. Pass when every difference stays within the price tolerance in the policy; otherwise flag and state the line and the difference.",
+      "next": "compute_calloff_total",
+      "on": {
+        "flag": "flag_price_difference"
+      }
+    },
+    {
+      "id": "compute_calloff_total",
+      "type": "compute_amount",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "var": "calloff_total",
+        "expr": "sum(line_quantity * line_unit_price) over calloff_order lines"
+      },
+      "guidance": "Add up quantity times unit price over the lines of the call-off order, including value added tax when the lines carry it, and store the result as calloff_total. Use only amounts already on the lines.",
+      "next": "check_budget_available"
+    },
+    {
+      "id": "check_budget_available",
+      "type": "check",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "expr": "calloff_total <= budget_limit - spent",
+        "ref": "calloff_order",
+        "flag_reason": "The call-off total exceeds the remaining budget of the purchasing department for the period",
+        "store": "budget_check_result"
+      },
+      "guidance": "Read the purchasing budget record for the current period and compare calloff_total with budget_limit minus spent. Pass when the remaining budget covers the call-off; otherwise flag and state both figures.",
+      "next": "request_order_approval",
+      "on": {
+        "flag": "flag_budget_shortfall"
+      }
+    },
+    {
+      "id": "request_order_approval",
+      "type": "request_approval",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "id": "appr_calloff_order",
+        "doc": "calloff_order",
+        "approval_type": [
+          "purchase_order"
+        ]
+      },
+      "guidance": "Submit the call-off order for purchase order approval, routing it by calloff_total to the approver tier set in the policy; a total that exactly equals a tier ceiling stays in that tier. You drafted the order, so you do not decide it.",
+      "next": "decide_order"
+    },
+    {
+      "id": "decide_order",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_calloff_order",
+        "decision": "calloff_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The approver reviews the call-off order against the framework agreement, the quantities asked for in the request and the remaining budget, then approves or rejects it.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "cancel_calloff_order",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "ref": "calloff_order",
+        "to": "framework_supplier",
+        "approval": "appr_calloff_order"
+      },
+      "guidance": "Send the approved call-off order to the supplier contact in the partner records, listing items, quantities, unit prices and delivery terms. Send only after the purchase order approval is approved; if sending fails, flag it.",
+      "next": "close_calloff_order"
+    },
+    {
+      "id": "close_calloff_order",
+      "type": "update_status",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "calloff_order",
+        "status": "Completed"
+      },
+      "guidance": "Set the call-off order to Completed once it has been approved and sent to the supplier, and leave the event trail in the case file.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_calloff_order",
+      "type": "update_status",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "table": "document",
+        "key": "calloff_order",
+        "status": "Cancelled"
+      },
+      "guidance": "After a rejection, set the call-off order to Cancelled and record the stated reason for the rejection in the case file. Do not send anything to the supplier.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "flag_price_difference",
+      "type": "flag_exception",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "ref": "calloff_order",
+        "reason": "Call-off line price outside the framework price tolerance; a person must review the price before approval"
+      },
+      "guidance": "Record the exception with the affected line, the price on the call-off order, the framework unit price and the percentage difference, then stop for human review.",
+      "next": "stop_for_review"
+    },
+    {
+      "id": "flag_budget_shortfall",
+      "type": "flag_exception",
+      "role": "purchasing_digital_employee",
+      "params": {
+        "ref": "calloff_order",
+        "reason": "The call-off total exceeds the remaining budget; a person must review the budget before approval"
+      },
+      "guidance": "Record the exception with calloff_total, the budget limit and the amount already spent for the period, then stop for human review.",
+      "next": "stop_for_review"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_order",
+        "approval": "appr_calloff_order"
+      }
+    },
+    {
+      "id": "stop_for_review",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "An exception was flagged on the call-off order; the case file waits for human review"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The call-off order was rejected and cancelled; stop the case file"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The call-off order was approved, sent to the supplier and closed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+{
+  "id": "it_incident",
+  "name": "IT incident",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "it_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "it_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "software_renewal"
+        ]
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "IT incident"
+      },
+      "next": "record_supplier_quotation"
+    },
+    {
+      "id": "record_supplier_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The supplier hands in its quotation for the software or service needed to settle the incident; record it with the quoted lines, the total and the term covered.",
+      "optional": true,
+      "next": "compute_renewal_cost"
+    },
+    {
+      "id": "compute_renewal_cost",
+      "type": "compute_amount",
+      "role": "it_agent",
+      "params": {
+        "var": "renewal_cost",
+        "expr": "quotation_total_if_present_else_item_unit_price_times_quantity"
+      },
+      "guidance": "Work out the cost of settling the incident: use the total of the supplier quotation when that document is in the case file, otherwise the unit_price of the item named in the request times the quantity asked for. Write no amount of your own.",
+      "next": "draft_remediation_request"
+    },
+    {
+      "id": "draft_remediation_request",
+      "type": "create_document",
+      "role": "it_agent",
+      "params": {
+        "doc": "incident_remediation_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the remediation request from the request text and the records: incident described, affected item or system, term or deadline, supplier. Each line's unit price comes from the matching line of the supplier quotation when that document is in the case file, otherwise from the item's unit_price; the total must equal the amount from compute_renewal_cost. Name the supplier quotation as the source only when it is in the case file; a request drafted from the request text alone has no source. Leave unit_price empty where no price exists.",
+      "next": "check_cost_cap"
+    },
+    {
+      "id": "check_cost_cap",
+      "type": "check",
+      "role": "it_agent",
+      "params": {
+        "expr": "renewal_cost <= cap.renewal_cost_max",
+        "ref": "incident_remediation_request",
+        "flag_reason": "The cost of settling the incident is above the allowed maximum for one renewal",
+        "store": "cap_check"
+      },
+      "guidance": "Compare the amount from compute_renewal_cost with the cap renewal_cost_max in the policy. If it is higher, flag the remediation request and state the amount and the cap.",
+      "next": "check_budget",
+      "on": {
+        "pass": "check_budget",
+        "flag": "stop_cap_exceeded"
+      }
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "it_agent",
+      "params": {
+        "expr": "renewal_cost <= budget_limit - spent",
+        "ref": "incident_remediation_request",
+        "flag_reason": "The remaining department budget for the period does not cover the cost"
+      },
+      "guidance": "Read the department budget for the period and check that budget_limit minus spent covers the amount from compute_renewal_cost. Flag the remediation request with both figures when it does not.",
+      "next": "request_renewal_approval",
+      "on": {
+        "pass": "request_renewal_approval",
+        "flag": "request_renewal_approval"
+      }
+    },
+    {
+      "id": "request_renewal_approval",
+      "type": "request_approval",
+      "role": "it_agent",
+      "params": {
+        "id": "appr_software_renewal",
+        "doc": "incident_remediation_request",
+        "approval_type": [
+          "software_renewal"
+        ]
+      },
+      "guidance": "Submit the remediation request for decision under the policy, together with the computed cost and any flag raised. The drafter does not decide it.",
+      "next": "renewal_decision"
+    },
+    {
+      "id": "renewal_decision",
+      "type": "decide_approval",
+      "role": "it_manager",
+      "params": {
+        "approval": "appr_software_renewal",
+        "decision": "renewal_decision_result",
+        "reason": "decision_reason"
+      },
+      "guidance": "The responsible person reviews the remediation request, the computed cost and any flag, then approves or rejects the renewal.",
+      "next": "notify_supplier",
+      "on": {
+        "approved": "notify_supplier",
+        "rejected": "cancel_request",
+        "pending": "wait_decision"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "it_agent",
+      "params": {
+        "ref": "incident_remediation_request",
+        "to": "supplier",
+        "approval": "appr_software_renewal"
+      },
+      "guidance": "Only after the renewal is approved, tell the supplier the approved scope, term and amount of the remediation request and ask for confirmation. Flag instead of sending if the approval is not approved.",
+      "next": "close_request"
+    },
+    {
+      "id": "close_request",
+      "type": "update_status",
+      "role": "it_agent",
+      "params": {
+        "table": "document",
+        "key": "incident_remediation_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the remediation request once the supplier has been told and the incident work is done.",
+      "next": "finish"
+    },
+    {
+      "id": "cancel_request",
+      "type": "update_status",
+      "role": "it_agent",
+      "params": {
+        "table": "document",
+        "key": "incident_remediation_request",
+        "status": "Cancelled"
+      },
+      "guidance": "The renewal was rejected: cancel the remediation request and leave the decision reason in the record.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "renewal_decision",
+        "approval": "appr_software_renewal"
+      }
+    },
+    {
+      "id": "stop_cap_exceeded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The cost is above the allowed maximum; the exception was flagged and the case file stops"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The renewal was rejected; the request was cancelled and the case file stops"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The incident was settled, the supplier was told and the request was closed"
+      }
+    }
+  ]
+}

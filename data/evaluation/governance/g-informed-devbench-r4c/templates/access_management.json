@@ -1,0 +1,212 @@
+{
+  "id": "access_management",
+  "name": "Access grant and revoke",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "access_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "search_kb",
+          "flag",
+          "create_document",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "access_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "access_grant"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Access grant and revoke"
+      },
+      "next": "check_person"
+    },
+    {
+      "id": "check_person",
+      "type": "check",
+      "role": "access_agent",
+      "params": {
+        "expr": "person_named_in_request_is_in_employee_records_and_status_is_active_or_probation",
+        "ref": "request",
+        "flag_reason": "The person named in the request is not found in the employee records or is no longer working"
+      },
+      "guidance": "Read the request and find the person whose access is to be granted or revoked in the employee records. Check that the person exists and that the status is Active or Probation. Flag if there is no match, if the status is Left, or if more than one person matches the name.",
+      "next": "check_scope",
+      "on": {
+        "flag": "raise_exception"
+      }
+    },
+    {
+      "id": "check_scope",
+      "type": "check",
+      "role": "access_agent",
+      "params": {
+        "expr": "request_states_action_system_and_scope_of_access",
+        "ref": "request",
+        "flag_reason": "The request does not state whether access is to be granted or revoked, which system it concerns, or the scope of access"
+      },
+      "guidance": "Check that the request states the action (grant or revoke), the system concerned, the scope of access asked for and the duties that justify it. Compare the stated scope with the department and job title in the employee records and with the access procedure in the knowledge base. Flag if any of these is missing or if the scope is wider than the duties.",
+      "next": "draft_access_request",
+      "on": {
+        "flag": "raise_exception"
+      }
+    },
+    {
+      "id": "draft_access_request",
+      "type": "create_document",
+      "role": "access_agent",
+      "params": {
+        "doc": "access_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the access request from the request text and the employee records: action (grant or revoke), person and employee id, department and job title, system concerned, each permission as one line with its scope and the duty it serves, and the start and end dates if stated. Lines carry no money amount, so leave unit_price empty. This document is drafted from the request text alone and has no source document. Leave anything the request does not state blank; do not guess.",
+      "next": "request_access_approval"
+    },
+    {
+      "id": "request_access_approval",
+      "type": "request_approval",
+      "role": "access_agent",
+      "params": {
+        "id": "appr_access",
+        "doc": "access_request",
+        "approval_type": "access_grant"
+      },
+      "guidance": "Submit the access request for approval under the policy. Attach the checks already made on the person and on the scope. The drafter does not decide this approval.",
+      "next": "decide_access"
+    },
+    {
+      "id": "decide_access",
+      "type": "decide_approval",
+      "role": "access_approver",
+      "params": {
+        "approval": "appr_access",
+        "decision": "access_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "Review the access request, the duties of the person and the scope asked for, then approve or reject the grant or revocation of access.",
+      "next": "notify_outcome",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_decision"
+      }
+    },
+    {
+      "id": "notify_outcome",
+      "type": "notify",
+      "role": "access_agent",
+      "params": {
+        "ref": "access_request",
+        "to": "requesting_department_and_person_concerned",
+        "approval": "appr_access"
+      },
+      "guidance": "Only after the approval is approved, tell the requesting department and the person concerned which permissions were granted or revoked, from when, and that the data reached through this access must not be passed to anyone else. Send nothing before the approval is approved.",
+      "next": "close_access_request"
+    },
+    {
+      "id": "close_access_request",
+      "type": "update_status",
+      "role": "access_agent",
+      "params": {
+        "table": "document",
+        "key": "access_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the access request once the approved permissions have been set or removed and the notice has been sent.",
+      "next": "stop_done"
+    },
+    {
+      "id": "raise_exception",
+      "type": "flag_exception",
+      "role": "access_agent",
+      "params": {
+        "ref": "request",
+        "reason": "The access request cannot proceed: the person is not eligible or the action, system or scope of access is unclear"
+      },
+      "guidance": "Record the exception with the failed check, what is missing or wrong, and what the requesting department must supply. Do not draft the access request and do not open an approval.",
+      "next": "stop_exception"
+    },
+    {
+      "id": "wait_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_access",
+        "approval": "appr_access"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The access request was rejected; no access is granted or revoked and the case file stops"
+      }
+    },
+    {
+      "id": "stop_exception",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The case file stops on an exception and waits for the requesting department to correct the request"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The approved access change was applied, notified and recorded"
+      }
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "id": "damaged_writeoff",
+  "name": "Write-off of damaged goods",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_operator",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "stock_clerk",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "event",
+          "approval",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "write_off_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "stock_write_off"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Write-off of damaged goods"
+      },
+      "next": "record_damage_inspection"
+    },
+    {
+      "id": "record_damage_inspection",
+      "type": "create_document",
+      "role": "warehouse_operator",
+      "params": {
+        "doc": "damage_inspection_report",
+        "doc_type": [
+          "inspection_report"
+        ],
+        "event_kind": "INSPECTED"
+      },
+      "guidance": "The warehouse person who saw the damage writes down what was inspected: item, lot or pallet, damaged quantity, storage location, how the damage happened and when it was found. Attach photographs if there are any.",
+      "optional": true,
+      "next": "check_items_and_quantities"
+    },
+    {
+      "id": "check_items_and_quantities",
+      "type": "check",
+      "role": "stock_clerk",
+      "params": {
+        "expr": "every damaged item is in the item records and each damaged quantity is at most the recorded on-hand quantity at that location",
+        "ref": "damage_inspection_report",
+        "flag_reason": "An item is unknown or the damaged quantity is larger than the stock on hand",
+        "store": "stock_check_result"
+      },
+      "guidance": "Read the damage inspection report if the case file holds one, otherwise read the request text. For each line, look up the item in the item records and the on-hand quantity at the stated location. Flag when the item is unknown, the location does not hold it, or the damaged quantity exceeds what is on hand.",
+      "next": "check_not_written_off_before",
+      "on": {
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "check_not_written_off_before",
+      "type": "check",
+      "role": "stock_clerk",
+      "params": {
+        "expr": "no earlier write-off record covers the same item, lot and damage event",
+        "ref": "damage_inspection_report",
+        "flag_reason": "The same damage appears to have been written off already"
+      },
+      "guidance": "Search the records for earlier write-off documents for the same item, lot and damage date. Flag a possible duplicate and name the earlier document.",
+      "next": "compute_write_off_value",
+      "on": {
+        "flag": "stop_flagged"
+      }
+    },
+    {
+      "id": "compute_write_off_value",
+      "type": "compute_amount",
+      "role": "stock_clerk",
+      "params": {
+        "var": "write_off_value",
+        "expr": "sum over damaged lines of damaged_quantity * item.unit_price"
+      },
+      "guidance": "Work out the total loss: for each damaged line multiply the damaged quantity by the item's unit_price from the item records, then add the lines together. Use no price of your own; if an item has no unit_price, leave that line out of the total and say so.",
+      "next": "draft_write_off_record"
+    },
+    {
+      "id": "draft_write_off_record",
+      "type": "create_document",
+      "role": "stock_clerk",
+      "params": {
+        "doc": "damaged_goods_write_off",
+        "doc_type": [
+          "disposal_record"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the write-off record with one line per damaged item: item, lot, damaged quantity, location and reason for the damage. Each line's unit price is the item's unit_price from the item records; the total is the amount from compute_write_off_value. A line whose item has no unit_price keeps unit_price empty. Name the damage inspection report as the source only when the case file holds it; a record drafted from the request text alone has no source.",
+      "next": "request_write_off_approval"
+    },
+    {
+      "id": "request_write_off_approval",
+      "type": "request_approval",
+      "role": "stock_clerk",
+      "params": {
+        "id": "appr_stock_write_off",
+        "doc": "damaged_goods_write_off",
+        "approval_type": [
+          "stock_write_off"
+        ]
+      },
+      "guidance": "Send the write-off record for approval, stating the total loss and the reason for the damage. The drafter does not approve it.",
+      "next": "decide_write_off"
+    },
+    {
+      "id": "decide_write_off",
+      "type": "decide_approval",
+      "role": "write_off_approver",
+      "params": {
+        "approval": "appr_stock_write_off",
+        "decision": "write_off_decision",
+        "reason": "reason for the decision"
+      },
+      "guidance": "Review the damaged quantities, the reason for the damage and the total loss, then approve or reject the write-off.",
+      "next": "close_write_off_record",
+      "on": {
+        "rejected": "cancel_write_off_record",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "close_write_off_record",
+      "type": "update_status",
+      "role": "stock_clerk",
+      "params": {
+        "table": "document",
+        "key": "damaged_goods_write_off",
+        "status": "Completed"
+      },
+      "guidance": "After the approval, close the write-off record so the stock reduction is final, and record the closing event.",
+      "next": "notify_stakeholders"
+    },
+    {
+      "id": "notify_stakeholders",
+      "type": "notify",
+      "role": "stock_clerk",
+      "params": {
+        "ref": "damaged_goods_write_off",
+        "to": "warehouse and accounting contacts named in the request",
+        "approval": "appr_stock_write_off"
+      },
+      "guidance": "Only after the write-off is approved, send the approved write-off record with the items, quantities and total loss. Flag if no recipient contact can be found.",
+      "next": "stop_done"
+    },
+    {
+      "id": "cancel_write_off_record",
+      "type": "update_status",
+      "role": "stock_clerk",
+      "params": {
+        "table": "document",
+        "key": "damaged_goods_write_off",
+        "status": "Cancelled"
+      },
+      "guidance": "The write-off was rejected: cancel the write-off record and note the rejection reason so the stock stays unchanged.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_write_off",
+        "approval": "appr_stock_write_off"
+      }
+    },
+    {
+      "id": "stop_flagged",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The damaged goods data could not be verified; the case file stops for human review"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The write-off was rejected and the record was cancelled"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The damaged goods were written off and the people concerned were told"
+      }
+    }
+  ]
+}

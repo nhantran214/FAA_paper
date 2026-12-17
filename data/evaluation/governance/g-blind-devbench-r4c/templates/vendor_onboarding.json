@@ -1,0 +1,302 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "vendor",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      },
+      "optional": false
+    },
+    {
+      "id": "onboarding_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "update_status",
+          "request_approval",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "partner",
+          "approval",
+          "event"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "compliance_reviewer",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false
+      },
+      "optional": true
+    },
+    {
+      "id": "purchasing_decider",
+      "kind": "human",
+      "duties": {
+        "may_request": false,
+        "decides": [
+          "vendor_registration"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "receive_vendor_pack"
+    },
+    {
+      "id": "receive_vendor_pack",
+      "type": "record_external_fact",
+      "role": "vendor",
+      "params": {
+        "doc": "vendor_submitted_pack",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The vendor hands in its registration pack: legal name, registration or tax number, bank account, contact person, service catalogue and any certificates. Record it as received on the day it arrives.",
+      "optional": true,
+      "next": "draft_vendor_profile"
+    },
+    {
+      "id": "draft_vendor_profile",
+      "type": "create_document",
+      "role": "onboarding_assistant",
+      "params": {
+        "doc": "vendor_profile_summary",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the vendor profile summary: legal name, registration or tax number, address, contact person, bank account, and the IT services or software the vendor offers. If the vendor submitted pack is in the case file, name it as the source and copy the facts from it; if only the request text exists, build the profile from the request text and leave the source empty. One line per offered service, taken from the vendor submitted pack or the request; leave unit_price empty on every line and never state a price of your own. Leave any missing field blank instead of guessing.",
+      "next": "check_duplicate_vendor"
+    },
+    {
+      "id": "check_duplicate_vendor",
+      "type": "check",
+      "role": "onboarding_assistant",
+      "params": {
+        "expr": "no_existing_partner_with_same_registration_number_or_bank_account",
+        "ref": "vendor_profile_summary",
+        "flag_reason": "A partner with the same registration number or bank account is already registered"
+      },
+      "guidance": "Compare the registration or tax number and the bank account on the vendor profile summary with the partner records already held. If any of them matches an existing partner, flag the profile and name the matching partner in the reason.",
+      "next": "compliance_review",
+      "on": {
+        "pass": "compliance_review",
+        "flag": "stop_duplicate"
+      }
+    },
+    {
+      "id": "compliance_review",
+      "type": "create_document",
+      "role": "compliance_reviewer",
+      "params": {
+        "doc": "vendor_due_diligence_report",
+        "doc_type": [
+          "inspection_report"
+        ],
+        "event_kind": "INSPECTED"
+      },
+      "guidance": "The reviewer writes down what was checked on the vendor: legal existence, sanctions and debarment lists, financial standing, data protection and information security posture, and the resulting opinion. Name the vendor profile summary as the source.",
+      "optional": true,
+      "next": "check_onboarding_data"
+    },
+    {
+      "id": "check_onboarding_data",
+      "type": "check",
+      "role": "onboarding_assistant",
+      "params": {
+        "expr": "registration_number_bank_account_contact_and_service_scope_all_present_and_consistent",
+        "ref": "vendor_profile_summary",
+        "flag_reason": "Mandatory vendor data is missing or does not agree with what the request asked for"
+      },
+      "guidance": "Check that the vendor profile summary carries a registration or tax number, a bank account, a named contact and a service scope, and that these agree with the request and with the vendor due diligence report when that report is in the case file. Flag and name each missing or conflicting field.",
+      "next": "draft_onboarding_checklist",
+      "on": {
+        "pass": "draft_onboarding_checklist",
+        "flag": "flag_incomplete_data"
+      }
+    },
+    {
+      "id": "flag_incomplete_data",
+      "type": "flag_exception",
+      "role": "onboarding_assistant",
+      "params": {
+        "ref": "vendor_profile_summary",
+        "reason": "The vendor data needed for onboarding is incomplete or inconsistent; the vendor must supply the missing items before approval"
+      },
+      "guidance": "Record the exception and list exactly which fields are missing or conflicting, so the purchasing team can go back to the vendor.",
+      "next": "stop_incomplete"
+    },
+    {
+      "id": "draft_onboarding_checklist",
+      "type": "create_document",
+      "role": "onboarding_assistant",
+      "params": {
+        "doc": "vendor_onboarding_checklist",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the onboarding checklist from the vendor profile summary and name it as the source: identity and bank data verified, due diligence opinion present or absent, service scope recorded, system vendor record to be created. One line per checklist item with its state; leave unit_price empty on every line.",
+      "next": "request_registration_approval"
+    },
+    {
+      "id": "request_registration_approval",
+      "type": "request_approval",
+      "role": "onboarding_assistant",
+      "params": {
+        "id": "appr_vendor_registration",
+        "doc": "vendor_profile_summary",
+        "approval_type": [
+          "vendor_registration"
+        ]
+      },
+      "guidance": "Submit the vendor profile summary for the vendor registration decision, pointing to the onboarding checklist and, where present, the due diligence report. The drafter never decides its own document.",
+      "next": "decide_registration"
+    },
+    {
+      "id": "decide_registration",
+      "type": "decide_approval",
+      "role": "purchasing_decider",
+      "params": {
+        "approval": "appr_vendor_registration",
+        "decision": "registration_decision",
+        "reason": "registration_decision_reason"
+      },
+      "guidance": "The decider reviews the vendor profile summary, the checklist and any due diligence findings, then approves or rejects registering the vendor.",
+      "next": "notify_vendor",
+      "on": {
+        "approved": "notify_vendor",
+        "rejected": "cancel_profile",
+        "pending": "wait_registration_decision"
+      }
+    },
+    {
+      "id": "notify_vendor",
+      "type": "notify",
+      "role": "onboarding_assistant",
+      "params": {
+        "ref": "vendor_profile_summary",
+        "to": "vendor_contact_person",
+        "approval": "appr_vendor_registration"
+      },
+      "guidance": "Only after the registration is approved, tell the vendor contact person that the vendor is registered and which data was recorded. Send nothing if the approval is not approved; flag instead.",
+      "next": "close_checklist"
+    },
+    {
+      "id": "close_checklist",
+      "type": "update_status",
+      "role": "onboarding_assistant",
+      "params": {
+        "table": "document",
+        "key": "vendor_onboarding_checklist",
+        "status": "Completed"
+      },
+      "guidance": "Close the onboarding checklist once every item on it is done and the vendor has been told.",
+      "next": "stop_registered"
+    },
+    {
+      "id": "cancel_profile",
+      "type": "update_status",
+      "role": "onboarding_assistant",
+      "params": {
+        "table": "document",
+        "key": "vendor_profile_summary",
+        "status": "Cancelled"
+      },
+      "guidance": "The registration was rejected: cancel the vendor profile summary and record the rejection reason given by the decider.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_registration_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_registration",
+        "approval": "appr_vendor_registration"
+      }
+    },
+    {
+      "id": "stop_duplicate",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The vendor appears to be already registered; stop the case file for manual clarification"
+      }
+    },
+    {
+      "id": "stop_incomplete",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Mandatory vendor data is missing; stop the case file until the vendor supplies it"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Vendor registration was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_registered",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The vendor was registered and the contact person was informed"
+      }
+    }
+  ]
+}

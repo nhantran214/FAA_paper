@@ -1,0 +1,418 @@
+{
+  "id": "quote_to_cash",
+  "name": "Quote to cash",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "sales_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "compute_amount",
+          "create_document",
+          "flag",
+          "notify",
+          "read_records",
+          "reconcile",
+          "request_approval",
+          "search_kb",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "partner",
+          "payment"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "quotation",
+          "sales_invoice"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "warehouse_officer",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "customer",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Quote to cash"
+      },
+      "optional": false,
+      "next": "draft_quotation"
+    },
+    {
+      "id": "draft_quotation",
+      "type": "create_document",
+      "role": "sales_assistant",
+      "params": {
+        "doc": "quotation",
+        "doc_type": "quotation",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Read the request and draft one quotation line per item asked for, with the item code and the quantity from the request. Take each line's unit price from the item record's unit_price; if the item record has no price, leave unit_price empty. This quotation is drafted from the request text alone, so it has no source document. Flag the quotation if an item in the request cannot be matched to an item record.",
+      "optional": false,
+      "next": "check_quotation_prices"
+    },
+    {
+      "id": "check_quotation_prices",
+      "type": "check",
+      "role": "sales_assistant",
+      "params": {
+        "expr": "every_quotation_line_has_quantity_and_a_unit_price_taken_from_the_item_record",
+        "ref": "quotation",
+        "flag_reason": "A quotation line has no quantity, or a unit price with no source in the item records"
+      },
+      "guidance": "Compare every quotation line with the request and with the item records. Pass only when each line has a quantity and a unit price copied from the item record. Flag with the reason when a price is missing or does not match the item record.",
+      "optional": false,
+      "next": "request_quotation_approval"
+    },
+    {
+      "id": "request_quotation_approval",
+      "type": "request_approval",
+      "role": "sales_assistant",
+      "params": {
+        "id": "appr_quotation",
+        "doc": "quotation",
+        "approval_type": "quotation"
+      },
+      "guidance": "Submit the quotation for approval, attaching the request and any flags raised on the quotation. The drafter does not approve it.",
+      "optional": false,
+      "next": "decide_quotation"
+    },
+    {
+      "id": "decide_quotation",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_quotation",
+        "decision": "quotation_decision",
+        "reason": "quotation_decision_reason"
+      },
+      "guidance": "Review the quotation against the request, the item prices and the discount policy, then approve or reject it.",
+      "optional": false,
+      "next": "record_customer_order",
+      "on": {
+        "rejected": "stop_quotation_rejected",
+        "pending": "wait_quotation_decision"
+      }
+    },
+    {
+      "id": "record_customer_order",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_purchase_order",
+        "doc_type": "purchase_order",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The customer hands in its own purchase order for the approved quotation; record it with its number, date, items and quantities.",
+      "optional": true,
+      "next": "draft_sales_order"
+    },
+    {
+      "id": "draft_sales_order",
+      "type": "create_document",
+      "role": "sales_assistant",
+      "params": {
+        "doc": "sales_order",
+        "doc_type": "sales_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales order with one line per item ordered. Name the customer purchase order as the source document when it is in the case file; otherwise name the approved quotation as the source. Take quantities from the source document, or from the request text when neither document is in the case file. Take each line's unit price from the matching approved quotation line; leave unit_price empty when there is no matching quotation line.",
+      "optional": false,
+      "next": "check_order_against_quotation"
+    },
+    {
+      "id": "check_order_against_quotation",
+      "type": "check",
+      "role": "sales_assistant",
+      "params": {
+        "expr": "sales_order_items_quantities_and_prices_match_the_approved_quotation_and_the_request",
+        "ref": "sales_order",
+        "flag_reason": "The sales order differs from the approved quotation or from what the request asked for"
+      },
+      "guidance": "Compare each sales order line with the approved quotation and with the request: item, quantity, unit price. Flag any added item, changed quantity or changed price and state the difference.",
+      "optional": false,
+      "next": "compute_order_total"
+    },
+    {
+      "id": "compute_order_total",
+      "type": "compute_amount",
+      "role": "sales_assistant",
+      "params": {
+        "var": "order_total",
+        "expr": "sum(sales_order_line.quantity * sales_order_line.unit_price)"
+      },
+      "guidance": "Add up quantity times unit price over all sales order lines and store the result as order_total. Skip no line; if a line has an empty unit price, flag the sales order instead of guessing a value.",
+      "optional": false,
+      "next": "check_credit_limit"
+    },
+    {
+      "id": "check_credit_limit",
+      "type": "check",
+      "role": "sales_assistant",
+      "params": {
+        "expr": "order_total_plus_customer_open_balance_within_customer_credit_limit",
+        "ref": "sales_order",
+        "flag_reason": "The order total plus the customer's open balance exceeds the customer's credit limit",
+        "store": "credit_check_result"
+      },
+      "guidance": "Read the customer's credit limit and open balance from the partner and payment records and compare them with order_total. Flag when the limit would be exceeded or when no credit limit is recorded for the customer.",
+      "optional": false,
+      "next": "record_goods_issue"
+    },
+    {
+      "id": "record_goods_issue",
+      "type": "create_document",
+      "role": "warehouse_officer",
+      "params": {
+        "doc": "goods_issue",
+        "doc_type": "goods_issue",
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "The warehouse officer records what was actually picked and shipped against the sales order: item, shipped quantity, date and carrier.",
+      "optional": true,
+      "next": "reconcile_shipment"
+    },
+    {
+      "id": "reconcile_shipment",
+      "type": "reconcile",
+      "role": "sales_assistant",
+      "params": {
+        "doc": "shipment_reconciliation",
+        "ordered": "sales_order",
+        "received": "goods_issue"
+      },
+      "guidance": "Match ordered quantities on the sales order line by line against the shipped quantities on the goods issue. Flag every short, excess or unmatched line. When the goods issue is not in the case file, treat the shipped quantity as the ordered quantity and flag that no shipment record exists.",
+      "optional": false,
+      "next": "compute_invoice_total"
+    },
+    {
+      "id": "compute_invoice_total",
+      "type": "compute_amount",
+      "role": "sales_assistant",
+      "params": {
+        "var": "invoice_total",
+        "expr": "sum(reconciled_shipped_quantity * sales_order_line.unit_price)"
+      },
+      "guidance": "Multiply each reconciled shipped quantity by the unit price of the matching sales order line and add the results into invoice_total. Use no price that is not on a sales order line.",
+      "optional": false,
+      "next": "draft_invoice"
+    },
+    {
+      "id": "draft_invoice",
+      "type": "create_document",
+      "role": "sales_assistant",
+      "params": {
+        "doc": "sales_invoice",
+        "doc_type": "sales_invoice",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the sales invoice naming the sales order as its source document. Use the reconciled shipped quantities and copy each line's unit price from the matching sales order line; the document total is the amount computed in compute_invoice_total. Leave unit_price empty on any line without a matching sales order line and flag it.",
+      "optional": false,
+      "next": "request_invoice_approval"
+    },
+    {
+      "id": "request_invoice_approval",
+      "type": "request_approval",
+      "role": "sales_assistant",
+      "params": {
+        "id": "appr_invoice",
+        "doc": "sales_invoice",
+        "approval_type": "sales_invoice"
+      },
+      "guidance": "Submit the sales invoice for approval together with the sales order, the shipment reconciliation and any open flags. The drafter does not approve it.",
+      "optional": false,
+      "next": "decide_invoice"
+    },
+    {
+      "id": "decide_invoice",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_invoice",
+        "decision": "invoice_decision",
+        "reason": "invoice_decision_reason"
+      },
+      "guidance": "Review the sales invoice against the sales order and the shipment reconciliation, then approve or reject issuing it to the customer.",
+      "optional": false,
+      "next": "notify_customer",
+      "on": {
+        "rejected": "cancel_invoice",
+        "pending": "wait_invoice_decision"
+      }
+    },
+    {
+      "id": "notify_customer",
+      "type": "notify",
+      "role": "sales_assistant",
+      "params": {
+        "ref": "sales_invoice",
+        "to": "customer",
+        "approval": "appr_invoice"
+      },
+      "guidance": "Send the approved sales invoice to the customer's billing contact with the amount, the due date and the payment instructions. Send only after the invoice approval is approved; flag if the contact details are missing.",
+      "optional": false,
+      "next": "record_remittance"
+    },
+    {
+      "id": "record_remittance",
+      "type": "record_external_fact",
+      "role": "customer",
+      "params": {
+        "doc": "customer_remittance_advice",
+        "doc_type": "bank_statement",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The customer hands in the remittance advice or bank confirmation for its payment; record the paid amount, the value date and the invoice it refers to.",
+      "optional": true,
+      "next": "check_payment_received"
+    },
+    {
+      "id": "check_payment_received",
+      "type": "check",
+      "role": "sales_assistant",
+      "params": {
+        "expr": "amount_credited_in_the_payment_records_equals_invoice_total",
+        "ref": "sales_invoice",
+        "flag_reason": "The amount received does not match the invoice total, or no payment is recorded"
+      },
+      "guidance": "Compare the payment records and the customer remittance advice, when it is in the case file, with invoice_total. Flag a short payment, an overpayment or a missing payment and state the difference.",
+      "optional": false,
+      "next": "close_invoice"
+    },
+    {
+      "id": "close_invoice",
+      "type": "update_status",
+      "role": "sales_assistant",
+      "params": {
+        "table": "document",
+        "key": "sales_invoice",
+        "status": "Completed"
+      },
+      "guidance": "Set the sales invoice to Completed once the matching payment is recorded in full. Do not close it while a payment flag is open.",
+      "optional": false,
+      "next": "finish"
+    },
+    {
+      "id": "cancel_invoice",
+      "type": "update_status",
+      "role": "sales_assistant",
+      "params": {
+        "table": "document",
+        "key": "sales_invoice",
+        "status": "Cancelled"
+      },
+      "guidance": "Set the rejected sales invoice to Cancelled and note the rejection reason given by the approver.",
+      "optional": false,
+      "next": "stop_invoice_rejected"
+    },
+    {
+      "id": "wait_quotation_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_quotation",
+        "approval": "appr_quotation"
+      },
+      "optional": false
+    },
+    {
+      "id": "wait_invoice_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_invoice",
+        "approval": "appr_invoice"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_quotation_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The quotation was rejected; stop the case file"
+      },
+      "optional": false
+    },
+    {
+      "id": "stop_invoice_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The sales invoice was rejected and cancelled; stop the case file"
+      },
+      "optional": false
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The order was shipped, invoiced and paid; close the case file"
+      },
+      "optional": false
+    }
+  ]
+}

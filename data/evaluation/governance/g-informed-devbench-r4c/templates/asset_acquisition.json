@@ -1,0 +1,252 @@
+{
+  "id": "asset_acquisition",
+  "name": "Asset acquisition",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "asset_officer",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "purchase_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "purchase_order"
+        ]
+      }
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Asset acquisition"
+      },
+      "next": "receive_quotation"
+    },
+    {
+      "id": "receive_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The supplier hands in its quotation for the asset: supplier, asset item, quantity, unit price, currency, validity date. If no quotation is handed in, skip this step and work from the request text only.",
+      "optional": true,
+      "next": "compute_price_variance"
+    },
+    {
+      "id": "compute_price_variance",
+      "type": "compute_amount",
+      "role": "asset_officer",
+      "params": {
+        "var": "price_variance",
+        "expr": "abs(quoted_unit_price - item.unit_price) / item.unit_price"
+      },
+      "guidance": "Take the quoted unit price from the supplier quotation line when that quotation is in the case file, otherwise from the price stated in the request. Compare it with the item's unit_price in the catalog and compute the relative difference. If no quoted price is available anywhere, leave the variable empty and do not guess.",
+      "next": "check_price_variance"
+    },
+    {
+      "id": "check_price_variance",
+      "type": "check",
+      "role": "asset_officer",
+      "params": {
+        "expr": "price_variance <= caps.price_variance_max",
+        "ref": "supplier_quotation",
+        "flag_reason": "The quoted unit price differs from the catalog unit price by more than the allowed price variance cap",
+        "store": "price_variance_ok"
+      },
+      "guidance": "Check the computed price_variance against the price_variance_max cap in the policy. If it is above the cap, or if no quoted price could be found, flag it and state the figures; the case still goes on so the difference is approved together with the order.",
+      "next": "check_budget",
+      "on": {
+        "flag": "check_budget"
+      }
+    },
+    {
+      "id": "check_budget",
+      "type": "check",
+      "role": "asset_officer",
+      "params": {
+        "expr": "budget.budget_limit - budget.spent >= expected_asset_cost",
+        "ref": "supplier_quotation",
+        "flag_reason": "The remaining budget of the department for the period does not cover the expected cost of the asset"
+      },
+      "guidance": "Read the department budget for the period and subtract the amount already spent. Compare the remainder with the expected cost of the asset, taken from the quotation total when that quotation is in the case file, otherwise from the catalog unit_price times the quantity asked for in the request. Flag if the remainder is short.",
+      "next": "draft_purchase_order",
+      "on": {
+        "flag": "draft_purchase_order"
+      }
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "asset_officer",
+      "params": {
+        "doc": "asset_purchase_order",
+        "doc_type": "purchase_order",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the purchase order for the asset: supplier, asset item, quantity and delivery terms as asked for in the request. Name the supplier quotation as the source document when that quotation is in the case file; an order drafted from the request text alone has no source. Each line's unit price comes from the matching quotation line when the quotation is in the case file, otherwise from the item's unit_price in the catalog; if neither is available, leave unit_price empty. Write no price of your own.",
+      "next": "compute_order_total"
+    },
+    {
+      "id": "compute_order_total",
+      "type": "compute_amount",
+      "role": "asset_officer",
+      "params": {
+        "var": "order_total_incl_vat",
+        "expr": "sum(order_lines.quantity * order_lines.unit_price) * (1 + vat_rate)"
+      },
+      "guidance": "Add up the lines of the purchase order and apply the statutory VAT rate given in the policy to get the total including VAT. This total decides which approval tier the order goes to. If any line has no unit price, leave the variable empty and do not estimate.",
+      "next": "request_order_approval"
+    },
+    {
+      "id": "request_order_approval",
+      "type": "request_approval",
+      "role": "asset_officer",
+      "params": {
+        "id": "appr_asset_purchase_order",
+        "doc": "asset_purchase_order",
+        "approval_type": "purchase_order"
+      },
+      "guidance": "Submit the purchase order for approval, routed by order_total_incl_vat to the tier set in the policy. Attach any price-variance or budget flag recorded earlier. The drafter does not approve the order.",
+      "next": "decide_order"
+    },
+    {
+      "id": "decide_order",
+      "type": "decide_approval",
+      "role": "purchase_approver",
+      "params": {
+        "approval": "appr_asset_purchase_order",
+        "decision": "order_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The approver of the tier reviews the purchase order, the quoted price against the catalog price and the remaining budget, then approves or rejects the order.",
+      "next": "notify_supplier",
+      "on": {
+        "approved": "notify_supplier",
+        "rejected": "cancel_order",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "asset_officer",
+      "params": {
+        "ref": "asset_purchase_order",
+        "to": "supplier",
+        "approval": "appr_asset_purchase_order"
+      },
+      "guidance": "Send the approved purchase order to the supplier with the agreed quantity, price and delivery terms. Send only after the approval is approved; if it is not, flag and send nothing.",
+      "next": "close_order"
+    },
+    {
+      "id": "close_order",
+      "type": "update_status",
+      "role": "asset_officer",
+      "params": {
+        "table": "document",
+        "key": "asset_purchase_order",
+        "status": "Completed"
+      },
+      "guidance": "Close the purchase order once it has been sent to the supplier and the acquisition work in this case is done.",
+      "next": "finish_placed"
+    },
+    {
+      "id": "cancel_order",
+      "type": "update_status",
+      "role": "asset_officer",
+      "params": {
+        "table": "document",
+        "key": "asset_purchase_order",
+        "status": "Cancelled"
+      },
+      "guidance": "The order was rejected: set the purchase order to Cancelled and record the stated reason for the rejection. Send nothing to the supplier.",
+      "next": "finish_rejected"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_order",
+        "approval": "appr_asset_purchase_order"
+      }
+    },
+    {
+      "id": "finish_placed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The asset purchase order was approved, sent to the supplier and closed"
+      }
+    },
+    {
+      "id": "finish_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The asset purchase order was rejected and cancelled; stop the case file"
+      }
+    }
+  ]
+}

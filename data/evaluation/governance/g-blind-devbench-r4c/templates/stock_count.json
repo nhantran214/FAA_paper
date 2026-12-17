@@ -1,0 +1,260 @@
+{
+  "id": "stock_count",
+  "name": "Stock count",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "inventory_clerk",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "update_status",
+          "request_approval",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "event",
+          "approval",
+          "employee"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.10",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "counting_staff",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "stock_adjustment"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Stock count"
+      },
+      "next": "record_count_sheet"
+    },
+    {
+      "id": "record_count_sheet",
+      "type": "create_document",
+      "role": "counting_staff",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": [
+          "stock_count_sheet"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The staff who counted the shelves writes down what was physically counted: location, item, counted quantity, date and time of the count, and the name of the counter. Leave blank anything that was not counted.",
+      "optional": true,
+      "next": "check_count_completeness"
+    },
+    {
+      "id": "check_count_completeness",
+      "type": "check",
+      "role": "inventory_clerk",
+      "params": {
+        "expr": "every_counted_line_has_an_item_a_location_and_a_counted_quantity",
+        "ref": "stock_count_sheet",
+        "flag_reason": "A counted line is missing its item, its location or its counted quantity"
+      },
+      "guidance": "Read the stock count sheet if it is in the case file, otherwise read the counted lines given in the request text. Check that each line names an item that exists in the item records, names a location, and carries a counted quantity. Flag when a line is incomplete or the item is unknown.",
+      "optional": false,
+      "next": "check_variance",
+      "on": {
+        "flag": "check_variance"
+      }
+    },
+    {
+      "id": "check_variance",
+      "type": "check",
+      "role": "inventory_clerk",
+      "params": {
+        "expr": "counted_quantity_equals_recorded_quantity_on_every_line",
+        "ref": "stock_count_sheet",
+        "flag_reason": "The counted quantity differs from the recorded quantity on at least one line",
+        "store": "variance_lines"
+      },
+      "guidance": "For each counted line compare the counted quantity with the quantity held in the stock records for that item and location. Store the differing lines. If every line matches, the check passes; otherwise flag with the list of differing lines.",
+      "optional": false,
+      "next": "close_count_sheet",
+      "on": {
+        "pass": "close_count_sheet",
+        "flag": "compute_variance_value"
+      }
+    },
+    {
+      "id": "compute_variance_value",
+      "type": "compute_amount",
+      "role": "inventory_clerk",
+      "params": {
+        "var": "variance_value",
+        "expr": "sum_over_variance_lines_of((counted_quantity - recorded_quantity) * item_unit_price)"
+      },
+      "guidance": "For each differing line take the difference between counted and recorded quantity and multiply it by the unit_price held on the item record. Add the line results to get the total value of the variance. Use no price of your own.",
+      "optional": false,
+      "next": "draft_adjustment"
+    },
+    {
+      "id": "draft_adjustment",
+      "type": "create_document",
+      "role": "inventory_clerk",
+      "params": {
+        "doc": "stock_adjustment",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the stock adjustment with one line per differing line: item, location, recorded quantity, counted quantity and the difference. Each line's unit price is the unit_price on the item record; the document total is the amount computed in step compute_variance_value. Name the stock count sheet as the source document only when it is in the case file; a draft made from the request text alone has no source.",
+      "optional": false,
+      "next": "request_adjustment_approval"
+    },
+    {
+      "id": "request_adjustment_approval",
+      "type": "request_approval",
+      "role": "inventory_clerk",
+      "params": {
+        "id": "appr_stock_adjustment",
+        "doc": "stock_adjustment",
+        "approval_type": [
+          "stock_adjustment"
+        ]
+      },
+      "guidance": "Submit the stock adjustment for approval, stating the total variance value and the number of differing lines. The maker of the adjustment does not approve it.",
+      "optional": false,
+      "next": "decide_adjustment"
+    },
+    {
+      "id": "decide_adjustment",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_stock_adjustment",
+        "decision": "adjustment_decision",
+        "reason": "reason_for_the_decision"
+      },
+      "guidance": "The responsible person reviews the counted lines and the variance value, then approves or rejects correcting the stock records.",
+      "optional": false,
+      "next": "notify_result",
+      "on": {
+        "approved": "notify_result",
+        "rejected": "cancel_adjustment",
+        "pending": "wait_adjustment_decision"
+      }
+    },
+    {
+      "id": "notify_result",
+      "type": "notify",
+      "role": "inventory_clerk",
+      "params": {
+        "ref": "stock_adjustment",
+        "to": "warehouse_and_store_management",
+        "approval": "appr_stock_adjustment"
+      },
+      "guidance": "Only after the adjustment has been approved, send the approved stock adjustment with the differing lines and the total variance value to warehouse and store management.",
+      "optional": false,
+      "next": "close_count_sheet"
+    },
+    {
+      "id": "cancel_adjustment",
+      "type": "update_status",
+      "role": "inventory_clerk",
+      "params": {
+        "table": "document",
+        "key": "stock_adjustment",
+        "status": "Cancelled"
+      },
+      "guidance": "The adjustment was rejected, so set the drafted stock adjustment to Cancelled and leave the stock records unchanged.",
+      "optional": false,
+      "next": "stop_rejected"
+    },
+    {
+      "id": "close_count_sheet",
+      "type": "update_status",
+      "role": "inventory_clerk",
+      "params": {
+        "table": "document",
+        "key": "stock_count_sheet",
+        "status": "Completed"
+      },
+      "guidance": "The count work is done, so close the stock count sheet. If no count sheet is in the case file, skip the change and go on.",
+      "optional": false,
+      "next": "stop_done"
+    },
+    {
+      "id": "wait_adjustment_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_adjustment",
+        "approval": "appr_stock_adjustment"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The stock adjustment was rejected; the count is filed without correcting the records"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The stock count is finished and any variance has been dealt with"
+      }
+    }
+  ]
+}

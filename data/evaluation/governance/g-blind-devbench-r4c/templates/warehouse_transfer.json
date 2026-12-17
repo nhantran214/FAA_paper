@@ -1,0 +1,309 @@
+{
+  "id": "warehouse_transfer",
+  "name": "Transfer between warehouses",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "transfer_clerk",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "flag",
+          "request_approval",
+          "reconcile",
+          "update_status",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "employee",
+          "approval",
+          "event"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "warehouse_manager",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "stock_transfer"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "warehouse_keeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Transfer between warehouses"
+      },
+      "next": "draft_transfer_request"
+    },
+    {
+      "id": "draft_transfer_request",
+      "type": "create_document",
+      "role": "transfer_clerk",
+      "params": {
+        "doc": "stock_transfer_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the stock transfer request from the request text: sending warehouse, receiving warehouse, wanted move date, and one line per item with item code and quantity. Take each line's unit price from the item's unit_price in the item records; if the item has no unit price, leave unit_price empty. This document is drafted from the request text alone, so it has no source document. Leave any detail the request does not give blank; do not guess.",
+      "next": "check_items_and_warehouses"
+    },
+    {
+      "id": "check_items_and_warehouses",
+      "type": "check",
+      "role": "transfer_clerk",
+      "params": {
+        "expr": "every_line_item_exists AND sending_warehouse != receiving_warehouse",
+        "ref": "stock_transfer_request",
+        "flag_reason": "An item on the transfer request is unknown, or the sending and receiving warehouses are the same"
+      },
+      "guidance": "Check every line of the stock transfer request against the item records, and check that the sending and receiving warehouses are two different places. Flag and name the bad line or the repeated warehouse if this is not so.",
+      "next": "check_stock_on_hand"
+    },
+    {
+      "id": "check_stock_on_hand",
+      "type": "check",
+      "role": "transfer_clerk",
+      "params": {
+        "expr": "quantity_on_hand_at_sending_warehouse >= requested_quantity_for_every_line",
+        "ref": "stock_transfer_request",
+        "flag_reason": "The sending warehouse does not hold enough stock for one or more lines"
+      },
+      "guidance": "Compare each line quantity on the stock transfer request with the stock held at the sending warehouse in the records. Flag the lines that are short and state the quantity missing.",
+      "next": "request_transfer_approval",
+      "on": {
+        "flag": "flag_shortage"
+      }
+    },
+    {
+      "id": "flag_shortage",
+      "type": "flag_exception",
+      "role": "transfer_clerk",
+      "params": {
+        "ref": "stock_transfer_request",
+        "reason": "Stock at the sending warehouse is short for one or more lines; the decider must see this before deciding"
+      },
+      "guidance": "Record the shortage on the case file, listing item, wanted quantity and quantity held, so the decider sees it with the request.",
+      "next": "request_transfer_approval"
+    },
+    {
+      "id": "request_transfer_approval",
+      "type": "request_approval",
+      "role": "transfer_clerk",
+      "params": {
+        "id": "appr_stock_transfer",
+        "doc": "stock_transfer_request",
+        "approval_type": [
+          "stock_transfer"
+        ]
+      },
+      "guidance": "Submit the stock transfer request for decision, with any flag raised on stock. The drafter of the request does not decide it.",
+      "next": "decide_transfer"
+    },
+    {
+      "id": "decide_transfer",
+      "type": "decide_approval",
+      "role": "warehouse_manager",
+      "params": {
+        "approval": "appr_stock_transfer",
+        "decision": "transfer_decision",
+        "reason": "transfer_decision_reason"
+      },
+      "guidance": "Review the stock transfer request and any flag on it, then approve or reject the move between warehouses.",
+      "next": "draft_waybill",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_transfer_decision"
+      }
+    },
+    {
+      "id": "draft_waybill",
+      "type": "create_document",
+      "role": "transfer_clerk",
+      "params": {
+        "doc": "transfer_waybill",
+        "doc_type": [
+          "waybill"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the waybill for the approved move, naming the stock transfer request as its source document and copying its lines: item, quantity, sending and receiving warehouse. Take each line's unit price from the matching line of the stock transfer request; where that line has no price, leave unit_price empty.",
+      "next": "record_goods_issue"
+    },
+    {
+      "id": "record_goods_issue",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "goods_issue_note",
+        "doc_type": [
+          "goods_issue"
+        ],
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "The keeper at the sending warehouse writes down what was actually taken out and handed to the carrier, line by line, naming the waybill as its source.",
+      "optional": true,
+      "next": "record_goods_receipt"
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "goods_receipt_note",
+        "doc_type": [
+          "goods_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The keeper at the receiving warehouse writes down what actually arrived, line by line, with condition remarks, naming the waybill as its source.",
+      "optional": true,
+      "next": "reconcile_transfer"
+    },
+    {
+      "id": "reconcile_transfer",
+      "type": "reconcile",
+      "role": "transfer_clerk",
+      "params": {
+        "doc": "transfer_waybill",
+        "ordered": "stock_transfer_request",
+        "received": "goods_receipt_note"
+      },
+      "guidance": "Match quantity sent against quantity arrived, line by line. Where a goods issue note or goods receipt note is missing from the case file, work from the waybill and the request text and say in the result which side had no document.",
+      "next": "check_quantities_match"
+    },
+    {
+      "id": "check_quantities_match",
+      "type": "check",
+      "role": "transfer_clerk",
+      "params": {
+        "expr": "received_quantity == issued_quantity_for_every_line AND no_damage_remark",
+        "ref": "transfer_waybill",
+        "flag_reason": "Quantity arrived differs from quantity sent, or damage was reported on arrival",
+        "store": "transfer_difference"
+      },
+      "guidance": "Check the reconciliation result: every line must arrive in full and without damage remarks. Flag each differing line with item, quantity sent, quantity arrived and the remark.",
+      "next": "close_transfer_request",
+      "on": {
+        "flag": "flag_difference"
+      }
+    },
+    {
+      "id": "flag_difference",
+      "type": "flag_exception",
+      "role": "transfer_clerk",
+      "params": {
+        "ref": "transfer_waybill",
+        "reason": "The stock that arrived does not match the stock sent; the difference must be settled by the warehouse before the case file is closed"
+      },
+      "guidance": "Record the difference on the case file with the line details, and leave the transfer open for the warehouse to settle.",
+      "next": "stop_difference"
+    },
+    {
+      "id": "close_transfer_request",
+      "type": "update_status",
+      "role": "transfer_clerk",
+      "params": {
+        "table": "document",
+        "key": "stock_transfer_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the stock transfer request once the arrival matches what was sent and no difference is open.",
+      "next": "notify_requester"
+    },
+    {
+      "id": "notify_requester",
+      "type": "notify",
+      "role": "transfer_clerk",
+      "params": {
+        "ref": "stock_transfer_request",
+        "to": "requester",
+        "approval": "appr_stock_transfer"
+      },
+      "guidance": "Tell the requester that the move is done, listing items, quantities and the receiving warehouse. Send only after the transfer approval is approved.",
+      "next": "stop_done"
+    },
+    {
+      "id": "wait_transfer_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_transfer",
+        "approval": "appr_stock_transfer"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The transfer between warehouses was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_difference",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "A difference between stock sent and stock arrived was flagged; stop the case file for the warehouse to settle it"
+      }
+    },
+    {
+      "id": "stop_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The stock arrived as sent and the requester was told; the transfer is finished"
+      }
+    }
+  ]
+}

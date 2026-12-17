@@ -1,0 +1,452 @@
+{
+  "id": "vendor_onboarding",
+  "name": "New vendor onboarding",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator",
+      "optional": false
+    },
+    {
+      "id": "purchasing_agent",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify",
+          "search_kb"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "employee",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "onboarding_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_onboarding"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "price_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_price_approval"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "final_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "supplier_final_approval"
+        ]
+      },
+      "optional": false
+    },
+    {
+      "id": "candidate_supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "New vendor onboarding"
+      },
+      "next": "receive_onboarding_file"
+    },
+    {
+      "id": "receive_onboarding_file",
+      "type": "record_external_fact",
+      "role": "candidate_supplier",
+      "params": {
+        "doc": "supplier_onboarding_file",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The candidate supplier hands in its onboarding file: legal name, tax code, business line, bank account and contact person.",
+      "optional": true,
+      "next": "receive_quotation"
+    },
+    {
+      "id": "receive_quotation",
+      "type": "record_external_fact",
+      "role": "candidate_supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The candidate supplier hands in its quotation for the items asked for in the request, with unit prices, quantities and the tax treatment.",
+      "optional": true,
+      "next": "draft_registration_form"
+    },
+    {
+      "id": "draft_registration_form",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "supplier_registration_form",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the supplier registration form. Take legal name, tax code, business line, bank and account number from the supplier onboarding file and name it as the source when it is in the case file; otherwise take them from the request text and leave the source empty. Compare the data with the partner records. This form carries no prices; leave any field you cannot source empty.",
+      "next": "check_supplier_identity"
+    },
+    {
+      "id": "check_supplier_identity",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "supplier_tax_code_present AND supplier_bank_account_present AND no_duplicate_supplier_in_partner_records",
+        "ref": "supplier_registration_form",
+        "flag_reason": "The tax code or bank account is missing, or a supplier with the same tax code already exists in the partner records"
+      },
+      "guidance": "Check the tax code and bank account on the supplier registration form against the partner records. Flag when either is missing or when the same tax code already belongs to a registered partner.",
+      "next": "compute_quotation_total",
+      "on": {
+        "flag": "stop_identity_incomplete"
+      }
+    },
+    {
+      "id": "compute_quotation_total",
+      "type": "compute_amount",
+      "role": "purchasing_agent",
+      "params": {
+        "var": "quotation_total_incl_vat",
+        "expr": "sum(quotation_line_quantity * quotation_line_unit_price) * (1 + statutory_vat_rate)"
+      },
+      "guidance": "Add up the line amounts of the supplier quotation when it is in the case file, otherwise the amounts stated in the request text, and add the statutory VAT rate. Store the result as quotation_total_incl_vat; if no amount can be sourced, leave it empty and flag at the next check.",
+      "next": "check_price_tolerance"
+    },
+    {
+      "id": "check_price_tolerance",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "quoted_unit_price <= item_unit_price * (1 + price_tolerance)",
+        "ref": "supplier_quotation",
+        "flag_reason": "A quoted unit price is above the item's recorded unit price by more than the allowed price tolerance",
+        "store": "price_within_tolerance"
+      },
+      "guidance": "Compare each quoted unit price with the unit_price of the matching item record, allowing the policy price tolerance. Flag the line and state the gap when a price is above the allowed band; still go on to the comparison sheet.",
+      "next": "check_budget_room",
+      "on": {
+        "flag": "check_budget_room"
+      }
+    },
+    {
+      "id": "check_budget_room",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "quotation_total_incl_vat <= budget_limit - budget_spent",
+        "ref": "supplier_registration_form",
+        "flag_reason": "The quotation total including VAT exceeds the remaining budget of the period"
+      },
+      "guidance": "Read the department budget for the current period and compare quotation_total_incl_vat with the limit minus what is already spent. Flag when there is not enough room.",
+      "next": "request_onboarding_approval",
+      "on": {
+        "flag": "request_onboarding_approval"
+      }
+    },
+    {
+      "id": "request_onboarding_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_supplier_onboarding",
+        "doc": "supplier_registration_form",
+        "approval_type": "supplier_onboarding"
+      },
+      "guidance": "Submit the supplier registration form for supplier acceptance, with the identity and budget findings attached. The drafter does not approve it.",
+      "next": "decide_onboarding"
+    },
+    {
+      "id": "decide_onboarding",
+      "type": "decide_approval",
+      "role": "onboarding_approver",
+      "params": {
+        "approval": "appr_supplier_onboarding",
+        "decision": "onboarding_decision",
+        "reason": "reason_for_the_onboarding_decision"
+      },
+      "guidance": "Review the supplier registration form and the flags raised, then accept or refuse the supplier.",
+      "next": "draft_price_comparison",
+      "on": {
+        "rejected": "cancel_registration_form",
+        "pending": "wait_onboarding"
+      }
+    },
+    {
+      "id": "draft_price_comparison",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "price_comparison_sheet",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the price comparison sheet. Take one line per item from the supplier quotation and name the quotation as its source when it is in the case file; otherwise take the lines from the request text and leave the source empty. Set each line's unit price to the unit price of the matching quotation line, and show beside it the unit_price of the item record; where no price can be sourced leave unit_price empty. Show the total as the amount computed at the compute step quotation_total_incl_vat.",
+      "next": "check_threshold_tier"
+    },
+    {
+      "id": "check_threshold_tier",
+      "type": "check",
+      "role": "purchasing_agent",
+      "params": {
+        "expr": "quotation_total_incl_vat <= caps.purchasing_approval_threshold",
+        "ref": "price_comparison_sheet",
+        "flag_reason": "The quotation total including VAT is above the purchasing approval threshold, so price approval belongs to the higher tier",
+        "store": "within_purchasing_threshold"
+      },
+      "guidance": "Compare quotation_total_incl_vat with the cap purchasing_approval_threshold to show which approval tier applies, and note the result on the price comparison sheet. Flag when the total is above the cap.",
+      "next": "request_price_approval",
+      "on": {
+        "flag": "request_price_approval"
+      }
+    },
+    {
+      "id": "request_price_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_supplier_price",
+        "doc": "price_comparison_sheet",
+        "approval_type": "supplier_price_approval"
+      },
+      "guidance": "Submit the price comparison sheet for price approval, routed by the tier found at the threshold check. The drafter does not approve it.",
+      "next": "decide_price"
+    },
+    {
+      "id": "decide_price",
+      "type": "decide_approval",
+      "role": "price_approver",
+      "params": {
+        "approval": "appr_supplier_price",
+        "decision": "price_decision",
+        "reason": "reason_for_the_price_decision"
+      },
+      "guidance": "Review the price comparison sheet against the reference prices and the tolerance, then approve or reject the quoted prices.",
+      "next": "draft_onboarding_summary",
+      "on": {
+        "rejected": "cancel_price_comparison",
+        "pending": "wait_price"
+      }
+    },
+    {
+      "id": "draft_onboarding_summary",
+      "type": "create_document",
+      "role": "purchasing_agent",
+      "params": {
+        "doc": "supplier_onboarding_summary",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the onboarding summary from the supplier registration form and the price comparison sheet, naming both as its sources: supplier identity, the two decisions already taken, the open flags, and the total taken from the compute step quotation_total_incl_vat. Write no price of your own.",
+      "next": "request_final_approval"
+    },
+    {
+      "id": "request_final_approval",
+      "type": "request_approval",
+      "role": "purchasing_agent",
+      "params": {
+        "id": "appr_supplier_final",
+        "doc": "supplier_onboarding_summary",
+        "approval_type": "supplier_final_approval"
+      },
+      "guidance": "Submit the onboarding summary for final approval of the new supplier, routed by its total value. The drafter does not approve it.",
+      "next": "decide_final"
+    },
+    {
+      "id": "decide_final",
+      "type": "decide_approval",
+      "role": "final_approver",
+      "params": {
+        "approval": "appr_supplier_final",
+        "decision": "final_decision",
+        "reason": "reason_for_the_final_decision"
+      },
+      "guidance": "Review the onboarding summary and give or refuse the final approval to take the supplier on.",
+      "next": "notify_supplier",
+      "on": {
+        "rejected": "cancel_summary",
+        "pending": "wait_final"
+      }
+    },
+    {
+      "id": "notify_supplier",
+      "type": "notify",
+      "role": "purchasing_agent",
+      "params": {
+        "ref": "supplier_onboarding_summary",
+        "to": "candidate_supplier",
+        "approval": "appr_supplier_final"
+      },
+      "guidance": "Tell the supplier that it has been taken on, with the approved prices and the next steps. Send only after the final approval is approved.",
+      "next": "close_summary"
+    },
+    {
+      "id": "close_summary",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "supplier_onboarding_summary",
+        "status": "Completed"
+      },
+      "guidance": "Close the onboarding summary once the supplier has been told and the partner record carries the approved data.",
+      "next": "finish_onboarded"
+    },
+    {
+      "id": "cancel_registration_form",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "supplier_registration_form",
+        "status": "Cancelled"
+      },
+      "guidance": "Supplier acceptance was refused: cancel the supplier registration form and note the stated reason.",
+      "next": "stop_refused"
+    },
+    {
+      "id": "cancel_price_comparison",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "price_comparison_sheet",
+        "status": "Cancelled"
+      },
+      "guidance": "The prices were rejected: cancel the price comparison sheet and note the stated reason.",
+      "next": "stop_refused"
+    },
+    {
+      "id": "cancel_summary",
+      "type": "update_status",
+      "role": "purchasing_agent",
+      "params": {
+        "table": "document",
+        "key": "supplier_onboarding_summary",
+        "status": "Cancelled"
+      },
+      "guidance": "Final approval was refused: cancel the onboarding summary and note the stated reason.",
+      "next": "stop_refused"
+    },
+    {
+      "id": "wait_onboarding",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_onboarding",
+        "approval": "appr_supplier_onboarding"
+      }
+    },
+    {
+      "id": "wait_price",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_price",
+        "approval": "appr_supplier_price"
+      }
+    },
+    {
+      "id": "wait_final",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_final",
+        "approval": "appr_supplier_final"
+      }
+    },
+    {
+      "id": "stop_identity_incomplete",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The supplier identity data is incomplete or duplicated; stop the case file until it is corrected"
+      }
+    },
+    {
+      "id": "stop_refused",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The onboarding was refused at one of the approval levels; stop the case file"
+      }
+    },
+    {
+      "id": "finish_onboarded",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The supplier was approved at every level, told of the outcome, and the onboarding summary was closed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "id": "ad_budget",
+  "name": "Ad budget",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "advertising_agency",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "marketing_planner",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "create_document",
+          "compute_amount",
+          "flag",
+          "request_approval",
+          "update_status",
+          "notify"
+        ],
+        "read": [
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "partner",
+          "approval"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      }
+    },
+    {
+      "id": "budget_owner",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "ad_budget"
+        ]
+      }
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Ad budget"
+      },
+      "next": "record_agency_quotation"
+    },
+    {
+      "id": "record_agency_quotation",
+      "type": "record_external_fact",
+      "role": "advertising_agency",
+      "optional": true,
+      "params": {
+        "doc": "agency_quotation",
+        "doc_type": "quotation",
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The advertising agency hands in its quotation for the campaign: channels, periods, quantities and the price of each line.",
+      "next": "compute_requested_total"
+    },
+    {
+      "id": "compute_requested_total",
+      "type": "compute_amount",
+      "role": "marketing_planner",
+      "params": {
+        "var": "requested_total",
+        "expr": "sum_of_campaign_line_amounts"
+      },
+      "guidance": "Add up the campaign amounts. Take the line amounts of the agency quotation when that quotation is in the case file; otherwise take only the amounts written in the request. Add nothing you cannot point to.",
+      "next": "draft_ad_budget_plan"
+    },
+    {
+      "id": "draft_ad_budget_plan",
+      "type": "create_document",
+      "role": "marketing_planner",
+      "params": {
+        "doc": "ad_budget_plan",
+        "doc_type": "other",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the ad budget plan: one line per channel and period asked for in the request, with the planned period and the account to charge. Name the agency quotation as the source when that quotation is in the case file; a plan drafted from the request text alone has no source. Each line's unit price comes from the matching line of the agency quotation, or from the item's unit_price, or from the amount stated in the request; the plan total comes from the step compute_requested_total. Leave unit_price empty on a line with no such price and never set a price of your own.",
+      "next": "check_budget_room"
+    },
+    {
+      "id": "check_budget_room",
+      "type": "check",
+      "role": "marketing_planner",
+      "params": {
+        "expr": "requested_total <= remaining_marketing_budget_for_the_period",
+        "ref": "ad_budget_plan",
+        "flag_reason": "The planned advertising spend is above the budget left for the period",
+        "store": "budget_check_result"
+      },
+      "guidance": "Compare requested_total with the budget still free for the marketing account and period on the plan. Also look at advertising spend already committed in the same period. Flag when the plan goes over what is left, when the account or period is missing, or when a line has no price.",
+      "next": "request_budget_approval",
+      "on": {
+        "flag": "request_budget_approval"
+      }
+    },
+    {
+      "id": "request_budget_approval",
+      "type": "request_approval",
+      "role": "marketing_planner",
+      "params": {
+        "id": "appr_ad_budget",
+        "doc": "ad_budget_plan",
+        "approval_type": "ad_budget"
+      },
+      "guidance": "Send the ad budget plan for decision. Put requested_total, the budget left and any flag from the budget check in the submission. Do not decide the plan you drafted.",
+      "next": "decide_ad_budget"
+    },
+    {
+      "id": "decide_ad_budget",
+      "type": "decide_approval",
+      "role": "budget_owner",
+      "params": {
+        "approval": "appr_ad_budget",
+        "decision": "ad_budget_decision",
+        "reason": "ad_budget_decision_reason"
+      },
+      "guidance": "The budget owner reviews the plan against the budget left and the campaign goals, then approves or rejects the advertising spend.",
+      "next": "notify_agency",
+      "on": {
+        "rejected": "stop_rejected",
+        "pending": "wait_for_decision"
+      }
+    },
+    {
+      "id": "notify_agency",
+      "type": "notify",
+      "role": "marketing_planner",
+      "params": {
+        "ref": "ad_budget_plan",
+        "to": "advertising_agency_contact_named_in_the_request",
+        "approval": "appr_ad_budget"
+      },
+      "guidance": "Only after the ad budget was approved, tell the agency contact the approved channels, periods and amounts of the plan. Send nothing that is not on the approved plan; flag if no contact is named.",
+      "next": "close_plan"
+    },
+    {
+      "id": "close_plan",
+      "type": "update_status",
+      "role": "marketing_planner",
+      "params": {
+        "table": "document",
+        "key": "ad_budget_plan",
+        "status": "Completed"
+      },
+      "guidance": "Close the ad budget plan once the approved amounts have been passed to the agency contact and the budget has been booked.",
+      "next": "finish"
+    },
+    {
+      "id": "wait_for_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_ad_budget",
+        "approval": "appr_ad_budget"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The ad budget was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "finish",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The ad budget was approved, passed to the agency contact and the plan was closed"
+      }
+    }
+  ]
+}

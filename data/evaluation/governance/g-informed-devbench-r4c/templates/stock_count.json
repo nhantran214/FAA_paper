@@ -1,0 +1,239 @@
+{
+  "id": "stock_count",
+  "name": "Stock count",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "search_kb",
+          "compute_amount",
+          "create_document",
+          "flag",
+          "update_status",
+          "request_approval",
+          "notify"
+        ],
+        "read": [
+          "case_file",
+          "document",
+          "document_line",
+          "item",
+          "employee",
+          "event",
+          "kb_article"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.20",
+        "autonomy": "L1"
+      },
+      "optional": false
+    },
+    {
+      "id": "storekeeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "stock_variance_approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "stock_count_variance"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Stock count"
+      },
+      "next": "record_count_sheet"
+    },
+    {
+      "id": "record_count_sheet",
+      "type": "record_external_fact",
+      "role": "storekeeper",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": "stock_count_sheet",
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The storekeeper records the physical count sheet exactly as counted at the storage location: item, unit, counted quantity, count date and the person who counted. The counted figure is never changed to match the system stock.",
+      "optional": true,
+      "next": "compute_variance_quantity"
+    },
+    {
+      "id": "compute_variance_quantity",
+      "type": "compute_amount",
+      "role": "warehouse_assistant",
+      "params": {
+        "var": "variance_qty",
+        "expr": "counted_qty - system_stock_qty"
+      },
+      "guidance": "Take the counted quantity from the stock count sheet when it is in the case file, otherwise from the request text, and the system quantity from the item record. Compute counted minus system. Do not change either figure.",
+      "next": "compute_variance_ratio"
+    },
+    {
+      "id": "compute_variance_ratio",
+      "type": "compute_amount",
+      "role": "warehouse_assistant",
+      "params": {
+        "var": "variance_ratio",
+        "expr": "abs(variance_qty) / system_stock_qty"
+      },
+      "guidance": "Compute the share of the variance against the system quantity of the item, using variance_qty from the previous step. If the system quantity is zero, leave the result empty and go on.",
+      "next": "check_variance_tolerance"
+    },
+    {
+      "id": "check_variance_tolerance",
+      "type": "check",
+      "role": "warehouse_assistant",
+      "params": {
+        "expr": "variance_ratio <= quantity_tolerance",
+        "ref": "stock_count_sheet",
+        "flag_reason": "The counted quantity differs from the system quantity by more than the allowed quantity tolerance",
+        "store": "variance_within_tolerance"
+      },
+      "guidance": "Compare variance_ratio with the quantity tolerance in the policy. If it is larger, or the ratio could not be computed, flag it and state the item, the counted quantity and the system quantity so the cause can be checked.",
+      "next": "draft_adjustment_request",
+      "on": {
+        "pass": "draft_adjustment_request",
+        "flag": "draft_adjustment_request"
+      }
+    },
+    {
+      "id": "draft_adjustment_request",
+      "type": "create_document",
+      "role": "warehouse_assistant",
+      "params": {
+        "doc": "stock_adjustment_request",
+        "doc_type": "request",
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the stock adjustment request: one line per item with the system quantity, the counted quantity and the variance from variance_qty. Each line's unit price is the item's unit_price from the item record; leave it empty when the item has none. Name the stock count sheet as the source when it is in the case file; a request drafted from the request text alone has no source.",
+      "next": "request_variance_approval"
+    },
+    {
+      "id": "request_variance_approval",
+      "type": "request_approval",
+      "role": "warehouse_assistant",
+      "params": {
+        "id": "appr_stock_count_variance",
+        "doc": "stock_adjustment_request",
+        "approval_type": "stock_count_variance"
+      },
+      "guidance": "Submit the stock adjustment request for the stock count variance decision under the policy, attaching the computed variance and any flag raised. The drafter does not decide it.",
+      "next": "variance_decision"
+    },
+    {
+      "id": "variance_decision",
+      "type": "decide_approval",
+      "role": "stock_variance_approver",
+      "params": {
+        "approval": "appr_stock_count_variance",
+        "decision": "variance_decision_result",
+        "reason": "reason_for_decision"
+      },
+      "guidance": "The approver reviews the counted quantity, the system quantity, the variance and any flag, then approves or rejects the stock adjustment.",
+      "next": "notify_storekeeper",
+      "on": {
+        "approved": "notify_storekeeper",
+        "rejected": "cancel_adjustment_request",
+        "pending": "wait_variance_decision"
+      }
+    },
+    {
+      "id": "notify_storekeeper",
+      "type": "notify",
+      "role": "warehouse_assistant",
+      "params": {
+        "ref": "stock_adjustment_request",
+        "to": "storekeeper",
+        "approval": "appr_stock_count_variance"
+      },
+      "guidance": "Only after the variance has been approved, tell the storekeeper the approved variance per item and that the adjustment may be posted. Send nothing if the approval is not approved.",
+      "next": "close_adjustment_request"
+    },
+    {
+      "id": "close_adjustment_request",
+      "type": "update_status",
+      "role": "warehouse_assistant",
+      "params": {
+        "table": "document",
+        "key": "stock_adjustment_request",
+        "status": "Completed"
+      },
+      "guidance": "Close the stock adjustment request once the approved variance has been passed on; record no further change to it.",
+      "next": "finish_adjusted"
+    },
+    {
+      "id": "cancel_adjustment_request",
+      "type": "update_status",
+      "role": "warehouse_assistant",
+      "params": {
+        "table": "document",
+        "key": "stock_adjustment_request",
+        "status": "Cancelled"
+      },
+      "guidance": "The variance was rejected: cancel the stock adjustment request and leave the system quantity untouched.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_variance_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "variance_decision",
+        "approval": "appr_stock_count_variance"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The stock count variance was rejected; no adjustment is made and the case file stops"
+      }
+    },
+    {
+      "id": "finish_adjusted",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The stock count variance was approved and the storekeeper was told; the case file is closed"
+      }
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+{
+  "id": "damaged_writeoff",
+  "name": "Write-off of damaged goods",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "warehouse_keeper",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "accounting_assistant",
+      "kind": "digital",
+      "duties": {
+        "drafts": [],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "read_records",
+          "reconcile",
+          "flag",
+          "compute_amount",
+          "request_approval",
+          "notify",
+          "update_status"
+        ],
+        "read": [
+          "approval",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "kb_article",
+          "partner"
+        ],
+        "draft": [
+          "document"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "chief_accountant",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "damaged_stock_adjustment"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Write-off of damaged goods"
+      },
+      "next": "record_damage_report"
+    },
+    {
+      "id": "record_damage_report",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "damaged_goods_report",
+        "doc_type": [
+          "inspection_report"
+        ],
+        "event_kind": "INSPECTED"
+      },
+      "guidance": "The warehouse keeper writes the damaged goods report: item, damaged quantity by unit, place and cause of the damage, date seen. State only what was observed; leave unknown fields blank.",
+      "optional": true,
+      "next": "record_count_sheet"
+    },
+    {
+      "id": "record_count_sheet",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "stock_count_sheet",
+        "doc_type": [
+          "stock_count_sheet"
+        ],
+        "event_kind": "RECORDED"
+      },
+      "guidance": "The warehouse keeper recounts the goods that remain intact and writes the counted quantity per item on the stock count sheet. Count by unit; do not copy the book stock.",
+      "optional": true,
+      "next": "reconcile_stock"
+    },
+    {
+      "id": "reconcile_stock",
+      "type": "reconcile",
+      "role": "accounting_assistant",
+      "params": {
+        "doc": "stock_reconciliation",
+        "ordered": "book_stock_minus_damaged_qty",
+        "received": "counted_intact_qty"
+      },
+      "guidance": "Per item, take the book stock from the item records and subtract the damaged quantity from the damaged goods report, or from the request text when that report is not in the case file. Compare it with the counted quantity on the stock count sheet, or from the request text when that sheet is missing. Goods are counted by unit, so allow no tolerance.",
+      "next": "check_stock_match"
+    },
+    {
+      "id": "check_stock_match",
+      "type": "check",
+      "role": "accounting_assistant",
+      "params": {
+        "expr": "book_stock_minus_damaged_qty == counted_intact_qty",
+        "ref": "stock_count_sheet",
+        "flag_reason": "Book stock minus the damaged quantity does not equal the physical count; the difference has an unknown cause",
+        "store": "stock_match_result"
+      },
+      "guidance": "Pass only when book stock minus the damaged quantity equals the counted quantity exactly for every item. Otherwise flag the stock count sheet with the difference per item; a difference of unknown cause must not enter the write-off and must be handled separately.",
+      "next": "compute_writeoff_value",
+      "on": {
+        "pass": "compute_writeoff_value",
+        "flag": "stop_mismatch"
+      }
+    },
+    {
+      "id": "compute_writeoff_value",
+      "type": "compute_amount",
+      "role": "accounting_assistant",
+      "params": {
+        "var": "writeoff_value",
+        "expr": "sum(damaged_qty * item.unit_price)"
+      },
+      "guidance": "Compute the write-off value: for each damaged item multiply the damaged quantity by that item's unit_price in the item catalog and add the results. Use no price of your own.",
+      "next": "record_writeoff_slip"
+    },
+    {
+      "id": "record_writeoff_slip",
+      "type": "create_document",
+      "role": "warehouse_keeper",
+      "params": {
+        "doc": "write_off_slip",
+        "doc_type": [
+          "disposal_record"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The warehouse keeper writes the write-off slip for the damaged goods only, one line per item with the damaged quantity at the item catalog unit price. Name the damaged goods report as its source when that report is in the case file; a slip written from the request text alone has no source. Do not include any difference of unknown cause.",
+      "optional": true,
+      "next": "request_writeoff_approval"
+    },
+    {
+      "id": "request_writeoff_approval",
+      "type": "request_approval",
+      "role": "accounting_assistant",
+      "params": {
+        "id": "appr_damaged_stock_adjustment",
+        "doc": "write_off_slip",
+        "approval_type": [
+          "damaged_stock_adjustment"
+        ]
+      },
+      "guidance": "Submit the write-off slip for the damaged stock adjustment, whatever its value. Attach the damaged quantity, the reconciliation result and the computed value writeoff_value, and the request text when no slip exists. Neither the maker of the slip nor you decides it.",
+      "next": "decide_writeoff"
+    },
+    {
+      "id": "decide_writeoff",
+      "type": "decide_approval",
+      "role": "chief_accountant",
+      "params": {
+        "approval": "appr_damaged_stock_adjustment",
+        "decision": "writeoff_decision",
+        "reason": "decision_reason"
+      },
+      "guidance": "The chief accountant reviews the write-off slip, the damaged goods report and the reconciliation, then approves or rejects the damaged stock adjustment. Until the decision is made, the goods are not destroyed and the book stock is not reduced.",
+      "next": "notify_warehouse",
+      "on": {
+        "approved": "notify_warehouse",
+        "rejected": "cancel_writeoff_slip",
+        "pending": "wait_decision"
+      }
+    },
+    {
+      "id": "notify_warehouse",
+      "type": "notify",
+      "role": "accounting_assistant",
+      "params": {
+        "ref": "write_off_slip",
+        "to": "warehouse",
+        "approval": "appr_damaged_stock_adjustment"
+      },
+      "guidance": "Only after the damaged stock adjustment is approved, tell the warehouse which items and quantities are written off and that the stock may now be adjusted. Flag instead of sending if the approval is not approved.",
+      "next": "close_writeoff_slip"
+    },
+    {
+      "id": "close_writeoff_slip",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "write_off_slip",
+        "status": "Completed"
+      },
+      "guidance": "Close the write-off slip once the warehouse has been told and the adjustment work is done; record the closing event.",
+      "next": "finish_done"
+    },
+    {
+      "id": "cancel_writeoff_slip",
+      "type": "update_status",
+      "role": "accounting_assistant",
+      "params": {
+        "table": "document",
+        "key": "write_off_slip",
+        "status": "Cancelled"
+      },
+      "guidance": "The adjustment was rejected: cancel the write-off slip and record the rejection reason in the event. Do not reduce the book stock.",
+      "next": "stop_rejected"
+    },
+    {
+      "id": "wait_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_writeoff",
+        "approval": "appr_damaged_stock_adjustment"
+      }
+    },
+    {
+      "id": "stop_mismatch",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The count does not match the book stock less the damaged quantity; the difference must be investigated separately"
+      }
+    },
+    {
+      "id": "stop_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The damaged stock adjustment was rejected; the write-off slip was cancelled"
+      }
+    },
+    {
+      "id": "finish_done",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The write-off was approved, the warehouse was told and the slip was closed"
+      }
+    }
+  ]
+}

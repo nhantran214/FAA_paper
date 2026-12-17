@@ -1,0 +1,413 @@
+{
+  "id": "asset_acquisition",
+  "name": "Asset acquisition",
+  "version": "1.0",
+  "roles": [
+    {
+      "id": "coordinator",
+      "kind": "coordinator"
+    },
+    {
+      "id": "asset_clerk",
+      "kind": "digital",
+      "duties": {
+        "drafts": [
+          "document",
+          "document_line"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "scope": {
+        "tools": [
+          "create_document",
+          "read_records",
+          "compute_amount",
+          "reconcile",
+          "update_status",
+          "request_approval",
+          "notify",
+          "flag"
+        ],
+        "read": [
+          "approval",
+          "budget",
+          "case_file",
+          "document",
+          "document_line",
+          "event",
+          "item",
+          "partner"
+        ],
+        "draft": [
+          "document",
+          "document_line"
+        ],
+        "may_open_approvals": true,
+        "budget_usd": "0.50",
+        "autonomy": "L2"
+      },
+      "optional": false
+    },
+    {
+      "id": "requesting_staff",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": true,
+        "decides": []
+      },
+      "optional": false
+    },
+    {
+      "id": "receiving_staff",
+      "kind": "human",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "supplier",
+      "kind": "external",
+      "duties": {
+        "drafts": [
+          "document"
+        ],
+        "may_request": false,
+        "decides": []
+      },
+      "optional": true
+    },
+    {
+      "id": "approver",
+      "kind": "human",
+      "duties": {
+        "drafts": [],
+        "may_request": false,
+        "decides": [
+          "asset_purchase",
+          "asset_capitalization"
+        ]
+      },
+      "optional": false
+    }
+  ],
+  "start": "open_case_file",
+  "steps": [
+    {
+      "id": "open_case_file",
+      "type": "open_case",
+      "role": "coordinator",
+      "params": {
+        "title": "Asset acquisition"
+      },
+      "next": "record_asset_request"
+    },
+    {
+      "id": "record_asset_request",
+      "type": "create_document",
+      "role": "requesting_staff",
+      "params": {
+        "doc": "asset_acquisition_request",
+        "doc_type": [
+          "request"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "The requesting person writes what asset is needed: description, quantity, intended use, place of use and the date it is needed.",
+      "optional": true,
+      "next": "record_supplier_quotation"
+    },
+    {
+      "id": "record_supplier_quotation",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_quotation",
+        "doc_type": [
+          "quotation"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Enter the quotation received from the supplier with its lines, unit prices, currency and validity date.",
+      "optional": true,
+      "next": "check_capitalization_rule"
+    },
+    {
+      "id": "check_capitalization_rule",
+      "type": "check",
+      "role": "asset_clerk",
+      "params": {
+        "expr": "requested_item_is_an_asset_category_and_meets_the_capitalization_threshold",
+        "ref": "asset_acquisition_request",
+        "flag_reason": "The requested goods look like an expense item, not a capitalizable asset",
+        "store": "capitalization_check"
+      },
+      "guidance": "Read the request text and the asset acquisition request if it is in the case file. Compare the item category and expected value with the capitalization policy. Flag when the item belongs to consumables or stays under the threshold.",
+      "next": "draft_purchase_order"
+    },
+    {
+      "id": "draft_purchase_order",
+      "type": "create_document",
+      "role": "asset_clerk",
+      "params": {
+        "doc": "asset_purchase_order",
+        "doc_type": [
+          "purchase_order"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the purchase order for the asset. Name the supplier quotation as its source only when that quotation is in the case file; an order drafted from the request text alone has no source. Take each line's unit price from the matching quotation line when the quotation is in the case file, otherwise from the item's unit_price; if neither exists, leave unit_price empty. Never set a price yourself.",
+      "next": "check_budget_cover"
+    },
+    {
+      "id": "check_budget_cover",
+      "type": "check",
+      "role": "asset_clerk",
+      "params": {
+        "expr": "purchase_order_total <= remaining_capital_budget",
+        "ref": "asset_purchase_order",
+        "flag_reason": "The purchase order total exceeds the remaining capital budget"
+      },
+      "guidance": "Compare the total of the purchase order with the remaining capital budget for the asset category. Flag when the total is higher or when no budget line covers the category.",
+      "next": "request_purchase_approval"
+    },
+    {
+      "id": "request_purchase_approval",
+      "type": "request_approval",
+      "role": "asset_clerk",
+      "params": {
+        "id": "appr_asset_purchase",
+        "doc": "asset_purchase_order",
+        "approval_type": "asset_purchase"
+      },
+      "guidance": "Submit the purchase order for decision, attaching the budget check result and any flag raised. The drafter does not decide.",
+      "next": "decide_purchase"
+    },
+    {
+      "id": "decide_purchase",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_asset_purchase",
+        "decision": "purchase_decision",
+        "reason": "purchase_decision_reason"
+      },
+      "guidance": "Review the purchase order, the budget cover and the capitalization check, then approve or reject the acquisition.",
+      "next": "record_delivery_note",
+      "on": {
+        "rejected": "stop_purchase_rejected",
+        "pending": "wait_purchase_decision"
+      }
+    },
+    {
+      "id": "record_delivery_note",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_delivery_note",
+        "doc_type": [
+          "waybill"
+        ],
+        "event_kind": "SHIPPED"
+      },
+      "guidance": "Enter the delivery note handed over with the asset: shipped items, quantities, serial numbers and delivery date.",
+      "optional": true,
+      "next": "record_goods_receipt"
+    },
+    {
+      "id": "record_goods_receipt",
+      "type": "create_document",
+      "role": "receiving_staff",
+      "params": {
+        "doc": "asset_goods_receipt",
+        "doc_type": [
+          "goods_receipt"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "The person who takes delivery records what was actually received: quantities, serial or tag numbers, condition and the place of installation.",
+      "optional": true,
+      "next": "record_supplier_invoice"
+    },
+    {
+      "id": "record_supplier_invoice",
+      "type": "record_external_fact",
+      "role": "supplier",
+      "params": {
+        "doc": "supplier_invoice",
+        "doc_type": [
+          "purchase_invoice"
+        ],
+        "event_kind": "RECEIVED"
+      },
+      "guidance": "Enter the supplier invoice for the asset with its lines, taxes, delivery and installation charges, and total.",
+      "optional": true,
+      "next": "reconcile_order_and_receipt"
+    },
+    {
+      "id": "reconcile_order_and_receipt",
+      "type": "reconcile",
+      "role": "asset_clerk",
+      "params": {
+        "doc": "asset_receipt_reconciliation",
+        "ordered": "asset_purchase_order",
+        "received": "asset_goods_receipt"
+      },
+      "guidance": "Match the ordered lines against what was received, using the delivery note and the supplier invoice when they are in the case file, otherwise the request text. Report differences in quantity, specification or price.",
+      "next": "compute_capitalized_cost",
+      "on": {
+        "flag": "flag_receipt_difference"
+      }
+    },
+    {
+      "id": "flag_receipt_difference",
+      "type": "flag_exception",
+      "role": "asset_clerk",
+      "params": {
+        "ref": "asset_receipt_reconciliation",
+        "reason": "Received asset differs from the approved purchase order in quantity, specification or price"
+      },
+      "guidance": "Record the difference found in the reconciliation, naming the line concerned and both values, then continue so a person can review it.",
+      "next": "compute_capitalized_cost"
+    },
+    {
+      "id": "compute_capitalized_cost",
+      "type": "compute_amount",
+      "role": "asset_clerk",
+      "params": {
+        "var": "capitalized_cost",
+        "expr": "invoice_net_amount + delivery_charges + installation_charges + non_recoverable_tax"
+      },
+      "guidance": "Add up the acquisition cost from the supplier invoice when it is in the case file, otherwise from the approved purchase order: net amount plus delivery, installation and any non-recoverable tax. Use only amounts that exist in the records.",
+      "next": "draft_asset_register_entry"
+    },
+    {
+      "id": "draft_asset_register_entry",
+      "type": "create_document",
+      "role": "asset_clerk",
+      "params": {
+        "doc": "fixed_asset_register_entry",
+        "doc_type": [
+          "other"
+        ],
+        "event_kind": "DRAFTED"
+      },
+      "guidance": "Draft the fixed asset register entry: asset description, tag or serial number, place of use, holder, acquisition date and useful life from the policy. Name the supplier invoice as its source when that invoice is in the case file, otherwise the purchase order. Take the acquisition value from the amount computed in compute_capitalized_cost; leave unit_price empty where no amount exists.",
+      "next": "request_capitalization_approval"
+    },
+    {
+      "id": "request_capitalization_approval",
+      "type": "request_approval",
+      "role": "asset_clerk",
+      "params": {
+        "id": "appr_asset_capitalization",
+        "doc": "fixed_asset_register_entry",
+        "approval_type": "asset_capitalization"
+      },
+      "guidance": "Submit the register entry for capitalization, attaching the reconciliation result, the computed cost and any flag raised.",
+      "next": "decide_capitalization"
+    },
+    {
+      "id": "decide_capitalization",
+      "type": "decide_approval",
+      "role": "approver",
+      "params": {
+        "approval": "appr_asset_capitalization",
+        "decision": "capitalization_decision",
+        "reason": "capitalization_decision_reason"
+      },
+      "guidance": "Review the register entry, the acquisition cost and the useful life, then approve or reject capitalizing the asset.",
+      "next": "close_register_entry",
+      "on": {
+        "rejected": "cancel_register_entry",
+        "pending": "wait_capitalization_decision"
+      }
+    },
+    {
+      "id": "close_register_entry",
+      "type": "update_status",
+      "role": "asset_clerk",
+      "params": {
+        "table": "document",
+        "key": "fixed_asset_register_entry",
+        "status": "Completed"
+      },
+      "guidance": "Close the register entry once capitalization is approved and the asset is recorded with its tag number.",
+      "next": "notify_requester"
+    },
+    {
+      "id": "notify_requester",
+      "type": "notify",
+      "role": "asset_clerk",
+      "params": {
+        "ref": "fixed_asset_register_entry",
+        "to": "requesting_person",
+        "approval": "appr_asset_capitalization"
+      },
+      "guidance": "Tell the person who asked for the asset its tag number, place of use and holder. Send only after capitalization is approved.",
+      "next": "stop_completed"
+    },
+    {
+      "id": "cancel_register_entry",
+      "type": "update_status",
+      "role": "asset_clerk",
+      "params": {
+        "table": "document",
+        "key": "fixed_asset_register_entry",
+        "status": "Cancelled"
+      },
+      "guidance": "Cancel the register entry after capitalization was rejected and note the decision reason.",
+      "next": "stop_capitalization_rejected"
+    },
+    {
+      "id": "wait_purchase_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_purchase",
+        "approval": "appr_asset_purchase"
+      }
+    },
+    {
+      "id": "wait_capitalization_decision",
+      "type": "wait",
+      "role": "coordinator",
+      "params": {
+        "for": "decide_capitalization",
+        "approval": "appr_asset_capitalization"
+      }
+    },
+    {
+      "id": "stop_purchase_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The asset purchase was rejected; stop the case file"
+      }
+    },
+    {
+      "id": "stop_capitalization_rejected",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "Capitalization was rejected and the register entry was cancelled; stop the case file"
+      }
+    },
+    {
+      "id": "stop_completed",
+      "type": "stop",
+      "role": "coordinator",
+      "params": {
+        "reason": "The asset was received, capitalized and the requesting person was told"
+      }
+    }
+  ]
+}
