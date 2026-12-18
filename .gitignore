@@ -24,9 +24,10 @@ htmlcov/
 *.pem
 *.key
 
-# Generated experiment output and local logs
+# Generated experiment output and local logs. Kept on this machine, not in the repo.
 runs/
-results/raw/
+experiments/
+results/
 *.log
 *.pid
 .run.lock
