@@ -1,16 +1,15 @@
-# Xử lý nợ quá hạn trong khóa sổ cuối tháng
+# Xử lý nợ phải trả quá hạn của NCC-01 trong khóa sổ cuối tháng
 
-Công ty TNHH Phân phối Minh An, một doanh nghiệp có quy mô 30 nhân viên và 15 cửa hàng bán lẻ, đang đối mặt với một khoản phải thu từ khách hàng KH-05 vượt quá hạn thanh toán 3 ngày. Trong quá trình khóa sổ cuối tháng, hệ thống phát hiện khoản nợ này và quy trình xử lý nợ quá hạn đã được khởi động. Việc xử lý cần sự phê duyệt từ Giám đốc theo chính sách nội bộ, và quy trình hiện đang chờ phê duyệt.
+Công ty Cổ phần Phân phối Minh An, một doanh nghiệp chuyên phân phối thiết bị văn phòng và vật tư tiêu hao cho doanh nghiệp vừa và nhỏ, đang đối mặt với một khoản nợ phải trả quá hạn của nhà cung cấp NCC-01. Trong quá trình khóa sổ cuối tháng, kế toán phát hiện hóa đơn mua hàng APR-001 trị giá 605.000.000 đồng đã quá hạn 3 ngày. Việc xử lý khoản nợ vượt hạn mức cho phép đòi hỏi sự can thiệp của Giám đốc để phê duyệt thanh toán.
 
 ## Diễn biến
 
-1. **DP-KT** khởi tạo quy trình xử lý nợ quá hạn KH-05, tạo hồ sơ cho trường hợp này.
-2. **DE-KT** tự động tạo văn bản yêu cầu PH-001 để đề xuất gửi nhắc nợ và phương án xử lý đối với KH-05.
-3. **DE-KT** đánh dấu trường hợp KH-05 như một ngoại lệ do khoản nợ quá hạn 3 ngày.
-4. **DE-KT** kiểm tra xem số ngày quá hạn có vượt ngưỡng cho phép theo chính sách. Khoản nợ 3 ngày vẫn trong giới hạn 30 ngày nên không bị từ chối.
-5. **KTT** đề xuất phương án xử lý nợ và gửi yêu cầu phê duyệt APR-001 cho Giám đốc (GD) theo quy định.
-6. **DP-KT** đang chờ **GD** phê duyệt phương án xử lý nợ APR-001. Hiện chưa có hành động nào được thực hiện sau bước này.
+1. **DP-KT** khởi tạo quy trình "Xử lý nợ quá hạn NCC-01 trong khóa sổ", tạo điều kiện để xử lý khoản nợ cần thanh toán.
+2. **DE-KT** tạo chứng từ APR-002 (loại de_nghi_chi), đối chiếu hóa đơn APR-001 với hợp đồng và tính toán số ngày quá hạn (3 ngày). Kế toán nhận thấy tổng giá trị hóa đơn là 605.000.000 đồng, vượt ngưỡng hạn mức nợ 30 triệu VND của NCC-01.
+3. **DE-KT** ghi nhận cờ cảnh báo (S03) do "Giá trị hóa đơn vượt hạn mức 30 triệu VND" và đề nghị phê duyệt từ **GD**.
+4. **GD** duyệt thanh toán khoản nợ sau khi kiểm tra các tài liệu liên quan và đồng ý với đề nghị của **DE-KT**.
+5. **DP-KT** kết thúc quy trình với lý do: "Quy trình xử lý nợ quá hạn hoàn tất".
 
 ## Quy định áp dụng
 
-- **KB-01**: Chính sách xử lý nợ quá hạn quy định rằng các khoản nợ quá hạn đến 30 ngày cần được phê duyệt bởi Giám đốc (GD). Việc gửi nhắc nợ và đề xuất phương án xử lý phải được duyệt trước khi thực hiện.
+- **KB-01**: Quy trình phê duyệt thanh toán khoản nợ quá hạn lớn hơn 30 triệu VND phải có sự phê duyệt của Giám đốc (GD) khi giá trị vượt ngưỡng 30 triệu VND (30.000.000 đồng).

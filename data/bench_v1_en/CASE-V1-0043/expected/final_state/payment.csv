@@ -1,0 +1,2 @@
+payment_id,doc_id,amount,payee_account,status
+PAY-CT-001,PRQ-CT-001,5610000,,Paid

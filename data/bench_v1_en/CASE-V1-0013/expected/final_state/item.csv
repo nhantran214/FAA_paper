@@ -1,0 +1,3 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,Children's books,copy,goods,15000,0,0
+ITEM-02,Reference books,copy,goods,20000,0,0

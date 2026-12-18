@@ -1,0 +1,42 @@
+{
+  "case_id": "CASE-V1-0032",
+  "title": "Overdue payment of a sales invoice by a customer",
+  "industry": "distribution",
+  "department": "sales",
+  "process": "quote_to_cash",
+  "situation_group": "exception",
+  "situation_tags": [
+    "overdue_debt"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "4d05d3c5ce66",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 6,
+    "critic_repairs": 2,
+    "run_id": "queue-20261130-134937",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T06:00:47+00:00",
+      "note": "(1) The debt limit of CUST-01 is 6,500,000 but invoice INV-25 is 12,650,000 – the limit must be raised (e.g. 50,000,000) or the story must state that the limit was exceeded. (2) The S01 expression gt(no_days_overdue, 30) has reversed logic; lt(no_days_overdue, 30) should be used so that invoices overdue by 30 days or more are flagged (not lte, because the flag would be lost at exactly 30 days). (3) INV-25 should not change from “Approved” to “Pending approval” after the run; the status of the sales invoice must stay unchanged. (4) The story has repeated words (“customer customer”, “invoice invoice sales”, “step step…”), and must be rewritten coherently and state the due date.",
+      "reason": "Story contradicts the data",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T07:42:16+00:00",
+      "note": "INV-25 is a sales invoice (a receivable), but process S04 and the story \"pay/pay\" the invoice, i.e. the opposite direction of the cash flow. The correct flow is: detect overdue → flag → ask DIR to approve a debt handling measure (dunning/suspending credit sales to CUST-01) → the debt collection/credit lock step is blocked while not approved → stop and wait for DIR. In addition: (1) the story states a value of 12,650,000 but the data is 6,050,000 (5,500,000 + VAT 550,000), this must be unified; (2) the story says the status stays \"Approved\" but the data after the run is \"Pending approval\"; (3) KB-01 \"from 30 days or more\" does not match the expression gt(…, 30), this must be unified (gte or fix the KB); (4) the explanation of A015 must state the check date (about 04/04/2026), not the 01/02–03/03 term; (5) a budget used of 420/500 million at the beginning of month 4 is unrealistic.",
+      "reason": "Wrong industry or process compared with the plan",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
+}

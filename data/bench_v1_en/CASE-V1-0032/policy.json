@@ -1,0 +1,24 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "debt_handling",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "debt_handling_limit": "500000000",
+    "amount_used": "420000000"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

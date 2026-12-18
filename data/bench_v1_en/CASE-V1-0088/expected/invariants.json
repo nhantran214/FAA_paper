@@ -1,0 +1,73 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document INSP-0426: status is 'Approved'",
+      "id": "document.INSP-0426.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INSP-0426"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document INSP-0426: match_result is blank",
+      "id": "document.INSP-0426.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INSP-0426"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document INSP-0426: total_amount is blank",
+      "id": "document.INSP-0426.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INSP-0426"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-DC01: status is 'Approved'",
+      "id": "approval.APR-DC01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-DC01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC-01"
+      },
+      "desc": "approval APR-DC01: approver is 'CACC-01'",
+      "id": "approval.APR-DC01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-DC01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

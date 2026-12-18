@@ -1,0 +1,73 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document CON-001: status is 'Approved'",
+      "id": "document.CON-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "CON-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document CON-001: match_result is blank",
+      "id": "document.CON-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "CON-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "550000000"
+      },
+      "desc": "document CON-001: total_amount is '550000000'",
+      "id": "document.CON-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "CON-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-002: status is 'Approved'",
+      "id": "approval.APR-002.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR-MA"
+      },
+      "desc": "approval APR-002: approver is 'DIR-MA'",
+      "id": "approval.APR-002.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

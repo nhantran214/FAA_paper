@@ -1,0 +1,4 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+CON-00,contract,CASE-V1-0178,SUP-01,,DE-LEG,Draft,,VND,,,Transport contract for 40 trips
+DISP-00,disposal_record,CASE-V1-0178,SUP-01,CON-00,DE-LEG,Approved,,VND,,,Contract terminated because only 60% of obligations were completed
+PRQ-02,payment_request,CASE-V1-0178,SUP-01,DISP-00,DE-ACC,Approved,,VND,6000000,66000000,"Payment of the 60,000,000 VND difference before VAT"

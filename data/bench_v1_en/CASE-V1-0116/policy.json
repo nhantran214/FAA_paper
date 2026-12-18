@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "stock_transfer",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-WH"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "stock_transfer_criteria": "200"
+  },
+  "tolerances": {
+    "price": "0"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

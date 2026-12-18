@@ -1,0 +1,145 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document GI-TRANSFER-01: status is 'Approved'",
+      "id": "document.GI-TRANSFER-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GI-TRANSFER-01: match_result is blank",
+      "id": "document.GI-TRANSFER-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "55000000"
+      },
+      "desc": "document GI-TRANSFER-01: total_amount is '55000000'",
+      "id": "document.GI-TRANSFER-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document WB-TRANSFER-01: status is 'Draft'",
+      "id": "document.WB-TRANSFER-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "WB-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document WB-TRANSFER-01: match_result is blank",
+      "id": "document.WB-TRANSFER-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "WB-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document WB-TRANSFER-01: total_amount is blank",
+      "id": "document.WB-TRANSFER-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "WB-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document GRN-TRANSFER-01: status is 'Draft'",
+      "id": "document.GRN-TRANSFER-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GRN-TRANSFER-01: match_result is blank",
+      "id": "document.GRN-TRANSFER-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "55000000"
+      },
+      "desc": "document GRN-TRANSFER-01: total_amount is '55000000'",
+      "id": "document.GRN-TRANSFER-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-TRANSFER-01: status is 'Approved'",
+      "id": "approval.APR-TRANSFER-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-WH"
+      },
+      "desc": "approval APR-TRANSFER-01: approver is 'HEAD-WH'",
+      "id": "approval.APR-TRANSFER-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-TRANSFER-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

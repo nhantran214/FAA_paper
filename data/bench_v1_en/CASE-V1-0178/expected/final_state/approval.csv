@@ -1,0 +1,3 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-01,CASE-V1-0178,DISP-00,contract_termination_record,DE-LEG,HEAD-LEG,,Approved,Confirmed 60% of obligations completed
+APR-02,CASE-V1-0178,PRQ-02,payment_request,DE-ACC,DIR,66000000,Approved,"Above the 50,000,000 VND threshold, within the Director's approval authority"

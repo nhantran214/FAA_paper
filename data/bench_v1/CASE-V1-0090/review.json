@@ -1,0 +1,137 @@
+{
+  "case_id": "CASE-V1-0090",
+  "history": [
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "critic_resolve",
+      "item": "C001",
+      "field": "status",
+      "old": "open",
+      "new": "ghi nhận",
+      "note": "Ghi nhận câu chữ giải trình text của máy ở A005 viết nhầm phép tính 12-3, tuy nhiên giá trị thực tế 15 ngày phép còn lại là hợp lệ (cộng dồn phép tồn/thâm niên) và biểu thức điều kiện 15 >= 5 chạy hoàn toàn chính xác.",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A001",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A002",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A003",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A004",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A005",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A006",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:18+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S03",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:19+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S06",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:42:19+00:00",
+      "user": "ntan",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-09T11:18:45+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

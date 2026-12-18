@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,DMH,Purchasing,Head of Purchasing,HEAD-PUR,15000000,Active
+EMP-02,LTM,Accounting,Chief Accountant,CACC,18000000,Active
+EMP-03,NVN,Accounting,Digital Employee,DE-ACC,9000000,Active
+EMP-04,TTH,Coordination,Coordinator,COORD-PUR,8000000,Active

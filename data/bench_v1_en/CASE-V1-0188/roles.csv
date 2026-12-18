@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-IT,digital,document,t,
+HEAD-IT,human,,,access_grant_request
+IT-SYSTEM,digital,document,,

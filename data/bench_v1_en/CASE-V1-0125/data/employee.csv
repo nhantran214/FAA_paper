@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Nguyen Van A,Warehouse,Storekeeper,STOREKEEPER,8000000,Active
+EMP-02,Tran Thi B,Warehouse,Head Storekeeper,HEAD-WH,12000000,Active
+EMP-03,Le Van C,Accounting,Chief Accountant,CACC,15000000,Active

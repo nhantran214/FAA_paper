@@ -1,0 +1,41 @@
+{
+  "case_id": "CASE-V1-0203",
+  "history": [
+    {
+      "at": "2026-11-11T05:19:52+00:00",
+      "user": "huyen",
+      "kind": "decision",
+      "item": "G:S04",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T05:24:49+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-05T13:28:48+00:00",
+      "user": "ntan",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "Quy trình xử lý yêu cầu hỗ trợ IT khẩn cấp có từ ngữ nhạy cảm được xác minh hợp lệ và trình TP-IT duyệt APR-IT-001 đúng KB-01 và kết quả dự kiến.",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

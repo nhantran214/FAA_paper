@@ -1,0 +1,109 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document GI-001: status is 'Approved'",
+      "id": "document.GI-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GI-001: match_result is blank",
+      "id": "document.GI-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "80000000"
+      },
+      "desc": "document GI-001: total_amount is '80000000'",
+      "id": "document.GI-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GI-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document GRN-001: status is 'Draft'",
+      "id": "document.GRN-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "eq": "Matched"
+      },
+      "desc": "document GRN-001: match_result is 'Matched'",
+      "id": "document.GRN-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "80000000"
+      },
+      "desc": "document GRN-001: total_amount is '80000000'",
+      "id": "document.GRN-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-001: status is 'Approved'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-001: approver is 'CACC'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

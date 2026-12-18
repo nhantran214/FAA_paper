@@ -1,0 +1,71 @@
+{
+  "start": "S00",
+  "facts": {
+    "total_damage_value": 32500000,
+    "exceeds_director_threshold": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Handle 500 reams of A4 printing paper damaged by mold"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "STOREKEEPER-01",
+      "params": {
+        "doc": {
+          "id": "INSP-001",
+          "doc_type": "inspection_report",
+          "note": "Found 500 reams of A4 printing paper damaged by mold during the inventory count on 08/04/2026",
+          "lines": [
+            {
+              "line_id": "INSP-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 500,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        },
+        "event_kind": "RECORDED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-ACC-01",
+      "params": {
+        "id": "APR-001",
+        "doc": "INSP-001",
+        "approval_type": "damage_disposal_request"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "wait",
+      "actor": "COORD-01",
+      "params": {
+        "for": "DIR",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

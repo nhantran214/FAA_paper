@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-001,CASE-V1-0040,ADV-001,payment_request,DE-ACC,DIR,33000000,Rejected,Does not meet the criteria for an urgent transaction

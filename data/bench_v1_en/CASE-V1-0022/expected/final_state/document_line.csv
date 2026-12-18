@@ -1,0 +1,5 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+POLINE-MA-2604-1,PO-MA-2604,ITEM-01,,500,,,,
+GRNLINE-MA-2604-1,GRN-MA-2604,ITEM-01,,470,,,,
+PAYLINE-MA-2604-1,PAY-MA-2604,ITEM-01,,470,60000,,0.1,28200000
+VINVLINE-MA-2604-1,VINV-MA-2604,ITEM-01,,470,60000,,0.1,28200000

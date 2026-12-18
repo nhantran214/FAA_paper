@@ -8,7 +8,7 @@
   "situation_tags": [
     "tu_nhay_cam"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",

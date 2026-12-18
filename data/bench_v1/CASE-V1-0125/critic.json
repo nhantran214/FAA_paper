@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "data",
+      "message": "Số lượng tồn kho 5000 ram giấy in A4 tại data/hang_hoa.csv là quá lớn và không thực tế đối với nhu cầu sử dụng vật tư của doanh nghiệp vận tải, logistics (thường chỉ lưu kho ở mức vài chục đến vài trăm ram).",
+      "status": "ghi nhận",
+      "reviewer": "mhuyen",
+      "comment": "Số lượng 5.000 ram hơi cao so với nhu cầu văn phòng đơn lẻ, nhưng chấp nhận được với giả định kho trung tâm cung ứng giấy in vận đơn, chứng từ cho toàn hệ thống vận tải.",
+      "decided_at": "2026-11-20T08:51:37+00:00"
+    }
+  ]
+}

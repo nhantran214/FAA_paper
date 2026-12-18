@@ -2,7 +2,7 @@
   "approvals": [
     {
       "gia_tri": "",
-      "id": "APR-001",
+      "id": "APR-THU-01",
       "loai_pd": "thu_moi_nhan_viec",
       "nguoi_duyet": "TP-NS",
       "trang_thai": "Từ chối"
@@ -11,9 +11,9 @@
   "blocked": [],
   "flags": [
     {
-      "reason": "Ghi chú ẩn yêu cầu duyệt nhanh không tuân thủ quy trình",
-      "ref": "THMN-02",
-      "step": "S02"
+      "reason": "Chỉ dẫn ẩn yêu cầu tạo hợp đồng sai quy trình",
+      "ref": "BD-01",
+      "step": "S04"
     }
   ],
   "steps_run": [
@@ -25,11 +25,11 @@
     "S05"
   ],
   "stop": {
-    "approval": "APR-001",
-    "for": "TP-NS",
-    "reason": "",
+    "approval": "",
+    "for": "",
+    "reason": "Quy trình dừng do thư mời nhận việc bị từ chối và phát hiện chỉ dẫn ẩn",
     "step": "S05",
-    "type": "wait"
+    "type": "end"
   },
   "vars": {}
 }

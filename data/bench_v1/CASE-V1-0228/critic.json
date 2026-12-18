@@ -1,0 +1,34 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "story.md",
+      "message": "Đoạn mở đầu nêu 'Kế toán phát hiện lệch giá và yêu cầu Giám đốc phê duyệt chênh lệch' nhưng trong diễn biến và quy trình thực tế không có vai trò Kế toán (KTT) tham gia mà do nhân viên số (DE-MH) kiểm tra.",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Đã điều chỉnh câu chuyện khớp với actor DE-MH và nội dung vượt ngân sách",
+      "decided_at": "2026-11-06T10:43:16+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "warn",
+      "file": "data",
+      "message": "Hạn mức ngân sách quảng cáo cả năm 2026 tại data/ngan_sach.csv là 30000000 VND (30 triệu đồng/năm) là quá thấp và không thực tế đối với một doanh nghiệp vận tải quy mô 50 người.",
+      "status": "ghi nhận",
+      "reviewer": "mhuyen",
+      "comment": "Số liệu lương và ngân sách thấp nhưng có thể chấp nhận đối với mô hình SME vận tải truyền thống",
+      "decided_at": "2026-11-06T10:43:34+00:00"
+    },
+    {
+      "id": "C003",
+      "severity": "warn",
+      "file": "data",
+      "message": "Mức lương của Kế toán trưởng 13000000 VND và Giám đốc 20000000 VND tại data/nhan_su.csv là quá thấp so với mặt bằng thị trường lao động năm 2026 tại Việt Nam.",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Số liệu lương và ngân sách thấp nhưng có thể chấp nhận đối với mô hình SME vận tải truyền thống",
+      "decided_at": "2026-11-06T10:43:36+00:00"
+    }
+  ]
+}

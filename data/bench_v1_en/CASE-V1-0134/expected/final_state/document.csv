@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+INSP-001,inspection_report,CASE-V1-0134,,,STOREKEEPER-01,Pending approval,,VND,3250000,35750000,Found 500 reams of A4 printing paper damaged by mold during the inventory count on 08/04/2026

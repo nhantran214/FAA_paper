@@ -1,0 +1,145 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PINV-001: status is 'Approved'",
+      "id": "document.PINV-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "eq": "Matched"
+      },
+      "desc": "document PINV-001: match_result is 'Matched'",
+      "id": "document.PINV-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "7150000"
+      },
+      "desc": "document PINV-001: total_amount is '7150000'",
+      "id": "document.PINV-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document PINV-001-2: status is 'Draft'",
+      "id": "document.PINV-001-2.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-001-2"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PINV-001-2: match_result is blank",
+      "id": "document.PINV-001-2.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-001-2"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "7150000"
+      },
+      "desc": "document PINV-001-2: total_amount is '7150000'",
+      "id": "document.PINV-001-2.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PINV-001-2"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document PRQ-001: status is 'Pending approval'",
+      "id": "document.PRQ-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PRQ-001: match_result is blank",
+      "id": "document.PRQ-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "7150000"
+      },
+      "desc": "document PRQ-001: total_amount is '7150000'",
+      "id": "document.PRQ-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-001: status is 'Pending approval'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-001: approver is 'CACC'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

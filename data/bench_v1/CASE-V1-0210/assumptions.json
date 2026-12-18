@@ -1,0 +1,135 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-PM01"
+      },
+      "col": "don_gia",
+      "value": "50000000",
+      "reason": "Giá phần mềm quản lý kho khoảng 50.000.000 đồng, phù hợp với thị trường phần mềm doanh nghiệp năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-PM01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu vì phần mềm được mua theo giá cố định theo hợp đồng.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "50000000",
+      "reason": "Hạn mức nợ 50.000.000 đồng cho nhà cung cấp phù hợp với giá trị đơn hàng và quy mô công ty.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-DE01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Lương chuyên viên mua hàng khoảng 12.000.000 đồng/tháng, phù hợp với mức lương trung bình tại TP. Hồ Chí Minh năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-KTT01"
+      },
+      "col": "luong",
+      "value": "20000000",
+      "reason": "Lương kế toán trưởng khoảng 20.000.000 đồng/tháng, phản ánh vai trò quản lý và trách nhiệm cao.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-001"
+      },
+      "col": "han_muc",
+      "value": "100000000",
+      "reason": "Ngân sách mua hàng 100.000.000 đồng/năm phù hợp với nhu cầu của công ty 50 nhân viên.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-001"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Số tiền đã sử dụng là 0 vì chưa có giao dịch mua nào được thanh toán.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "policy.json",
+      "path": "caps.tien_chi_toi_da",
+      "value": "50000000",
+      "reason": "Ngưỡng chi 50.000.000 đồng: phù hợp với thẩm quyền phê duyệt của kế toán trưởng và giá trị đơn hàng.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:04+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerances giá 2%: theo chính sách kiểm soát giá mua của công ty.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:04+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "process.json",
+      "path": "facts.tre_han_NCC-01",
+      "value": "10",
+      "reason": "Nhà cung cấp giao trễ 10 ngày so với ngày 20/03/2026, theo hồ sơ giao nhận.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:04+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "process.json",
+      "path": "steps[6].params.expr.args[1]",
+      "value": "0.1",
+      "reason": "Tỷ lệ bồi thường 10% theo điều khoản hợp đồng với nhà cung cấp.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T11:05:04+00:00"
+    }
+  ]
+}

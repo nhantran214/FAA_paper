@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-LEAVE-001,CASE-V1-0093,LR-LEAVE-001,leave_processing,DE-HR,HEAD-HR,,Approved,The request is valid and the employee has enough leave days

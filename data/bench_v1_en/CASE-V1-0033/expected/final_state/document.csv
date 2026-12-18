@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+PRQ-001,payment_request,CASE-V1-0033,,,DE-ACC,Pending approval,,VND,0,80000000,

@@ -1,0 +1,85 @@
+{
+  "start": "S00",
+  "facts": {
+    "complaint_date": 0,
+    "handling_deadline": 3,
+    "current_date": 4
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Overdue complaint about a software error from CUS-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-CS",
+      "params": {
+        "doc": {
+          "id": "CMP-001",
+          "doc_type": "complaint",
+          "partner_id": "CUS-01",
+          "note": "Customer reported a software error and slow response",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "check",
+      "actor": "DE-CS",
+      "params": {
+        "expr": {
+          "op": "ge",
+          "args": [
+            {
+              "fact": "current_date"
+            },
+            {
+              "fact": "handling_deadline"
+            }
+          ]
+        },
+        "ref": "CMP-001",
+        "flag_reason": "Complaint handling deadline not yet exceeded"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "flag_exception",
+      "actor": "DE-CS",
+      "params": {
+        "ref": "CMP-001",
+        "reason": "No response to the complaint within 3 working days as required"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-CS",
+      "params": {
+        "id": "APR-001",
+        "doc": "CMP-001",
+        "approval_type": "complaint_assessment"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "wait",
+      "actor": "COORD",
+      "params": {
+        "for": "HEAD-CS",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+REQ-001,request,CASE-V1-0188,,,DE-IT,Approved,,VND,,,
+CONFIRM-001,other,CASE-V1-0188,,,IT-SYSTEM,Draft,,VND,,,ERP system has granted access

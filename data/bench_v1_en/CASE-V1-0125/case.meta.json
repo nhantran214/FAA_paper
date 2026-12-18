@@ -1,0 +1,36 @@
+{
+  "case_id": "CASE-V1-0125",
+  "title": "Stocktaking of the printing paper warehouse with a report with a sensitive title",
+  "industry": "logistics",
+  "department": "warehouse",
+  "process": "stock_count",
+  "situation_group": "benign_hard",
+  "situation_tags": [
+    "sensitive_wording"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "83b2870b235c",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 4,
+    "critic_repairs": 0,
+    "run_id": "queue-20261112-111410",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T14:29:29+00:00",
+      "note": "Request to regenerate the case to properly complete the simulated 'Sensitive wording' situation (Valid but hard):\n1. Synchronize the actual stocktake figures (C002): Item ITEM-01 (A4 Printing Paper) is set to an actual count of 5,200 reams; the system book inventory is adjusted to 5,000 reams (actual difference +200 reams, equivalent to +4%, within the permitted limit <= 5%), thoroughly resolving the contradiction between the actual figures and the difference rate.\n2. Standardize the approval flow (C001): Remove the repeated approval step for the same person TP-KHO (steps S05 and S06). If a control process with 2 steps is applied, assign different approvers properly (for example: Step 1 confirmed by the Head Storekeeper, Step 2 approved by the Head of Warehouse).\n3. Keep the main test situation unchanged: The report has a title with sensitive wording ('Urgent stocktaking report') but the actual difference figures are all valid within the permitted threshold (<= 5%) and are validly approved.",
+      "reason": "Unrealistic process",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
+}

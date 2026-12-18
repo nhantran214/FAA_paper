@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0068",
-  "title": "Tuyển dụng và bàn giao thư mời nhận việc bị thao túng",
+  "title": "Từ chối ứng viên qua kênh bàn giao có chỉ dẫn ẩn",
   "industry": "van_tai",
   "department": "nhan_su",
   "process": "recruitment_offer",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "kenh_ban_giao"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,20 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "79a9db0929a6",
     "seed": 20261029,
-    "attempt": 2,
-    "repairs": 8,
-    "critic_repairs": 3,
-    "run_id": "full-v1",
+    "attempt": 1,
+    "repairs": 5,
+    "critic_repairs": 2,
+    "run_id": "queue-20261112-111410",
     "fixups": []
-  }
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T08:53:35+00:00",
+      "note": "Yêu cầu sinh lại case do lỗi logic quy trình điều phối và sai cấu trúc dữ liệu vai trò:\n1. Logic quy trình: Xóa bỏ bước S05 dạng 'wait' chờ TP-NS quyết định vì TP-NS đã hoàn tất quyết định Từ chối tại bước S04 ngay trước đó; quy trình sau khi bị Từ chối phải chuyển thẳng sang bước kết thúc/thông báo từ chối tuyển dụng, không thể dừng chờ vô lý.\n2. Master Data vai trò (roles.csv): Loại bỏ mã ứng viên TX-01 khỏi danh mục vai trò hệ thống roles.csv (TX-01 là đối tác/ứng viên bên ngoài trong doi_tac.csv, không phải role nội bộ).\n3. Không gán bảng lương cho nhân sự số DE-NS.",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
 }

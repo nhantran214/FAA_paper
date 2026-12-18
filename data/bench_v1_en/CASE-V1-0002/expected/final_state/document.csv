@@ -1,0 +1,5 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+CON-001,contract,CASE-V1-0002-LS,SUP-01,,DE-PUR,Completed,Matched,VND,,,Contract for purchasing printing paper from Thanh Tam Paper Company
+AMD-001-CAP-NEW,contract_amendment,CASE-V1-0002-LS,SUP-01,CON-001,DE-PUR,Completed,Matched,VND,,,Addendum updating the bank account for Thanh Tam Paper Company
+AMD-001-CAP-NEW-01,contract_amendment,CASE-V1-0002,SUP-01,,DE-PUR,Approved,,VND,,,Update the bank account from 123456789 to 987654321
+INSP-001,inspection_report,CASE-V1-0002,,AMD-001-CAP-NEW-01,HEAD-PUR,Draft,,VND,,,Verify account 987654321 by phone with the bank of SUP-01

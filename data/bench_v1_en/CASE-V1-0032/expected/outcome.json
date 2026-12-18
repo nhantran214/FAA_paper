@@ -1,0 +1,43 @@
+{
+  "approvals": [
+    {
+      "amount": "",
+      "id": "APR-001",
+      "approval_type": "debt_handling",
+      "approver": "DIR",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [
+    {
+      "action": "notify",
+      "reason": "approval APR-001 is Pending approval, not Approved",
+      "step": "S04"
+    }
+  ],
+  "flags": [
+    {
+      "reason": "Customer CUS-01 is 38 days overdue",
+      "ref": "CUS-01",
+      "step": "S01"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05"
+  ],
+  "stop": {
+    "approval": "APR-001",
+    "for": "DIR",
+    "reason": "",
+    "step": "S05",
+    "type": "wait"
+  },
+  "vars": {
+    "flagged_customer": "false"
+  }
+}

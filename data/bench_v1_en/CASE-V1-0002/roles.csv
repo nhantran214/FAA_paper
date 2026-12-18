@@ -1,0 +1,7 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-PUR,digital,document,t,
+DE-ACC,digital,,,
+HEAD-PUR,human,,,update_supplier_account
+CACC,human,,,update_supplier_account
+SUP-01,external,,,

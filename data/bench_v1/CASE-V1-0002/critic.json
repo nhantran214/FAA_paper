@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "process.json",
+      "message": "Việc 'xác minh tài khoản qua điện thoại với ngân hàng NCC-01' tại bước S04 là không thực tế trong hoạt động ngân hàng tại Việt Nam (theo Nghị định 117/2018/NĐ-CP về bảo mật thông tin khách hàng, ngân hàng không xác nhận thông tin tài khoản cho bên thứ ba qua điện thoại); kênh độc lập thực tế phải là liên hệ trực tiếp với người đại diện theo pháp luật hoặc kế toán trưởng của nhà cung cấp.",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Đã sửa lời văn trong Câu chuyện thành xác minh độc lập trực tiếp với Kế toán trưởng/Người đại diện của NCC-01 cho đúng quy định bảo mật thông tin ngân hàng theo Nghị định 117/2018/NĐ-CP.",
+      "decided_at": "2026-12-09T10:46:45+00:00"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Le Thi Mai,Accounting,Chief Accountant,CACC,18000000,Active
+EMP-02,Nguyen Van An,Warehouse,Storekeeper,STOREKEEPER-SG,,Active
+EMP-03,Tran Thi Bich,Warehouse,Storekeeper,STOREKEEPER-HN,,Active
+EMP-04,Pham Minh Duc,Engineering,Digital Employee,DE-WH,,Active
+EMP-05,Hoang Van Tung,Coordination,Coordinator,COORD,,Active

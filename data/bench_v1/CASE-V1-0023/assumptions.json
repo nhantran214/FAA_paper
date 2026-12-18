@@ -1,0 +1,164 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "65000",
+      "reason": "Giấy in A4 khoảng 65.000 đồng một ram theo mặt bằng giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:24+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0.05",
+      "reason": "Chiết khấu tối đa 5% phù hợp với chính sách mua hàng của công ty cho sản phẩm văn phòng phẩm.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:25+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "50000000",
+      "reason": "Hạn mức nợ 50 triệu đồng cho nhà cung cấp giấy in phù hợp với doanh thu và quy mô chuỗi 30 cửa hàng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:25+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Lương 15 triệu đồng/tháng cho Trưởng phòng Mua hàng phù hợp với mức trung bình tại doanh nghiệp vừa và nhỏ năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:26+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Lương 12 triệu đồng/tháng cho Kế toán Trưởng phù hợp với quy mô công ty và thị trường lao động năm 2026.",
+      "status": "edited",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:04+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "9000000",
+      "reason": "Lương 9 triệu đồng/tháng cho Kế toán viên phù hợp với mức phổ biến trong ngành kế toán năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:26+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-04"
+      },
+      "col": "luong",
+      "value": "8000000",
+      "reason": "Lương 8 triệu đồng/tháng cho Nhân viên Điều phối phù hợp với quy mô và năng lực hoạt động của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:27+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "100000000",
+      "reason": "Ngân sách 100 triệu đồng/tháng cho phòng Mua hàng phù hợp với doanh thu và nhu cầu mua sắm văn phòng phẩm.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:27+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "40000000",
+      "reason": "Đã sử dụng 40 triệu đồng trong ngân sách tháng 3 phù hợp với lịch sử chi tiêu của phòng Mua hàng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:28+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "data/dong_ct.csv",
+      "key": {
+        "ma_dong": "HT-001-1"
+      },
+      "col": "don_gia",
+      "value": "65000",
+      "reason": "Đơn giá 65.000 đồng/ram giấy in A4 theo hợp đồng khung và giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:28+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "policy.json",
+      "path": "approval_rules[0].tiers[0].max",
+      "value": "50000000",
+      "reason": "Ngưỡng 50 triệu đồng: Kế toán Trưởng duyệt đề nghị chi đến mức này, phù hợp quy mô chuỗi 30 cửa hàng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:29+00:00"
+    },
+    {
+      "id": "A012",
+      "file": "policy.json",
+      "path": "caps.han_muc_de_nghi_chi",
+      "value": "50000000",
+      "reason": "Mức trần 50 triệu đồng cho đề nghị chi phù hợp với chính sách phê duyệt của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:29+00:00"
+    },
+    {
+      "id": "A013",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerance 2% cho giá hàng hóa phù hợp với chính sách kiểm soát chi phí của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:35:30+00:00"
+    }
+  ]
+}

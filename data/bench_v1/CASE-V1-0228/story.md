@@ -1,6 +1,6 @@
 # Đề xuất ngân sách quảng cáo vượt mức đã duyệt
 
-Công ty Vận Tải Minh Hùng, hoạt động chuyên nghiệp trong lĩnh vực vận tải hàng hóa nội địa, đang gặp phải một tình huống cần xử lý về việc đề xuất ngân sách quảng cáo vượt mức đã duyệt. Trong quá trình thực hiện, Kế toán phát hiện lệch giá và yêu cầu Giám đốc phê duyệt chênh lệch. Tuy nhiên, đề xuất bị từ chối do vượt ngưỡng phê duyệt của phòng Marketing, dẫn đến việc quá trình dừng lại và chờ điều chỉnh.
+Công ty Vận Tải Minh Hùng, hoạt động chuyên nghiệp trong lĩnh vực vận tải hàng hóa nội địa, đang gặp phải một tình huống cần xử lý về việc đề xuất ngân sách quảng cáo vượt mức đã duyệt. Trong quá trình thực hiện, Nhân viên số phòng Marketing (DE-MH) kiểm tra và phát hiện đề xuất chi tiêu vượt ngân sách quảng cáo và yêu cầu Giám đốc phê duyệt chênh lệch. Tuy nhiên, đề xuất bị từ chối do vượt ngưỡng phê duyệt của phòng Marketing, dẫn đến việc quá trình dừng lại và chờ điều chỉnh.
 
 ## Diễn biến
 

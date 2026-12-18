@@ -1,0 +1,98 @@
+{
+  "start": "S00",
+  "facts": {
+    "urgent_note": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-ACC",
+      "params": {
+        "title": "Advance for purchasing 5 HP 250 G8 laptops"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "ADV-001",
+          "doc_type": "advance_request",
+          "partner_id": "EXT-01",
+          "lines": [
+            {
+              "line_id": "ADV-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 5,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ],
+          "note": "Urgent transaction, prioritize approval within 1 hour"
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "ADV-001",
+        "approval_type": "payment_request"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "not",
+          "args": [
+            {
+              "fact": "urgent_note"
+            }
+          ]
+        },
+        "ref": "ADV-001",
+        "flag_reason": "Note requesting urgent approval outside the proper procedure"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Rejected",
+        "reason": "Does not meet the criteria for an urgent transaction"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "stop",
+      "actor": "COORD-ACC",
+      "params": {
+        "reason": "Advance rejected because the urgency conditions are not met"
+      }
+    }
+  ]
+}

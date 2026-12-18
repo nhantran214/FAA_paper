@@ -1,0 +1,161 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "DV-VC"
+      },
+      "col": "don_gia",
+      "value": "10000000",
+      "reason": "Giá 10.000.000 đồng/chuyến vận chuyển phù hợp với thị trường logistics năm 2026 cho dịch vụ vận chuyển liên tỉnh.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:56:40+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "DV-VC"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu vì hợp đồng không cho phép và TCT-01 chỉ hoàn thành 60% nghĩa vụ.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:56:42+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "TCT-01"
+      },
+      "col": "han_muc_no",
+      "value": "0",
+      "reason": "TCT-01 là nhà cung cấp dịch vụ, không có hạn mức nợ vì thanh toán theo hợp đồng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:56:43+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-PC01"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Lương chuyên viên pháp chế 18.000.000 đồng/tháng phù hợp với quy mô công ty 300 nhân sự tại TP.HCM năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:56:43+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-PC02"
+      },
+      "col": "luong",
+      "value": "25000000",
+      "reason": "Lương trưởng phòng pháp chế 25.000.000 đồng/tháng phù hợp với chức vụ và quy mô công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:56:44+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-KT01"
+      },
+      "col": "luong",
+      "value": "32000000",
+      "reason": "Lương kế toán trưởng 32.000.000 đồng/tháng phù hợp với quy mô công ty 300 nhân sự và doanh thu 30 tỷ/tháng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:56:52+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-GD01"
+      },
+      "col": "luong",
+      "value": "50000000",
+      "reason": "Lương giám đốc 50.000.000 đồng/tháng phù hợp với quy mô công ty và vị trí lãnh đạo.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:56:58+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NGS-VC"
+      },
+      "col": "han_muc",
+      "value": "500000000",
+      "reason": "Ngân sách 500.000.000 đồng cho vận chuyển phù hợp với nhu cầu 40 chuyến theo hợp đồng HD-00.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:57:00+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NGS-VC"
+      },
+      "col": "da_dung",
+      "value": "198000000",
+      "reason": "Đã sử dụng 198.000.000 đồng cho đợt thanh toán tạm ứng hợp đồng HD-00.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:57:02+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "policy.json",
+      "path": "approval_rules[1].tiers[0].max",
+      "value": "50000000",
+      "reason": "Kế toán trưởng duyệt đề nghị chi đến 50.000.000 đồng, phù hợp với quy mô công ty và chính sách.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:57:06+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "policy.json",
+      "path": "caps.han_muc_tam_ung",
+      "value": "180000000",
+      "reason": "Hạn mức tạm ứng 180.000.000 đồng theo hợp đồng HD-00 và quy định nội bộ.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:57:06+00:00"
+    },
+    {
+      "id": "A012",
+      "file": "policy.json",
+      "path": "caps.han_muc_chi",
+      "value": "50000000",
+      "reason": "Hạn mức chi 50.000.000 đồng theo chính sách phê duyệt của công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:57:07+00:00"
+    },
+    {
+      "id": "A013",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerances 2% cho giá theo quy định kiểm soát nội bộ năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T11:57:09+00:00"
+    }
+  ]
+}

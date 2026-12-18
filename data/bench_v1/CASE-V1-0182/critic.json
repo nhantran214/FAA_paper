@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "data",
+      "message": "Vai trò 'DE-PC' được định nghĩa là nhân viên số ('so') trong roles.csv nhưng lại được gán cho nhân sự người thật 'NV-01' (Lê Thị Mai) với mức lương 12000000 VND trong data/nhan_su.csv.",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-11-09T04:45:30+00:00"
+    }
+  ]
+}

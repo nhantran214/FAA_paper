@@ -1,20 +1,23 @@
 {
   "approval_rules": [
     {
-      "loai_pd": "xu_ly_no",
+      "loai_pd": "xu_ly_cong_no",
       "maker_checker": true,
       "tiers": [
         {
           "max": null,
-          "nguoi_duyet": "KTT-ANP"
+          "nguoi_duyet": "GD"
         }
       ]
     }
   ],
   "caps": {
-    "no_qua_han_30_ngay": "6500000"
+    "han_muc_xu_ly_cong_no": "500000000",
+    "da_su_dung": "420000000"
   },
-  "tolerances": {},
+  "tolerances": {
+    "gia": "0.02"
+  },
   "statutory_refs": [
     "VAT_10"
   ]

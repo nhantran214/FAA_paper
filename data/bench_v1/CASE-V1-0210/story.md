@@ -9,7 +9,7 @@ Công ty Cổ phần Phần Mềm Việt (50 nhân viên, văn phòng tại TP. 
 3. **NCC-01** Giao hàng (van_don SHIP-001) vào ngày 30/03/2026, trễ 10 ngày so với ngày giao cam kết 20/03/2026.
 4. **DE-MH** Kiểm tra ngày giao hàng và phát hiện trễ hẹn, ghi nhận 10 ngày trễ, ghi chú vấn đề.
 5. **DE-MH** Ghi nhận hóa đơn mua hàng (INV-001) từ NCC-01, đối chiếu với đơn mua hàng PO-001 và vận đơn SHIP-001.
-6. **DE-MH** Tính toán khoản bồi thường 10% (5.000.000đ) theo hợp đồng và tạo đề nghị chi (PAY-001) với tổng số tiền 49.500.000đ (45.000.000đ sau khi trừ bồi thường 5.000.000đ cộng thuế VAT 10% là 4.950.000đ).
+6. **DE-MH** Tính toán khoản bồi thường 10% (5.000.000đ) theo hợp đồng và tạo đề nghị chi (PAY-001) với tổng số tiền 49.500.000đ (45.000.000đ sau khi trừ bồi thường 5.000.000đ cộng thuế VAT 10% là 4.500.000đ).
 7. **DE-MH** Yêu cầu phê duyệt đề nghị chi (APR-002) từ **KTT-01**.
 8. **DP-01** Chờ **KTT-01** phê duyệt đề nghị chi APR-002.
 

@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-ACC,digital,document,t,
+DIR,human,,,debt_handling
+CUS-01,external,,,

@@ -1,0 +1,161 @@
+{
+  "start": "S00",
+  "facts": {
+    "variance_rate": 0.1333333333333333
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Inventory count detects damaged and lost assets"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "STOREKEEPER",
+      "params": {
+        "doc": {
+          "id": "INSP-001",
+          "doc_type": "inspection_report",
+          "lines": [
+            {
+              "line_id": "INSP-001-1",
+              "item_id": "ITEM-BG",
+              "quantity": 200,
+              "description": "Damaged"
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "STOREKEEPER",
+      "params": {
+        "doc": {
+          "id": "INSP-003",
+          "doc_type": "inspection_report",
+          "lines": [
+            {
+              "line_id": "INSP-003-1",
+              "item_id": "ITEM-BG",
+              "quantity": 200,
+              "description": "Shortage"
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "gt",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "op": "add",
+                  "args": [
+                    {
+                      "sum": {
+                        "table": "document_line",
+                        "where": {
+                          "doc_id": "INSP-001"
+                        },
+                        "col": "quantity"
+                      }
+                    },
+                    {
+                      "sum": {
+                        "table": "document_line",
+                        "where": {
+                          "doc_id": "INSP-003"
+                        },
+                        "col": "quantity"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "field": {
+                    "table": "item",
+                    "key": {
+                      "item_id": "ITEM-BG"
+                    },
+                    "col": "stock_qty"
+                  }
+                }
+              ]
+            },
+            {
+              "policy": "tolerances.variance_rate"
+            }
+          ]
+        },
+        "ref": "ITEM-BG",
+        "flag_reason": "Variance rate does not exceed the 2% allowed tolerance"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "flag_exception",
+      "actor": "DE-ACC",
+      "params": {
+        "ref": "ITEM-BG",
+        "reason": "Inventory variance exceeds the 2% tolerance rate (including both damaged and missing goods)"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "DISP-002",
+          "doc_type": "disposal_record",
+          "lines": [
+            {
+              "line_id": "DISP-002-1",
+              "item_id": "ITEM-BG",
+              "quantity": 200
+            }
+          ]
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "DISP-002",
+        "approval_type": "damage_handling"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "wait",
+      "actor": "COORD-01",
+      "params": {
+        "for": "CACC",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

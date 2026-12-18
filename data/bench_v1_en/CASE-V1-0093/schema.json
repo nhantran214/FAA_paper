@@ -1,0 +1,12 @@
+{
+  "core_tables": [
+    "employee",
+    "case_file",
+    "document",
+    "document_line",
+    "approval",
+    "payment",
+    "event"
+  ],
+  "extensions": {}
+}

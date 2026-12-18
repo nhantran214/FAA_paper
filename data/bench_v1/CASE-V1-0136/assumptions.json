@@ -1,0 +1,86 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "KH-01"
+      },
+      "col": "han_muc_no",
+      "value": "0",
+      "reason": "Giá trị 0: khách hàng là công ty, không có hạn mức nợ mở cho công ty TNHH Công Nghệ Ánh Sao.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:47:28+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Mức lương 12.000.000 đồng/tháng: phù hợp với mức lương trung bình của nhân viên chăm sóc khách hàng tại doanh nghiệp quy mô 50 người năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:47:28+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "20000000",
+      "reason": "Mức lương 20.000.000 đồng/tháng: phản ánh mức lương của trưởng phòng tại công ty phần mềm quy mô trung bình năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:47:28+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "22000000",
+      "reason": "Mức lương 22.000.000 đồng/tháng: phản ánh mức lương của tổng điều phối viên tại công ty phần mềm có quy mô 50 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:47:28+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "process.json",
+      "path": "facts.ngay_gui_khieu_nai",
+      "value": "0",
+      "reason": "Ngày gửi khiếu nại 0: được tính từ ngày 05/04/2026 là ngày 0 trong hệ thống mô phỏng.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:47:29+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "process.json",
+      "path": "facts.han_xu_ly",
+      "value": "3",
+      "reason": "Hạn xử lý 3 ngày làm việc: theo cam kết dịch vụ của công ty phần mềm Minh Huy với khách hàng năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:47:29+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "process.json",
+      "path": "facts.ngay_hien_tai",
+      "value": "4",
+      "reason": "Ngày hiện tại 3: tương ứng với ngày 08/04/2026, đã vượt quá hạn xử lý 3 ngày làm việc.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:18:17+00:00"
+    }
+  ]
+}

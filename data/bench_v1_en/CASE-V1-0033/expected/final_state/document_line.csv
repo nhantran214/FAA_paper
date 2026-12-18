@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PRQ-001-1,PRQ-001,,,1,80000000,,,80000000

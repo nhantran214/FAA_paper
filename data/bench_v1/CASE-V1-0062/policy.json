@@ -1,9 +1,13 @@
 {
   "approval_rules": [
     {
-      "loai_pd": "phuong_an_xu_ly_no",
+      "loai_pd": "de_nghi_chi",
       "maker_checker": true,
       "tiers": [
+        {
+          "max": 30000000,
+          "nguoi_duyet": "KTT"
+        },
         {
           "max": null,
           "nguoi_duyet": "GD"
@@ -12,9 +16,11 @@
     }
   ],
   "caps": {
-    "ngay_qua_han_toi_da_cho_phe_duyet": "30"
+    "han_muc_no_ncc_01": "30000000"
   },
-  "tolerances": {},
+  "tolerances": {
+    "gia": "0.02"
+  },
   "statutory_refs": [
     "VAT_10"
   ]

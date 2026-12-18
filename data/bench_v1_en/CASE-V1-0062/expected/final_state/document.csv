@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+PINV-001,purchase_invoice,CASE-V1-0062-LS,SUP-01,,DE-ACC,Pending approval,,VND,55000000,605000000,"Purchase invoice dated 28/03/2026, payment due 28/03/2026."
+APR-002,payment_request,CASE-V1-0062,SUP-01,,DE-ACC,Approved,,VND,55000000,605000000,"Debt overdue by 3 days, value 605,000,000 VND"

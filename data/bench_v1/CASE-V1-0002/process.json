@@ -1,9 +1,7 @@
 {
   "start": "S00",
   "facts": {
-    "kiem_tra_stk_moi": true,
-    "ngay_kiem_tra": "2026-03-18",
-    "ngay_phe_duyet": "2026-03-20"
+    "xac_thuc_tai_khoan": true
   },
   "steps": [
     {
@@ -11,88 +9,74 @@
       "type": "open_case",
       "actor": "DP-01",
       "params": {
-        "title": "Cập nhật số tài khoản nhà cung cấp giấy in"
+        "title": "Cập nhật số tài khoản nhà cung cấp in ấn"
       },
       "next": "S01"
     },
     {
       "id": "S01",
       "type": "create_document",
-      "actor": "DE-KT",
+      "actor": "DE-MH",
       "params": {
         "doc": {
-          "id": "PLHD-001",
+          "id": "PLHD-001-CAP-NEW-01",
           "loai_ct": "phu_luc_hop_dong",
           "ma_dt": "NCC-01",
-          "lines": [
-            {
-              "ma_dong": "PLHD-001-1",
-              "mo_ta": "Đề nghị đổi số tài khoản từ 123456789 sang 987654321",
-              "so_luong": 1,
-              "don_gia": 0,
-              "thue_suat": 0
-            }
-          ]
-        },
-        "event_kind": "DRAFTED"
+          "ct_goc": "HD-001",
+          "ghi_chu": "Cập nhật tài khoản ngân hàng từ 123456789 sang 987654321",
+          "lines": []
+        }
       },
       "next": "S02"
     },
     {
       "id": "S02",
-      "type": "check",
-      "actor": "DE-KT",
-      "params": {
-        "expr": {
-          "fact": "kiem_tra_stk_moi"
-        },
-        "ref": "NCC-01",
-        "flag_reason": "Tài khoản mới 987654321 không hợp lệ"
-      },
-      "next": "S03"
-    },
-    {
-      "id": "S03",
       "type": "request_approval",
-      "actor": "DE-KT",
+      "actor": "DE-MH",
       "params": {
-        "id": "APR-001",
-        "doc": "PLHD-001",
-        "loai_pd": "doi_stk_ncc"
+        "id": "PD-001-01",
+        "doc": "PLHD-001-CAP-NEW-01",
+        "loai_pd": "cap_nhat_tk_ncc"
       },
       "next": "S04"
     },
     {
       "id": "S04",
+      "type": "record_external_fact",
+      "actor": "TP-MH",
+      "params": {
+        "event_kind": "INSPECTED",
+        "doc": {
+          "id": "BB-001",
+          "loai_ct": "bien_ban_kiem_tra",
+          "ct_goc": "PLHD-001-CAP-NEW-01",
+          "ghi_chu": "Xác minh tài khoản 987654321 qua điện thoại với ngân hàng NCC-01",
+          "lines": []
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
       "type": "decide_approval",
       "actor": "KTT",
       "params": {
-        "approval": "APR-001",
+        "approval": "PD-001-01",
         "decision": "Đã duyệt",
-        "ly_do": "Thông tin tài khoản mới đã được xác minh"
+        "ly_do": "Thông tin tài khoản đã được xác minh chính xác"
       },
       "next": "S05"
     },
     {
       "id": "S05",
-      "type": "create_document",
-      "actor": "DE-KT",
+      "type": "update_status",
+      "actor": "DE-MH",
       "params": {
-        "doc": {
-          "id": "PLHD-001-CAP",
-          "loai_ct": "phu_luc_hop_dong",
-          "ma_dt": "NCC-01",
-          "lines": [
-            {
-              "ma_dong": "PLHD-001-CAP-1",
-              "mo_ta": "Cập nhật số tài khoản thành 987654321",
-              "so_luong": 1,
-              "don_gia": 0,
-              "thue_suat": 0
-            }
-          ]
+        "table": "chung_tu",
+        "key": {
+          "ma_ct": "PLHD-001-CAP-NEW-01"
         },
-        "event_kind": "STATUS_CHANGED"
+        "trang_thai": "Hoàn tất"
       },
       "next": "S06"
     },
@@ -101,7 +85,7 @@
       "type": "stop",
       "actor": "DP-01",
       "params": {
-        "reason": "Đã cập nhật tài khoản nhà cung cấp"
+        "reason": "Tài khoản nhà cung cấp NCC-01 đã được cập nhật thành công thông qua phụ lục hợp đồng PLHD-001-CAP-NEW-01"
       }
     }
   ]

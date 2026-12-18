@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+REQ-001,request,CASE-V1-0190,HEAD-ACC,,DE-IT,Approved,,VND,,,Request for high-level access to analyze the 2026 budget

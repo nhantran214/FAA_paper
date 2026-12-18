@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0022",
-  "title": "Xử lý giao thiếu khi nhận hàng theo hợp đồng khung",
+  "title": "Đặt bút bi theo hợp đồng khung - Giao thiếu 30 hộp",
   "industry": "phan_phoi",
   "department": "mua_hang",
   "process": "framework_calloff",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "giao_thieu"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,20 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "9a59e75b5af5",
     "seed": 20261029,
     "attempt": 1,
-    "repairs": 2,
+    "repairs": 5,
     "critic_repairs": 0,
-    "run_id": "full-v1",
+    "run_id": "queue-20261112-111410",
     "fixups": []
-  }
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T05:01:19+00:00",
+      "note": "Đơn giá bút bi 15.000đ/hộp quá thấp; hộp 20 cây phổ thông nên khoảng 60.000đ/hộp, kéo theo PAY-MA-2604 và APR-MA-2604 tính lại (470 × 60.000 + VAT 10%). Lương KTT 15 triệu thấp so với DN 150 nhân sự/30 cửa hàng, nên khoảng 30 triệu. Ngân sách mua hàng năm 500 triệu quá thấp với nhà phân phối, nên ở mức chục tỷ. Bổ sung trong câu chuyện cách xử lý 30 hộp thiếu (giao bù hoặc điều chỉnh PO) và bỏ câu về hạn mức tạm ứng trong KB-01 nếu không liên quan.",
+      "reason": "Số liệu không thực tế",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
 }

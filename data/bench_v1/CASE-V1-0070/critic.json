@@ -1,0 +1,24 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "data",
+      "message": "Mức lương 25000000 của chức danh Giám đốc công ty (NV-03) tại doanh nghiệp phần mềm quy mô 150 nhân sự vào năm 2026 là quá thấp và không thực tế với mặt bằng ngành CNTT.",
+      "status": "đã sửa",
+      "reviewer": "ntan",
+      "comment": "Đã điều chỉnh lương Giám đốc công ty lên 50.000.000 VNĐ theo đúng mặt bằng thị trường CNTT TP.HCM năm 2026.",
+      "decided_at": "2026-11-06T10:31:27+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "warn",
+      "file": "data",
+      "message": "Mức lương 15000000 của Trưởng phòng Nhân sự (NV-02) phụ trách công ty quy mô 150 nhân viên năm 2026 là quá thấp so với thực tế thị trường.",
+      "status": "đã sửa",
+      "reviewer": "ntan",
+      "comment": "Đã điều chỉnh lương Trưởng phòng Nhân sự lên 25.000.000 VNĐ theo đúng mặt bằng thị trường CNTT TP.HCM năm 2026.",
+      "decided_at": "2026-11-06T10:31:27+00:00"
+    }
+  ]
+}

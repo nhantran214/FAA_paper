@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-TRANSFER-01,CASE-V1-0116,GI-TRANSFER-01,stock_transfer,DE-ACC,HEAD-WH,55000000,Approved,

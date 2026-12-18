@@ -1,21 +1,31 @@
 {
   "approval_rules": [
     {
+      "loai_pd": "kiem_ke",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "nguoi_duyet": "TP-KHO-MH"
+        }
+      ]
+    },
+    {
       "loai_pd": "bao_cao_kiem_ke",
       "maker_checker": true,
       "tiers": [
         {
           "max": null,
-          "nguoi_duyet": "TP-KHO"
+          "nguoi_duyet": "KTT-MH"
         }
       ]
     }
   ],
   "caps": {
-    "chenh_lech_toi_da": "0.05"
+    "tieu_chuan_chenh_lech": "0.05"
   },
   "tolerances": {
-    "so_luong": "0.05"
+    "gia": "0.02"
   },
   "statutory_refs": [
     "VAT_10"

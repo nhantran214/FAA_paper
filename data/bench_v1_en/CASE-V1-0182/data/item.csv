@@ -1,0 +1,3 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,HP LaserJet Pro M203dw printer,piece,goods,5200000,0,0
+ITEM-02,"Computer components (RAM, SSD, etc.)",set,goods,3500000,0,0

@@ -1,0 +1,38 @@
+{
+  "approvals": [
+    {
+      "amount": "",
+      "id": "APR-001",
+      "approval_type": "leave",
+      "approver": "HEAD-ENG-01",
+      "status": "Approved"
+    },
+    {
+      "amount": "",
+      "id": "APR-002",
+      "approval_type": "leave_confirmation",
+      "approver": "HEAD-HR-01",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "The leave process has been completed",
+    "step": "S07",
+    "type": "end"
+  },
+  "vars": {}
+}

@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+REQ-01-1,REQ-01,ITEM-01,Grade 1 agricultural products - return request,10,12000000,0,0.1,120000000

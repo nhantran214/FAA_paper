@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-BUD-01,CASE-V1-0228,PRQ-BUD-01,payment_request,DE-PUR,DIR,36000000,Rejected,Exceeds the Marketing department approval threshold

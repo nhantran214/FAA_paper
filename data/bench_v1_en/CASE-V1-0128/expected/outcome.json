@@ -1,0 +1,37 @@
+{
+  "approvals": [
+    {
+      "amount": "",
+      "id": "APR-001",
+      "approval_type": "damage_handling",
+      "approver": "CACC",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Inventory variance exceeds the 2% tolerance rate (including both damaged and missing goods)",
+      "ref": "ITEM-BG",
+      "step": "S04"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "stop": {
+    "approval": "APR-001",
+    "for": "CACC",
+    "reason": "",
+    "step": "S07",
+    "type": "wait"
+  },
+  "vars": {}
+}

@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-LEG,digital,document,t,
+HEAD-LEG,human,,,contract_termination_request
+DIR-01,human,,,contract_termination_application
+SUP-01,external,,,

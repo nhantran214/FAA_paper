@@ -1,0 +1,137 @@
+{
+  "case_id": "CASE-V1-0136",
+  "history": [
+    {
+      "at": "2026-11-06T10:47:28+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A001",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:47:28+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A002",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:47:28+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A003",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:47:28+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A004",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:47:29+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A005",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:47:29+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A006",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:47:29+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A007",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:47:29+00:00",
+      "user": "ntan",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-09T13:18:12+00:00",
+      "user": "huyen",
+      "kind": "comment",
+      "item": "A007",
+      "field": "",
+      "old": "",
+      "new": "",
+      "note": "Ngày 3 bằng hạn, chưa vượt. Ngày 4 (09/04, thứ Năm) mới là quá hạn",
+      "applied": true,
+      "pass": 2
+    },
+    {
+      "at": "2026-12-09T13:18:17+00:00",
+      "user": "huyen",
+      "kind": "assumption_edit",
+      "item": "A007",
+      "field": "value",
+      "old": "3",
+      "new": "4",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    },
+    {
+      "at": "2026-12-09T13:18:20+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+INSP-001-1,INSP-001,ITEM-BG,Damaged,200,,,,
+INSP-003-1,INSP-003,ITEM-BG,Shortage,200,,,,
+DISP-002-1,DISP-002,ITEM-BG,,200,,,,

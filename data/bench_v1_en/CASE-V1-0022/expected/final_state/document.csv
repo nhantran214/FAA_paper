@@ -1,0 +1,5 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+PO-MA-2604,purchase_order,CASE-V1-0022,SUP-01,,DE-PUR,Draft,,VND,,,
+GRN-MA-2604,goods_receipt,CASE-V1-0022,,PO-MA-2604,STOREKEEPER,Draft,,VND,,,
+PAY-MA-2604,payment_request,CASE-V1-0022,SUP-01,GRN-MA-2604,DE-PUR,Approved,,VND,2820000,31020000,"Payment for the 470 boxes received, supplier asked to make up the 30 boxes"
+VINV-MA-2604,purchase_invoice,CASE-V1-0022,SUP-01,GRN-MA-2604,SUP-01,Draft,Matched,VND,2820000,31020000,

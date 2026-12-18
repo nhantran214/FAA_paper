@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "story.md",
+      "message": "Trong story.md ghi 'từ 01/04/2026 đến 21/04/2026' cho chứng từ DON-001-001, không khớp với nội dung thực tế trong process.json và bảng chứng từ là 'từ 01/04/2026 đến 12/04/2026'.",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-11-27T07:36:59+00:00"
+    }
+  ]
+}

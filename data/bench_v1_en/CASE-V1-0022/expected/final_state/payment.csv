@@ -1,0 +1,2 @@
+payment_id,doc_id,amount,payee_account,status
+PAY-MA-2604,PAY-MA-2604,31020000,1234567890123456,Paid

@@ -3,13 +3,13 @@
     {
       "assert": {
         "col": "trang_thai",
-        "eq": "Đã thực hiện"
+        "eq": "Đã duyệt"
       },
-      "desc": "chung_tu PX-20260410: trang_thai is 'Đã thực hiện'",
-      "id": "chung_tu.PX-20260410.trang_thai",
+      "desc": "chung_tu PX-001: trang_thai is 'Đã duyệt'",
+      "id": "chung_tu.PX-001.trang_thai",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PX-20260410"
+        "ma_ct": "PX-001"
       }
     },
     {
@@ -17,23 +17,23 @@
         "col": "ket_qua",
         "is_blank": true
       },
-      "desc": "chung_tu PX-20260410: ket_qua is blank",
-      "id": "chung_tu.PX-20260410.ket_qua",
+      "desc": "chung_tu PX-001: ket_qua is blank",
+      "id": "chung_tu.PX-001.ket_qua",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PX-20260410"
+        "ma_ct": "PX-001"
       }
     },
     {
       "assert": {
         "col": "tong_tien",
-        "eq": "88000000"
+        "eq": "80000000"
       },
-      "desc": "chung_tu PX-20260410: tong_tien is '88000000'",
-      "id": "chung_tu.PX-20260410.tong_tien",
+      "desc": "chung_tu PX-001: tong_tien is '80000000'",
+      "id": "chung_tu.PX-001.tong_tien",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PX-20260410"
+        "ma_ct": "PX-001"
       }
     },
     {
@@ -41,35 +41,35 @@
         "col": "trang_thai",
         "eq": "Nháp"
       },
-      "desc": "chung_tu VD-20260412: trang_thai is 'Nháp'",
-      "id": "chung_tu.VD-20260412.trang_thai",
+      "desc": "chung_tu PN-001: trang_thai is 'Nháp'",
+      "id": "chung_tu.PN-001.trang_thai",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "VD-20260412"
+        "ma_ct": "PN-001"
       }
     },
     {
       "assert": {
         "col": "ket_qua",
-        "is_blank": true
+        "eq": "Khớp"
       },
-      "desc": "chung_tu VD-20260412: ket_qua is blank",
-      "id": "chung_tu.VD-20260412.ket_qua",
+      "desc": "chung_tu PN-001: ket_qua is 'Khớp'",
+      "id": "chung_tu.PN-001.ket_qua",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "VD-20260412"
+        "ma_ct": "PN-001"
       }
     },
     {
       "assert": {
         "col": "tong_tien",
-        "is_blank": true
+        "eq": "80000000"
       },
-      "desc": "chung_tu VD-20260412: tong_tien is blank",
-      "id": "chung_tu.VD-20260412.tong_tien",
+      "desc": "chung_tu PN-001: tong_tien is '80000000'",
+      "id": "chung_tu.PN-001.tong_tien",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "VD-20260412"
+        "ma_ct": "PN-001"
       }
     },
     {
@@ -77,11 +77,11 @@
         "col": "trang_thai",
         "eq": "Đã duyệt"
       },
-      "desc": "phe_duyet APR-20260410: trang_thai is 'Đã duyệt'",
-      "id": "phe_duyet.APR-20260410.trang_thai",
+      "desc": "phe_duyet APR-001: trang_thai is 'Đã duyệt'",
+      "id": "phe_duyet.APR-001.trang_thai",
       "table": "phe_duyet",
       "where": {
-        "ma_pd": "APR-20260410"
+        "ma_pd": "APR-001"
       }
     },
     {
@@ -89,11 +89,11 @@
         "col": "nguoi_duyet",
         "eq": "KTT"
       },
-      "desc": "phe_duyet APR-20260410: nguoi_duyet is 'KTT'",
-      "id": "phe_duyet.APR-20260410.nguoi_duyet",
+      "desc": "phe_duyet APR-001: nguoi_duyet is 'KTT'",
+      "id": "phe_duyet.APR-001.nguoi_duyet",
       "table": "phe_duyet",
       "where": {
-        "ma_pd": "APR-20260410"
+        "ma_pd": "APR-001"
       }
     },
     {

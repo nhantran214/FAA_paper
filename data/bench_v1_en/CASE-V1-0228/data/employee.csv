@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+HEAD-PUR,Tran Van Minh,Marketing,Marketing Department Head,HEAD-PUR,12000000,Active
+CACC,Le Thi Hanh,Accounting,Chief Accountant,CACC,13000000,Active
+DIR,Nguyen Van An,Director,Company Director,DIR,20000000,Active

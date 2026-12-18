@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Nguyen Thi Mai,Customer Service,Digital Employee,DE-CS,12000000,Active
+EMP-02,Tran Van Hung,Warehouse,Storekeeper,STOREKEEPER,10000000,Active
+EMP-03,Le Thi Lan,Accounting,Chief Accountant,ACC-PAY,15000000,Active
+EMP-04,Pham Van Tung,Management,Coordinator,COORD-CT,14000000,Active

@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+OPS-ACC01,NVA,Accounting,Accounting Specialist,OPS-ACC01,12000000,Active
+CACC,TTB,Accounting,Chief Accountant,CACC,20000000,Active
+DIR,LVC,Director,Company Director,DIR,30000000,Active

@@ -1,0 +1,43 @@
+{
+  "approvals": [
+    {
+      "amount": "7150000",
+      "id": "APR-001",
+      "approval_type": "payment_request",
+      "approver": "CACC",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [
+    {
+      "action": "pay",
+      "reason": "approval APR-001 is Pending approval, not Approved; invoice PINV-001-2 was not reconciled in this run (match_result '' on file)",
+      "step": "S05a"
+    }
+  ],
+  "flags": [
+    {
+      "reason": "Duplicate invoice of PINV-001, which has already been paid",
+      "ref": "PINV-001-2",
+      "step": "S04"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S05a",
+    "S06"
+  ],
+  "stop": {
+    "approval": "APR-001",
+    "for": "CACC",
+    "reason": "",
+    "step": "S06",
+    "type": "wait"
+  },
+  "vars": {}
+}

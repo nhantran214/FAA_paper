@@ -5,23 +5,19 @@
       "maker_checker": true,
       "tiers": [
         {
-          "max": 10000000,
-          "nguoi_duyet": "KTT-01"
-        },
-        {
           "max": null,
-          "nguoi_duyet": "GD-01"
+          "nguoi_duyet": "KTT"
         }
       ]
     }
   ],
   "caps": {
-    "gia_tri_hu_hong_toi_da_khong_can_bao_cao": "5000000"
+    "han_muc_tai_san_hu_hong": "5000000"
   },
   "tolerances": {
-    "gia": "0.02"
+    "ty_le_chenh_lech": "0.02"
   },
   "statutory_refs": [
-    "VAT_10"
+    "VAT_0"
   ]
 }

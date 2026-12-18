@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-HR,digital,document,t,
+HEAD-HR,human,,,offer_letter
+DE-TRN,digital,document,t,
+TX-01,external,,,

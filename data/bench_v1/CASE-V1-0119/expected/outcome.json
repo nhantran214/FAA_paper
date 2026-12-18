@@ -1,9 +1,9 @@
 {
   "approvals": [
     {
-      "gia_tri": "88000000",
-      "id": "APR-20260410",
-      "loai_pd": "don_chuyen_kho",
+      "gia_tri": "80000000",
+      "id": "APR-001",
+      "loai_pd": "xuat_kho_noi_bo",
       "nguoi_duyet": "KTT",
       "trang_thai": "Đã duyệt"
     }
@@ -17,14 +17,17 @@
     "S03",
     "S04",
     "S05",
-    "S06"
+    "S06",
+    "S07"
   ],
   "stop": {
     "approval": "",
     "for": "",
-    "reason": "Quy trình hoàn tất",
-    "step": "S06",
+    "reason": "Quy trình chuyển kho hoàn tất",
+    "step": "S07",
     "type": "end"
   },
-  "vars": {}
+  "vars": {
+    "reconcile.PN-001": "Khớp"
+  }
 }

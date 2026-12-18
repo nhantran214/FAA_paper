@@ -1,0 +1,134 @@
+{
+  "start": "S00",
+  "facts": {
+    "actual_quantity": 18
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-ACC",
+      "params": {
+        "title": "Month-end close finds discrepancy in fixed asset data"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "SCS-001",
+          "doc_type": "stock_count_sheet",
+          "lines": [
+            {
+              "line_id": "SCS-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 20
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "record_external_fact",
+      "actor": "STOREKEEPER",
+      "params": {
+        "event_kind": "RECEIVED",
+        "doc": {
+          "id": "SCS-002",
+          "doc_type": "stock_count_sheet",
+          "lines": [
+            {
+              "line_id": "SCS-002-1",
+              "item_id": "ITEM-01",
+              "quantity": 18
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "field": {
+                "table": "document_line",
+                "key": {
+                  "doc_id": "SCS-001"
+                },
+                "col": "quantity"
+              }
+            },
+            {
+              "fact": "actual_quantity"
+            }
+          ]
+        },
+        "ref": "ITEM-01",
+        "flag_reason": "Actual quantity (18) does not match the books (20)"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "DISP-001",
+          "doc_type": "disposal_record",
+          "lines": [
+            {
+              "line_id": "DISP-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 2
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "DISP-001",
+        "approval_type": "ledger_adjustment"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "Confirm that 2 vehicles have been disposed of, adjust the books"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD-ACC",
+      "params": {
+        "reason": "The discrepancy has been explained and adjusted"
+      }
+    }
+  ]
+}

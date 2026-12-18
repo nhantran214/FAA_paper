@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+COORD,Coordination Unit,Recruitment,Coordinator,COORD,,Active
+DE-HR,Digital Human Resources,Recruitment,Recruitment Staff,DE-HR,,Active
+HEAD-HR,Nguyen Van Nam,Recruitment,Human Resources Director,HEAD-HR,,Active
+DE-TRN,Digital Training,Training,Training Specialist,DE-TRN,,Active

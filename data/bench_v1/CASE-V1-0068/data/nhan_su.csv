@@ -1,4 +1,5 @@
 ma_nv,ho_ten,phong_ban,chuc_danh,ma_vai,luong,trang_thai
-DE-NS,Lê Thị Mai,Nhân sự,Nhân sự số,DE-NS,12000000,Đang làm
-TP-NS,Phạm Văn Hùng,Nhân sự,Trưởng phòng nhân sự,TP-NS,18000000,Đang làm
-DP-NS,Trần Thị Lan,Nhân sự,Điều phối viên nhân sự,DP-NS,10000000,Đang làm
+DP,Đơn vị Điều phối,Tuyển dụng,Điều phối viên,DP,,Đang làm
+DE-NS,Nhân sự Số,Tuyển dụng,Nhân viên tuyển dụng,DE-NS,,Đang làm
+TP-NS,Nguyễn Văn Nam,Tuyển dụng,Giám đốc nhân sự,TP-NS,,Đang làm
+DE-BD,Bồi Dưỡng Số,Bồi dưỡng,Chuyên viên bồi dưỡng,DE-BD,,Đang làm

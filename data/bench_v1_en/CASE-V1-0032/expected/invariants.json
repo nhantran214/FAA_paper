@@ -1,0 +1,109 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document INV-25: status is 'Approved'",
+      "id": "document.INV-25.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-25"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document INV-25: match_result is blank",
+      "id": "document.INV-25.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-25"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "6050000"
+      },
+      "desc": "document INV-25: total_amount is '6050000'",
+      "id": "document.INV-25.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-25"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document REQ-001: status is 'Pending approval'",
+      "id": "document.REQ-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document REQ-001: match_result is blank",
+      "id": "document.REQ-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document REQ-001: total_amount is blank",
+      "id": "document.REQ-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-001: status is 'Pending approval'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-001: approver is 'DIR'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

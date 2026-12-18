@@ -1,0 +1,122 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "60000",
+      "reason": "Đơn giá 60.000đ/hộp cho bút bi hộp 20 cây phổ thông phù hợp với giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:10:34+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chính sách chiết khấu cho sản phẩm này, phù hợp với hợp đồng khung không linh hoạt.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:10:36+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "1000000000",
+      "reason": "Hạn mức nợ 1 tỷ đồng cho nhà cung cấp phù hợp với quy mô mua hàng của công ty 30 cửa hàng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:10:38+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "30000000",
+      "reason": "Lương 30 triệu đồng/tháng cho Kế toán trưởng phù hợp với quy mô công ty 150 nhân sự và 30 cửa hàng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:10:53+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "200000000000",
+      "reason": "Ngân sách mua hàng năm 10 tỷ đồng phù hợp với doanh thu 300 tỷ và chuỗi phân phối lớn.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:12:31+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "20000000000",
+      "reason": "Số tiền đã dùng là 0 vì đây là lần mua hàng đầu tiên trong năm 2026.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:12:56+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "policy.json",
+      "path": "approval_rules[0].tiers[0].max",
+      "value": "50000000",
+      "reason": "Ngưỡng 50 triệu đồng là mức duyệt đề nghị chi của Kế toán trưởng, phù hợp với chính sách nội bộ.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:12:59+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "policy.json",
+      "path": "caps.nguon_von_mua_hang",
+      "value": "200000000000",
+      "reason": "Ngân sách nguồn vốn mua hàng 10 tỷ đồng phù hợp với doanh thu và quy mô chuỗi phân phối.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:15:57+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "caps.han_muc_phep_duyet_ktt",
+      "value": "50000000",
+      "reason": "Ngưỡng phê duyệt của Kế toán trưởng là 50 triệu đồng, theo chính sách công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:16:03+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerance giá 2% phù hợp với mức sai lệch chấp nhận được trong mua hàng theo hợp đồng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-17T08:16:05+00:00"
+    }
+  ]
+}

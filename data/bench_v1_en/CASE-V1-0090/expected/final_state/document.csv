@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+LR-001,leave_request,CASE-V1-0090,,,DE-HR-01,Approved,,VND,,,

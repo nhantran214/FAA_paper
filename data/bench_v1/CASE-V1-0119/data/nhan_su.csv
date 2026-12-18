@@ -1,3 +1,6 @@
 ma_nv,ho_ten,phong_ban,chuc_danh,ma_vai,luong,trang_thai
-NV-01,Lê Thị Hạnh,Kho hàng,Thủ kho HCM,THU-KHO-HCM,8000000,Đang làm
-NV-02,Nguyễn Văn Tùng,Kế toán,Kế toán trưởng,KTT,12000000,Đang làm
+NV-KTT,Lê Thị Mai,Kế toán,Kế toán trưởng,KTT,18000000,Đang làm
+NV-SG,Nguyễn Văn An,Kho,Thủ kho,THU-KHO-SG,,Đang làm
+NV-HN,Trần Thị Bích,Kho,Thủ kho,THU-KHO-HN,,Đang làm
+NV-SO,Phạm Minh Đức,Kỹ thuật,Nhân viên kỹ thuật kho,DE-KHO,,Đang làm
+NV-DP,Hoàng Văn Tùng,Điều phối,Điều phối viên,DP,,Đang làm

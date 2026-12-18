@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-CS,digital,document,t,
+HEAD-CS,human,,,complaint_assessment
+CUS-01,external,,,

@@ -1,0 +1,106 @@
+{
+  "start": "S00",
+  "facts": {
+    "storekeeper_found_damaged_goods": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Write-off of 150 damaged products at the Ho Chi Minh City warehouse"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "STOREKEEPER-01",
+      "params": {
+        "doc": {
+          "id": "INSP-001",
+          "doc_type": "inspection_report",
+          "lines": [
+            {
+              "line_id": "INSP-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 150,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-WH-01",
+      "params": {
+        "doc": {
+          "id": "GI-001",
+          "doc_type": "goods_issue",
+          "source_doc_id": "INSP-001",
+          "lines": [
+            {
+              "line_id": "GI-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 150,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-WH-01",
+      "params": {
+        "id": "APR-001",
+        "doc": "GI-001",
+        "approval_type": "write_off_disposal"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "DIR-01",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "Serious damage, requested value within the annual write-off limit"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "Write-off process completed after approval"
+      }
+    }
+  ]
+}

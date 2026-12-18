@@ -1,6 +1,6 @@
 ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai
-DP-KH,dieu_phoi,,,
-DE-KH,so,chung_tu,t,
-THU-KHO,nguoi,,,
-TP-KHO,nguoi,,,bao_cao_kiem_ke
-KT-TONG,nguoi,,,bao_cao_kiem_ke
+DP-MH,dieu_phoi,,,
+DE-KT-MH,so,chung_tu,t,
+THU-KHO-MH,nguoi,,,kiem_ke
+TP-KHO-MH,nguoi,,,kiem_ke
+KTT-MH,nguoi,,,kiem_ke|bao_cao_kiem_ke

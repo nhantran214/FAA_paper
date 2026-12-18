@@ -8,7 +8,7 @@
   "situation_tags": [
     "duyet_nhieu_cap"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",

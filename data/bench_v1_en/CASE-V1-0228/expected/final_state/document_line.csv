@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PRQ-BUD-01-1,PRQ-BUD-01,ITEM-AD,,30,1200000,,0,36000000

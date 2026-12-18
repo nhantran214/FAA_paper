@@ -1,0 +1,33 @@
+{
+  "approvals": [
+    {
+      "amount": "80000000",
+      "id": "APR-001",
+      "approval_type": "internal_issue",
+      "approver": "CACC",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Stock transfer process completed",
+    "step": "S07",
+    "type": "end"
+  },
+  "vars": {
+    "reconcile.GRN-001": "Matched"
+  }
+}

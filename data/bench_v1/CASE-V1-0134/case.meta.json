@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0134",
-  "title": "Xử lý xuất hủy 30 thùng hàng hư hỏng tại kho hàng",
+  "title": "Xử lý tài sản hư hỏng tại kho vận",
   "industry": "van_tai",
   "department": "kho",
   "process": "damaged_writeoff",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "tai_san_hu_hong"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,26 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "ca5f75b66abc",
     "seed": 20261029,
     "attempt": 1,
-    "repairs": 8,
-    "critic_repairs": 3,
-    "run_id": "full-v1",
+    "repairs": 4,
+    "critic_repairs": 1,
+    "run_id": "queue-20261130-134937",
     "fixups": []
-  }
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T15:43:08+00:00",
+      "note": "Yêu cầu sinh lại case để hoàn thiện đúng bản chất quy trình 'Xuất hủy hàng hư hỏng' (Tài sản hư hỏng hoặc mất):\n1. Chuẩn hóa chứng từ và loại phê duyệt (C001): Nghiệp vụ xuất hủy hàng tồn kho ẩm mốc hư hỏng là ghi giảm giá trị kho vào chi phí nội bộ (TK 632/156), không phát sinh dòng tiền thanh toán và không chịu thuế GTGT đầu ra (VAT_10). Cần đổi loại chứng từ và loại phê duyệt từ 'de_nghi_chi' sang chứng từ tiêu hủy/ghi giảm kho nội bộ (xuat_huy / xu_ly_hang_hong), không áp thuế VAT vào phiếu kiểm kê.\n2. Master Data đối tác (C002): Loại bỏ dòng 'THU-KHO' trong danh mục đối tác bên ngoài (doi_tac.csv) vì Thủ kho là nhân sự nội bộ.\n3. Thẩm quyền & Hội đồng xử lý: Việc tiêu hủy lô hàng 45 triệu cần có sự tham gia xác nhận của Kế toán trưởng và Hội đồng kiểm kê trước khi Giám đốc phê duyệt quyết định tiêu hủy.",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T12:15:29+00:00",
+      "note": "Đồng bộ quy định phân quyền phê duyệt giữa KB-01, story.md và policy.json (C001, C002): Thống nhất ngưỡng giá trị phải có Giám đốc (GD) phê duyệt và lập Hội đồng kiểm kê là trên 30.000.000 VND (hạ tiers[0].max của KTT trong policy.json xuống 30.000.000 VND, trên 30.000.000 VND chuyển lên GD duyệt). Nếu giá trị lô hàng hỏng là 32.500.000 VND thì luồng phê duyệt phải trình cả KTT và GD phê duyệt.\n\nSửa đơn vị tính và số lượng cho đúng thực tế thương mại (A001): Giấy in A4 tính theo đơn vị \"ram\" (500 tờ/ram) với đơn giá 65.000 VND/ram, không dùng đơn vị \"kg\" (ví dụ: 500 ram x 65.000 VND/ram = 32.500.000 VND, hoặc điều chỉnh số lượng phù hợp với quy mô kho).",
+      "reason": "Câu chuyện mâu thuẫn với dữ liệu",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
 }

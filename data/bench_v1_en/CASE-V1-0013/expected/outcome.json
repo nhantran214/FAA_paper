@@ -1,0 +1,28 @@
+{
+  "approvals": [
+    {
+      "amount": "55000000",
+      "id": "APR-SUP-01",
+      "approval_type": "supplier_info",
+      "approver": "HEAD-PUR-MV",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Supplier onboarding process completed",
+    "step": "S04",
+    "type": "end"
+  },
+  "vars": {}
+}

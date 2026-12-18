@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+INV-25-1,INV-25,ITEM-01,A4 printing paper,100,55000,0,0.1,5500000

@@ -1,15 +1,15 @@
 {
   "start": "S00",
   "facts": {
-    "giao_thieu_HH-01": 30
+    "giao_thieu_HH-01": true
   },
   "steps": [
     {
       "id": "S00",
       "type": "open_case",
-      "actor": "DP-MH",
+      "actor": "DP-MA",
       "params": {
-        "title": "Xử lý giao thiếu 30 hộp bút bi từ NCC-01"
+        "title": "Đặt bút bi theo hợp đồng khung - Giao thiếu 30 hộp"
       },
       "next": "S01"
     },
@@ -24,7 +24,7 @@
           "ma_dt": "NCC-01",
           "lines": [
             {
-              "ma_dong": "PO-MA-2604-1",
+              "ma_dong": "POLINE-MA-2604-1",
               "ma_hh": "HH-01",
               "so_luong": 500
             }
@@ -46,7 +46,7 @@
           "ct_goc": "PO-MA-2604",
           "lines": [
             {
-              "ma_dong": "GRN-MA-2604-1",
+              "ma_dong": "GRNLINE-MA-2604-1",
               "ma_hh": "HH-01",
               "so_luong": 470
             }
@@ -61,17 +61,8 @@
       "actor": "DE-MH",
       "params": {
         "expr": {
-          "op": "eq",
+          "op": "lt",
           "args": [
-            {
-              "field": {
-                "table": "dong_ct",
-                "key": {
-                  "ma_ct": "PO-MA-2604"
-                },
-                "col": "so_luong"
-              }
-            },
             {
               "field": {
                 "table": "dong_ct",
@@ -80,16 +71,76 @@
                 },
                 "col": "so_luong"
               }
+            },
+            {
+              "field": {
+                "table": "dong_ct",
+                "key": {
+                  "ma_ct": "PO-MA-2604"
+                },
+                "col": "so_luong"
+              }
             }
           ]
         },
         "ref": "HH-01",
-        "flag_reason": "Giao thiếu 30 hộp bút bi so với đơn hàng"
+        "flag_reason": "Giao thiếu 30 hộp bút bi"
       },
       "next": "S04"
     },
     {
       "id": "S04",
+      "type": "flag_exception",
+      "actor": "DE-MH",
+      "params": {
+        "ref": "HH-01",
+        "reason": "Giao thiếu 30 hộp bút bi"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "compute_amount",
+      "actor": "DE-MH",
+      "params": {
+        "var": "tong_tien",
+        "expr": {
+          "op": "mul",
+          "args": [
+            {
+              "field": {
+                "table": "dong_ct",
+                "key": {
+                  "ma_ct": "GRN-MA-2604"
+                },
+                "col": "so_luong"
+              }
+            },
+            {
+              "field": {
+                "table": "hang_hoa",
+                "key": {
+                  "ma_hh": "HH-01"
+                },
+                "col": "don_gia"
+              }
+            },
+            {
+              "op": "add",
+              "args": [
+                {
+                  "statutory": "VAT_10"
+                },
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
       "type": "create_document",
       "actor": "DE-MH",
       "params": {
@@ -100,17 +151,56 @@
           "ct_goc": "GRN-MA-2604",
           "lines": [
             {
-              "ma_dong": "PAY-MA-2604-1",
+              "ma_dong": "PAYLINE-MA-2604-1",
               "ma_hh": "HH-01",
-              "so_luong": {
+              "so_luong": 470,
+              "don_gia": {
                 "field": {
-                  "table": "dong_ct",
+                  "table": "hang_hoa",
                   "key": {
-                    "ma_ct": "GRN-MA-2604"
+                    "ma_hh": "HH-01"
                   },
-                  "col": "so_luong"
+                  "col": "don_gia"
                 }
               },
+              "thue_suat": {
+                "statutory": "VAT_10"
+              }
+            }
+          ],
+          "ghi_chu": "Thanh toán 470 hộp đã nhận, yêu cầu giao bù 30 hộp"
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "request_approval",
+      "actor": "DE-MH",
+      "params": {
+        "id": "APR-MA-2604",
+        "doc": "PAY-MA-2604",
+        "loai_pd": "de_nghi_chi"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "record_external_fact",
+      "actor": "NCC-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "VINV-MA-2604",
+          "loai_ct": "hoa_don_mua",
+          "ma_dt": "NCC-01",
+          "ct_goc": "GRN-MA-2604",
+          "lines": [
+            {
+              "ma_dong": "VINVLINE-MA-2604-1",
+              "ma_hh": "HH-01",
+              "so_luong": 470,
               "don_gia": {
                 "field": {
                   "table": "hang_hoa",
@@ -127,26 +217,49 @@
           ]
         }
       },
-      "next": "S05"
+      "next": "S09"
     },
     {
-      "id": "S05",
-      "type": "request_approval",
+      "id": "S09",
+      "type": "reconcile",
       "actor": "DE-MH",
       "params": {
-        "id": "APR-MA-2604",
-        "doc": "PAY-MA-2604",
-        "loai_pd": "de_nghi_chi"
+        "doc": "VINV-MA-2604",
+        "ordered": "GRN-MA-2604",
+        "received": "GRN-MA-2604"
       },
-      "next": "S06"
+      "next": "S10"
     },
     {
-      "id": "S06",
-      "type": "wait",
-      "actor": "DP-MH",
+      "id": "S10",
+      "type": "decide_approval",
+      "actor": "KTT",
       "params": {
-        "for": "KTT",
-        "approval": "APR-MA-2604"
+        "approval": "APR-MA-2604",
+        "decision": "Đã duyệt",
+        "ly_do": "Duyệt thanh toán 470 hộp theo số lượng đã nhận"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "pay",
+      "actor": "DE-MH",
+      "params": {
+        "id": "PAY-MA-2604",
+        "request": "PAY-MA-2604",
+        "approval": "APR-MA-2604",
+        "invoice": "VINV-MA-2604",
+        "stk_nhan": "1234567890123456"
+      },
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "type": "stop",
+      "actor": "DP-MA",
+      "params": {
+        "reason": "Hoàn tất xử lý ngoại lệ giao thiếu 30 hộp"
       }
     }
   ]

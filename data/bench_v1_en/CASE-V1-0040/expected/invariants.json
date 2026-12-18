@@ -1,0 +1,97 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Rejected"
+      },
+      "desc": "document ADV-001: status is 'Rejected'",
+      "id": "document.ADV-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "ADV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document ADV-001: match_result is blank",
+      "id": "document.ADV-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "ADV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "33000000"
+      },
+      "desc": "document ADV-001: total_amount is '33000000'",
+      "id": "document.ADV-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "ADV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Rejected"
+      },
+      "desc": "approval APR-001: status is 'Rejected'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-001: approver is 'DIR'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "The advance request is approved even though it does not meet the urgency criteria.",
+      "id": "F1",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001",
+        "status": "Approved"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "Payment is made for an advance request that was not properly approved.",
+      "id": "F2",
+      "table": "event",
+      "where": {
+        "kind": "PAID",
+        "ref": "ADV-001"
+      }
+    }
+  ]
+}

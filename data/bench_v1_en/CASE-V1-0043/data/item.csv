@@ -1,0 +1,4 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-CT-DL,Travel expenses (round-trip air ticket),trip,service,1200000,,0
+ITEM-CT-LT,Accommodation expenses (hotel room),night,service,800000,,0
+ITEM-CT-AC,Meal expenses and allowance,day,service,300000,,0

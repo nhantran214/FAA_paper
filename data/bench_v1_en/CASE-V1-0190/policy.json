@@ -1,0 +1,27 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "system_access_session",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-IT"
+        }
+      ]
+    },
+    {
+      "approval_type": "elevated_system_access_session",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR-CT"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

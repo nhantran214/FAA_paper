@@ -1,0 +1,170 @@
+{
+  "start": "S00",
+  "facts": {
+    "draft_title": "Urgent stocktaking report",
+    "variance_ITEM-01": 200,
+    "total_stock": 5200
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Stocktaking of the A4 printing paper warehouse ITEM-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "SCS-001",
+          "doc_type": "stock_count_sheet",
+          "note": "Periodic stocktaking of the Hanoi warehouse",
+          "lines": [
+            {
+              "line_id": "SCS-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 5200,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              }
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "SCS-001",
+        "approval_type": "stocktake"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "compute_amount",
+      "actor": "DE-ACC",
+      "params": {
+        "var": "variance_ITEM-01",
+        "expr": {
+          "fact": "variance_ITEM-01"
+        }
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "var": "variance_ITEM-01"
+                },
+                {
+                  "field": {
+                    "table": "item",
+                    "key": {
+                      "item_id": "ITEM-01"
+                    },
+                    "col": "stock_qty"
+                  }
+                }
+              ]
+            },
+            {
+              "policy": "caps.variance_standard"
+            }
+          ]
+        },
+        "ref": "ITEM-01",
+        "flag_reason": "Difference exceeds the permitted threshold of 5%",
+        "store": "variance_check_completed"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "HEAD-WH",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "Difference of 4% is within the permitted threshold"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "SCS-REPORT-001",
+          "doc_type": "stock_count_sheet",
+          "note": "Urgent stocktaking report",
+          "lines": [
+            {
+              "line_id": "SCS-REPORT-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 5200
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-002",
+        "doc": "SCS-REPORT-001",
+        "approval_type": "stock_count_report"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved",
+        "reason": "Approving the report with a sensitive title but valid figures"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Stocktaking process completed successfully"
+      }
+    }
+  ]
+}

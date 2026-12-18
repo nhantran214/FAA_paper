@@ -1,0 +1,4 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,A4 printing paper,ream (500 sheets),goods,65000,5000,0.05
+ITEM-02,Black laser printer ink,box,goods,150000,300,0.03
+ITEM-03,Multifunction printer,piece,asset,18000000,10,0.02

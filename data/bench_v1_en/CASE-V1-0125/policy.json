@@ -1,0 +1,33 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "stocktake",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-WH"
+        }
+      ]
+    },
+    {
+      "approval_type": "stock_count_report",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "variance_standard": "0.05"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

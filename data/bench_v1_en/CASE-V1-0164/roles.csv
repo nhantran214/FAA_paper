@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-MA,coordinator,,,
+DE-LEG,digital,document,t,
+CACC-MA,human,,,software_contract
+DIR-MA,human,,,software_contract
+SUP-01,external,,,

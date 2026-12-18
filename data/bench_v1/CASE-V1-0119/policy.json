@@ -1,13 +1,9 @@
 {
   "approval_rules": [
     {
-      "loai_pd": "don_chuyen_kho",
+      "loai_pd": "xuat_kho_noi_bo",
       "maker_checker": true,
       "tiers": [
-        {
-          "max": 100000000,
-          "nguoi_duyet": "KTT"
-        },
         {
           "max": null,
           "nguoi_duyet": "KTT"
@@ -16,12 +12,12 @@
     }
   ],
   "caps": {
-    "han_muc_chuyen_kho": "100000000"
+    "han_muc_duyet_ktt": "100000000"
   },
   "tolerances": {
-    "gia": "0.02"
+    "gia": "0"
   },
   "statutory_refs": [
-    "VAT_10"
+    "VAT_0"
   ]
 }

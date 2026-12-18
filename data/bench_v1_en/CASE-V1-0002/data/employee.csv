@@ -1,0 +1,6 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+COORD-01,Nguyen Van Dieu,Coordination Board,General Coordinator,COORD-01,15000000,Active
+DE-PUR,Digital Purchasing System,Purchasing Department,Digital Employee,DE-PUR,0,Active
+DE-ACC,Digital Accounting System,Accounting Department,Digital Employee,DE-ACC,0,Active
+HEAD-PUR,Tran Thi Mua,Purchasing Department,Head of Purchasing,HEAD-PUR,16000000,Active
+CACC,Le Van Ke,Accounting,Chief Accountant,CACC,20000000,Active

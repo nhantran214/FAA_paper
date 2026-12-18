@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "process.json",
+      "message": "Bước 'S05' có thao tác cập nhật trạng thái của 'NV-CNTT-01' thành 'Đang làm' là không thực tế vì việc cấp quyền truy cập ERP không thay đổi trạng thái thử việc của nhân sự, đồng thời vai trò 'IT-SYSTEM' trong roles.csv chỉ được phân quyền trên bảng 'chung_tu' chứ không có quyền cập nhật bảng 'nhan_su'.",
+      "status": "ghi nhận",
+      "reviewer": "mhuyen",
+      "comment": "Ghi nhận việc         cập nhật trạng thái Đang làm là bước kích hoạt tài khoản trong       luồng onboarding tự động của hệ thống ERP",
+      "decided_at": "2026-11-06T10:13:42+00:00"
+    }
+  ]
+}

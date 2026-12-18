@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Nguyen Thi Mai,Customer Service,Customer Service Staff,,12000000,Active
+EMP-02,Tran Van Hung,Customer Service,Head of Customer Service,HEAD-CS,20000000,Active
+EMP-03,Le Thi Lan,Administration,General Coordinator,COORD,22000000,Active

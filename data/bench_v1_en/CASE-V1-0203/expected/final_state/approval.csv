@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-IT-001,CASE-V1-0203,REQ-IT-001,it_support_request,DE-IT,HEAD-IT,,Approved,Request is valid and relates to an urgent email account problem

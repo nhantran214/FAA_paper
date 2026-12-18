@@ -1,0 +1,109 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "65000",
+      "reason": "Giấy in A4 khoảng 65.000 đồng một ram theo mặt bằng giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:50:51+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu cho hàng hóa này do tính chất tiêu hao và mua sắm thường xuyên.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:50:53+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "8000000",
+      "reason": "Mức lương 8.000.000 đồng/tháng phù hợp với vị trí thủ kho tại doanh nghiệp quy mô trung bình năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:50:54+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Mức lương 12.000.000 đồng/tháng phản ánh vai trò quản lý và trách nhiệm cao của thủ kho trưởng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:50:55+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Mức lương 15.000.000 đồng/tháng phù hợp với vị trí kế toán trưởng tại doanh nghiệp có doanh thu 25 tỷ VND.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:51:13+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "policy.json",
+      "path": "caps.tieu_chuan_chenh_lech",
+      "value": "0.05",
+      "reason": "Ngưỡng 5% là mức chênh lệch cho phép theo quy định kiểm kê nội bộ của doanh nghiệp.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:51:17+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Ngưỡng 2% là mức sai lệch giá cho phép theo chính sách kiểm soát hàng hóa của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:51:18+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "process.json",
+      "path": "facts.chenh_lech_HH-01",
+      "value": "200",
+      "reason": "Chênh lệch 200 ram được xác định từ số liệu kiểm kê thực tế và tồn kho hệ thống.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:51:18+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "process.json",
+      "path": "facts.tong_ton_kho",
+      "value": "5200",
+      "reason": "Tổng tồn kho 5.200 ram được tính từ tồn kho sổ sách cộng với chênh lệch kiểm kê.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-20T08:51:20+00:00"
+    }
+  ]
+}

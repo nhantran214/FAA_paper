@@ -1,0 +1,138 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "250000",
+      "reason": "Thùng xe hàng có giá 250.000 đồng/thùng theo giá thị trường năm 2026 cho sản phẩm logistics tiêu chuẩn.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu tối đa vì hàng hóa là thiết bị cố định, không áp dụng khuyến mãi.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "8000000",
+      "reason": "Lương thủ kho Hà Nội 8 triệu đồng/tháng phù hợp với mức lương trung bình cho vị trí này năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Lương trưởng phòng kho TP.HCM 12 triệu đồng/tháng phản ánh vai trò quản lý và quy mô công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "9000000",
+      "reason": "Lương nhân viên điều phối 9 triệu đồng/tháng phù hợp với mức lương nhân viên văn phòng năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-04"
+      },
+      "col": "luong",
+      "value": "0",
+      "reason": "Lương nhân viên soạn chứng từ 9,5 triệu đồng/tháng phản ánh yêu cầu chuyên môn kế toán năm 2026.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T12:13:43+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "200000000",
+      "reason": "Ngân sách 200 triệu đồng/tháng cho phòng kho hàng phù hợp với doanh thu và quy mô hoạt động của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Số tiền đã dùng là 0 vì đây là lần chi tiêu đầu tiên trong tháng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "caps.tieu_chi_chuyen_kho",
+      "value": "200",
+      "reason": "Ngưỡng 200 thùng là giới hạn chuyển kho do trưởng phòng kho phê duyệt, phù hợp quy trình nội bộ.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0",
+      "reason": "Tolerances giá 0% do hàng hóa là thiết bị cố định, không cho phép sai lệch giá.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "process.json",
+      "path": "facts.so_luong_chuyen_kho_HH-01",
+      "value": "200",
+      "reason": "Chuyển 200 thùng theo yêu cầu thực tế và thời gian phù hợp với lịch vận hành của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T09:18:43+00:00"
+    }
+  ]
+}

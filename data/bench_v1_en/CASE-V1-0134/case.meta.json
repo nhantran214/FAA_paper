@@ -1,0 +1,42 @@
+{
+  "case_id": "CASE-V1-0134",
+  "title": "Handling of damaged assets at the logistics warehouse",
+  "industry": "logistics",
+  "department": "warehouse",
+  "process": "damaged_writeoff",
+  "situation_group": "exception",
+  "situation_tags": [
+    "damaged_asset"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "ca5f75b66abc",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 4,
+    "critic_repairs": 1,
+    "run_id": "queue-20261130-134937",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T15:43:08+00:00",
+      "note": "Request to regenerate the case so that it properly reflects the nature of the 'Write-off of damaged goods' process (Damaged or lost assets):\n1. Standardize the documents and approval type (C001): Writing off moldy, damaged inventory is a reduction of warehouse value into internal expenses (account 632/156), generates no payment cash flow and is not subject to output VAT (VAT_10). The document type and approval type need to be changed from 'de_nghi_chi' to an internal destruction/warehouse write-down document (xuat_huy / xu_ly_hang_hong), with no VAT applied to the inspection record.\n2. Partner master data (C002): Remove the 'STOREKEEPER' row from the external partner list (partner.csv) because the Storekeeper is internal personnel.\n3. Authority & handling committee: Destroying a 45 million batch of goods requires confirmation from the Chief Accountant and the Inventory Count Committee before the Director approves the destruction decision.",
+      "reason": "Unrealistic process",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T12:15:29+00:00",
+      "note": "Synchronize the approval authority rules between KB-01, story.md and policy.json (C001, C002): Unify the value threshold at which Director (GD) approval and an Inventory Count Committee are required as above 30,000,000 VND (lower tiers[0].max of KTT in policy.json to 30,000,000 VND, above 30,000,000 VND escalate to GD for approval). If the value of the damaged batch is 32,500,000 VND, the approval flow must be submitted to both KTT and GD for approval.\n\nFix the unit of measure and quantity to match commercial reality (A001): A4 printing paper is counted in the unit \"ream\" (500 sheets/ream) at a unit price of 65,000 VND/ream, not in the unit \"kg\" (for example: 500 reams x 65,000 VND/ream = 32,500,000 VND, or adjust the quantity to suit the scale of the warehouse).",
+      "reason": "Story contradicts the data",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
+}

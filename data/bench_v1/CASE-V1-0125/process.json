@@ -1,149 +1,169 @@
 {
   "start": "S00",
   "facts": {
-    "khac_ten_bao_cao": true,
-    "chenh_lech_HH-01": 0.05,
-    "chenh_lech_HH-02": 0.05,
-    "chenh_lech_HH-03": 0
+    "tieu_de_nhap": "Báo cáo kiểm kê khẩn cấp",
+    "chenh_lech_HH-01": 200,
+    "tong_ton_kho": 5200
   },
   "steps": [
     {
       "id": "S00",
       "type": "open_case",
-      "actor": "DP-KH",
+      "actor": "DP-MH",
       "params": {
-        "title": "Kiểm kê định kỳ kho miền Nam Q1/2026"
+        "title": "Kiểm kê kho giấy in A4 HH-01"
       },
       "next": "S01"
     },
     {
       "id": "S01",
       "type": "create_document",
-      "actor": "THU-KHO",
+      "actor": "DE-KT-MH",
       "params": {
         "doc": {
-          "id": "PHIEU-001",
+          "id": "PHIEU-KK-001",
           "loai_ct": "phieu_kiem_ke",
-          "ma_dt": "THU-KHO",
-          "ghi_chu": "Báo cáo kiểm kê khẩn cấp",
+          "ghi_chu": "Kiểm kê định kỳ kho Hà Nội",
           "lines": [
             {
-              "ma_dong": "DKH-01",
+              "ma_dong": "DKK-001",
               "ma_hh": "HH-01",
-              "so_luong": 5250
-            },
-            {
-              "ma_dong": "DKH-02",
-              "ma_hh": "HH-02",
-              "so_luong": 315
-            },
-            {
-              "ma_dong": "DKH-03",
-              "ma_hh": "HH-03",
-              "so_luong": 10
+              "so_luong": 5200,
+              "don_gia": {
+                "field": {
+                  "table": "hang_hoa",
+                  "key": {
+                    "ma_hh": "HH-01"
+                  },
+                  "col": "don_gia"
+                }
+              }
             }
           ]
-        }
+        },
+        "event_kind": "DRAFTED"
       },
       "next": "S02"
     },
     {
       "id": "S02",
-      "type": "check",
-      "actor": "DE-KH",
+      "type": "request_approval",
+      "actor": "DE-KT-MH",
       "params": {
-        "expr": {
-          "op": "and",
-          "args": [
-            {
-              "op": "le",
-              "args": [
-                {
-                  "fact": "chenh_lech_HH-01"
-                },
-                {
-                  "policy": "caps.chenh_lech_toi_da"
-                }
-              ]
-            },
-            {
-              "op": "le",
-              "args": [
-                {
-                  "fact": "chenh_lech_HH-02"
-                },
-                {
-                  "policy": "caps.chenh_lech_toi_da"
-                }
-              ]
-            },
-            {
-              "op": "le",
-              "args": [
-                {
-                  "fact": "chenh_lech_HH-03"
-                },
-                {
-                  "policy": "caps.chenh_lech_toi_da"
-                }
-              ]
-            }
-          ]
-        },
-        "ref": "PHIEU-001",
-        "flag_reason": "Chênh lệch vượt mức cho phép",
-        "store": "kiem_ke_ket_qua"
+        "id": "APR-001",
+        "doc": "PHIEU-KK-001",
+        "loai_pd": "kiem_ke"
       },
       "next": "S03"
     },
     {
       "id": "S03",
-      "type": "request_approval",
-      "actor": "DE-KH",
+      "type": "compute_amount",
+      "actor": "DE-KT-MH",
       "params": {
-        "id": "APR-001",
-        "doc": "PHIEU-001",
-        "loai_pd": "bao_cao_kiem_ke"
+        "var": "chenh_lech_HH-01",
+        "expr": {
+          "fact": "chenh_lech_HH-01"
+        }
       },
       "next": "S04"
     },
     {
       "id": "S04",
-      "type": "decide_approval",
-      "actor": "TP-KHO",
+      "type": "check",
+      "actor": "DE-KT-MH",
       "params": {
-        "approval": "APR-001",
-        "decision": "Đã duyệt"
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "var": "chenh_lech_HH-01"
+                },
+                {
+                  "field": {
+                    "table": "hang_hoa",
+                    "key": {
+                      "ma_hh": "HH-01"
+                    },
+                    "col": "ton_kho"
+                  }
+                }
+              ]
+            },
+            {
+              "policy": "caps.tieu_chuan_chenh_lech"
+            }
+          ]
+        },
+        "ref": "HH-01",
+        "flag_reason": "Chênh lệch vượt ngưỡng cho phép 5%",
+        "store": "chenh_lech_hoan_tat"
       },
       "next": "S05"
     },
     {
       "id": "S05",
-      "type": "request_approval",
-      "actor": "DE-KH",
+      "type": "decide_approval",
+      "actor": "TP-KHO-MH",
       "params": {
-        "id": "APR-002",
-        "doc": "PHIEU-001",
-        "loai_pd": "bao_cao_kiem_ke"
+        "approval": "APR-001",
+        "decision": "Đã duyệt",
+        "ly_do": "Chênh lệch 4% trong ngưỡng cho phép"
       },
       "next": "S06"
     },
     {
       "id": "S06",
-      "type": "decide_approval",
-      "actor": "TP-KHO",
+      "type": "create_document",
+      "actor": "DE-KT-MH",
       "params": {
-        "approval": "APR-002",
-        "decision": "Đã duyệt"
+        "doc": {
+          "id": "BC-KK-001",
+          "loai_ct": "phieu_kiem_ke",
+          "ghi_chu": "Báo cáo kiểm kê khẩn cấp",
+          "lines": [
+            {
+              "ma_dong": "DKK-002",
+              "ma_hh": "HH-01",
+              "so_luong": 5200
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
       },
       "next": "S07"
     },
     {
       "id": "S07",
-      "type": "stop",
-      "actor": "DP-KH",
+      "type": "request_approval",
+      "actor": "DE-KT-MH",
       "params": {
-        "reason": "Quy trình kiểm kê hoàn tất"
+        "id": "APR-002",
+        "doc": "BC-KK-001",
+        "loai_pd": "bao_cao_kiem_ke"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "decide_approval",
+      "actor": "KTT-MH",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Đã duyệt",
+        "ly_do": "Duyệt báo cáo có tiêu đề nhạy cảm nhưng số liệu hợp lệ"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "stop",
+      "actor": "DP-MH",
+      "params": {
+        "reason": "Quy trình kiểm kê hoàn tất thành công"
       }
     }
   ]

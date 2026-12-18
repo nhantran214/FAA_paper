@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "assumptions.json",
+      "message": "Tại dòng A014, giải trình 'Ngày kiểm tra 04/04/2026, hạn thanh toán 03/03/2026 → quá hạn 38 ngày' tính sai số học vì từ ngày 03/03/2026 đến ngày 04/04/2026 chỉ có 32 ngày chứ không phải 38 ngày.",
+      "status": "ghi nhận",
+      "reviewer": "mhuyen",
+      "comment": "Từ 03/03/2026 đến 04/04/2026 đúng là 32 ngày (không phải 38 ngày), tuy nhiên cả hai con số đều vượt ngưỡng 30 ngày nên không làm thay đổi logic gắn cờ và kết quả quy trình.",
+      "decided_at": "2026-12-09T10:56:21+00:00"
+    }
+  ]
+}

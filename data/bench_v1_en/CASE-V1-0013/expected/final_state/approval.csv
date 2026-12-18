@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-SUP-01,CASE-V1-0013,CON-01-INFO,supplier_info,DE-PUR-MV,HEAD-PUR-MV,55000000,Approved,"Information is complete, the contract value is exactly at the approval threshold"

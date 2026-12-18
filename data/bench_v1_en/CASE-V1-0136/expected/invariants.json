@@ -1,0 +1,73 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document CMP-001: status is 'Pending approval'",
+      "id": "document.CMP-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "CMP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document CMP-001: match_result is blank",
+      "id": "document.CMP-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "CMP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document CMP-001: total_amount is blank",
+      "id": "document.CMP-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "CMP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-001: status is 'Pending approval'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-CS"
+      },
+      "desc": "approval APR-001: approver is 'HEAD-CS'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

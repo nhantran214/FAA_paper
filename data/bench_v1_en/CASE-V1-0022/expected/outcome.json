@@ -1,0 +1,45 @@
+{
+  "approvals": [
+    {
+      "amount": "31020000",
+      "id": "APR-MA-2604",
+      "approval_type": "payment_request",
+      "approver": "CACC",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Short delivery of 30 boxes of ballpoint pens",
+      "ref": "ITEM-01",
+      "step": "S04"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Short delivery exception of 30 boxes handled and completed",
+    "step": "S12",
+    "type": "end"
+  },
+  "vars": {
+    "reconcile.VINV-MA-2604": "Matched",
+    "total_amount": "31020000"
+  }
+}

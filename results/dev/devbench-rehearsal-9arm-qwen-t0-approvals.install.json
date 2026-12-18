@@ -1,0 +1,20 @@
+{
+ "choices": {
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0001/request_access_approval": "access_grant",
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0002/request_ad_budget_approval": "advertising_list",
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0004/request_advance_approval": "advance_settlement",
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0005/request_resolution_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0006/request_contract_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0007/request_termination_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0008/request_manager_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0009/request_resolution_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0010/request_return_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0011/request_count_approval": "stock_count_variance",
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0012/request_onboarding_approval": "supplier_onboarding",
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0014/request_leave_approval": "leave",
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0015/request_closing_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0018/request_order_approval": null,
+  "b1e3b410b2a4940e32e833f23107d4d20a2b5c0697c4afecfd78e8827999d7c9/CASE-DEV-0021/request_transfer_approval": "stock_transfer"
+ },
+ "installer": "qwen3:14b@bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8"
+}

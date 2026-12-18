@@ -1,0 +1,82 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "100000000",
+      "reason": "Hạn mức nợ 100 triệu đồng phù hợp với quy mô doanh nghiệp vừa và mức độ mua sắm văn phòng phẩm thường xuyên.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:43:23+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "DP-01"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Lương 15 triệu đồng/tháng cho Tổng điều phối viên phù hợp với mức lương trung bình của vị trí quản lý cấp cao tại doanh nghiệp quy mô 35 người.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:43:27+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "DE-MH"
+      },
+      "col": "luong",
+      "value": "0",
+      "reason": "Lương 0 đồng cho nhân viên số DE-MH vì đây là hệ thống tự động, không phát sinh chi phí nhân sự.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:43:28+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "DE-KT"
+      },
+      "col": "luong",
+      "value": "0",
+      "reason": "Lương 0 đồng cho nhân viên số DE-KT vì đây là hệ thống tự động, không phát sinh chi phí nhân sự.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:43:31+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "TP-MH"
+      },
+      "col": "luong",
+      "value": "16000000",
+      "reason": "Lương 12 triệu đồng/tháng cho Trưởng phòng mua hàng phù hợp với mức trung bình tại doanh nghiệp bán lẻ quy mô nhỏ.",
+      "status": "edited",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:43:48+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "KTT"
+      },
+      "col": "luong",
+      "value": "20000000",
+      "reason": "Lương 14 triệu đồng/tháng cho Kế toán trưởng phù hợp với vai trò quản lý tài chính tại doanh nghiệp có doanh thu hàng năm khoảng 12 tỷ đồng.",
+      "status": "edited",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:43:57+00:00"
+    }
+  ]
+}

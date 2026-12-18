@@ -1,19 +1,19 @@
 {
   "approvals": [
     {
-      "gia_tri": "6600000",
+      "gia_tri": "",
       "id": "APR-001",
       "loai_pd": "xu_ly_hu_hong",
-      "nguoi_duyet": "KTT-01",
+      "nguoi_duyet": "KTT",
       "trang_thai": "Chờ duyệt"
     }
   ],
   "blocked": [],
   "flags": [
     {
-      "reason": "Số lượng thực tế thấp hơn hệ thống và vượt mức sai lệch cho phép",
-      "ref": "HH-BG-01",
-      "step": "S02"
+      "reason": "Chênh lệch tồn kho vượt quá tỷ lệ dung sai 2% (bao gồm cả hàng hư hỏng và thiếu hụt)",
+      "ref": "HH-BG",
+      "step": "S04"
     }
   ],
   "steps_run": [
@@ -22,13 +22,15 @@
     "S02",
     "S03",
     "S04",
-    "S05"
+    "S05",
+    "S06",
+    "S07"
   ],
   "stop": {
     "approval": "APR-001",
-    "for": "KTT-01",
+    "for": "KTT",
     "reason": "",
-    "step": "S05",
+    "step": "S07",
     "type": "wait"
   },
   "vars": {}

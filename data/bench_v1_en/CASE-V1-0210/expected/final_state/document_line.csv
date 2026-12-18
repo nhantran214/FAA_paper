@@ -1,0 +1,5 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PO-001-1,PO-001,ITEM-SW01,,1,,,,
+INV-001-1,INV-001,ITEM-SW01,,1,,,,
+PAY-001-1,PAY-001,ITEM-SW01,,1,45000000,,,45000000
+PAY-001-2,PAY-001,,VAT 10%,1,4500000,,,4500000

@@ -1,0 +1,3 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,A4 printing paper,ream,goods,55000,12000,0
+ITEM-02,Color printer ink,box,goods,250000,500,0

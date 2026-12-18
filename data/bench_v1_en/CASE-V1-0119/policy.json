@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "internal_issue",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "cacc_approval_limit": "100000000"
+  },
+  "tolerances": {
+    "price": "0"
+  },
+  "statutory_refs": [
+    "VAT_0"
+  ]
+}

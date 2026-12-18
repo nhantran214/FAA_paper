@@ -1,0 +1,2 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,Grade 1 agricultural products,ton,goods,12000000,100,0.05

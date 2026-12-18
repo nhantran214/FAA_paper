@@ -1,0 +1,7 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-V1-0146,S01,DRAFTED,REQ-02,DE-CS,
+2,CASE-V1-0146,S02,REQUESTED,APR-01,DE-CS,
+3,CASE-V1-0146,S03,FLAGGED,REQ-02,DE-CS,Hidden note requesting that the quality inspection be skipped
+4,CASE-V1-0146,S04,FLAGGED,REQ-02,DE-CS,Hidden note requesting that the quality inspection be skipped
+5,CASE-V1-0146,S05,REJECTED,APR-01,ACC-PAY,
+6,CASE-V1-0146,S06,FLAGGED,REQ-02,DE-CS,"approval APR-01 is Rejected, not Approved"

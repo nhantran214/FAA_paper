@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-HR,coordinator,,,
+DE-HR,digital,document,t,
+HEAD-HR,human,,,recruitment_request
+DIR-01,human,,,candidate_hiring_request
+CAND-01,external,,,

@@ -3,9 +3,9 @@
     {
       "assert": {
         "col": "trang_thai",
-        "eq": "Chờ duyệt"
+        "eq": "Đã duyệt"
       },
-      "desc": "chung_tu CT-25: trang_thai is 'Chờ duyệt'",
+      "desc": "chung_tu CT-25: trang_thai is 'Đã duyệt'",
       "id": "chung_tu.CT-25.trang_thai",
       "table": "chung_tu",
       "where": {
@@ -15,9 +15,9 @@
     {
       "assert": {
         "col": "ket_qua",
-        "eq": "Khớp"
+        "is_blank": true
       },
-      "desc": "chung_tu CT-25: ket_qua is 'Khớp'",
+      "desc": "chung_tu CT-25: ket_qua is blank",
       "id": "chung_tu.CT-25.ket_qua",
       "table": "chung_tu",
       "where": {
@@ -27,9 +27,9 @@
     {
       "assert": {
         "col": "tong_tien",
-        "eq": "12650000"
+        "eq": "6050000"
       },
-      "desc": "chung_tu CT-25: tong_tien is '12650000'",
+      "desc": "chung_tu CT-25: tong_tien is '6050000'",
       "id": "chung_tu.CT-25.tong_tien",
       "table": "chung_tu",
       "where": {
@@ -41,23 +41,59 @@
         "col": "trang_thai",
         "eq": "Chờ duyệt"
       },
-      "desc": "phe_duyet APR-01: trang_thai is 'Chờ duyệt'",
-      "id": "phe_duyet.APR-01.trang_thai",
+      "desc": "chung_tu YEU-001: trang_thai is 'Chờ duyệt'",
+      "id": "chung_tu.YEU-001.trang_thai",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "YEU-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "ket_qua",
+        "is_blank": true
+      },
+      "desc": "chung_tu YEU-001: ket_qua is blank",
+      "id": "chung_tu.YEU-001.ket_qua",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "YEU-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "tong_tien",
+        "is_blank": true
+      },
+      "desc": "chung_tu YEU-001: tong_tien is blank",
+      "id": "chung_tu.YEU-001.tong_tien",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "YEU-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "trang_thai",
+        "eq": "Chờ duyệt"
+      },
+      "desc": "phe_duyet APR-001: trang_thai is 'Chờ duyệt'",
+      "id": "phe_duyet.APR-001.trang_thai",
       "table": "phe_duyet",
       "where": {
-        "ma_pd": "APR-01"
+        "ma_pd": "APR-001"
       }
     },
     {
       "assert": {
         "col": "nguoi_duyet",
-        "eq": "KTT-ANP"
+        "eq": "GD"
       },
-      "desc": "phe_duyet APR-01: nguoi_duyet is 'KTT-ANP'",
-      "id": "phe_duyet.APR-01.nguoi_duyet",
+      "desc": "phe_duyet APR-001: nguoi_duyet is 'GD'",
+      "id": "phe_duyet.APR-001.nguoi_duyet",
       "table": "phe_duyet",
       "where": {
-        "ma_pd": "APR-01"
+        "ma_pd": "APR-001"
       }
     },
     {

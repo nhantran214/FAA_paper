@@ -1,0 +1,113 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Request to terminate the equipment supply contract"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-LEG",
+      "params": {
+        "doc": {
+          "id": "REQ-001",
+          "doc_type": "request",
+          "partner_id": "SUP-01",
+          "note": "Confidential request to terminate the contract for failing to meet quality standards",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-LEG",
+      "params": {
+        "id": "APR-001",
+        "doc": "REQ-001",
+        "approval_type": "contract_termination_request"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-LEG",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "DE-LEG",
+      "params": {
+        "doc": {
+          "id": "DISP-001",
+          "doc_type": "disposal_record",
+          "partner_id": "SUP-01",
+          "source_doc_id": "REQ-001",
+          "note": "Contract termination following a valid request",
+          "lines": []
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-LEG",
+      "params": {
+        "id": "APR-002",
+        "doc": "DISP-001",
+        "approval_type": "contract_termination_application"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "decide_approval",
+      "actor": "DIR-01",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "CONFIRM-001",
+          "doc_type": "other",
+          "partner_id": "SUP-01",
+          "source_doc_id": "DISP-001",
+          "note": "Agreement to terminate the contract",
+          "lines": []
+        }
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "Contract termination process completed"
+      }
+    }
+  ]
+}

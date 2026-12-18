@@ -1,6 +1,6 @@
 # Kiểm tra sai lệch dữ liệu chấm công trong chấm công và tính lương
 
-Công ty Cổ phần Vận Tải Minh Hưng, một doanh nghiệp chuyên về vận tải hành khách và logistics với quy mô 300 nhân viên, đang xử lý sai lệch giờ công trong tháng 04/2026. Trong quá trình chấm công, hệ thống phát hiện chênh lệch 200 giờ giữa giờ công được ghi trên phần mềm và sổ chấm công thực tế tại các bến xe. Điều phối viên DP-01 mở trường hợp để điều phối kiểm tra và xử lý sự chênh lệch này. Điều phối viên DE-NS phát hiện sai lệch và gửi báo cáo, sau đó đề xuất điều chỉnh được KTT-01 phê duyệt. Vấn đề đã được xử lý và quá trình dừng lại tại đây.
+Công ty Cổ phần Vận Tải Minh Hưng, một doanh nghiệp chuyên về vận tải hành khách và logistics với quy mô 300 nhân viên, đang xử lý sai lệch giờ công trong tháng 04/2026. Trong quá trình chấm công, hệ thống phát hiện chênh lệch 200 giờ giữa giờ công được ghi trên phần mềm và sổ chấm công thực tế tại các bến xe. Điều phối viên DP-01 mở trường hợp để điều phối kiểm tra và xử lý sự chênh lệch này. Nhân viên số DE-NS phát hiện sai lệch và lập biên bản kiểm tra, sau đó đề xuất điều chỉnh được KTT-01 phê duyệt. Vấn đề đã được xử lý và quá trình dừng lại tại đây.
 
 ## Diễn biến
 
@@ -13,4 +13,4 @@ Công ty Cổ phần Vận Tải Minh Hưng, một doanh nghiệp chuyên về v
 
 ## Quy định áp dụng
 
-- KB-01: Quy trình kiểm tra và điều chỉnh sai lệch giờ công yêu cầu điều phối viên kiểm tra và đề xuất điều chỉnh, sau đó KTT-01 phê duyệt chính thức. Sai lệch giờ công vượt 3% so với tổng giờ công hệ thống phải được kiểm tra và xử lý. Tối đa điều chỉnh được phép là 200 giờ.
+- KB-01: Quy trình kiểm tra và điều chỉnh sai lệch giờ công yêu cầu nhân viên số kiểm tra và đề xuất điều chỉnh, sau đó KTT-01 phê duyệt chính thức. Sai lệch giờ công vượt 3% so với tổng giờ công hệ thống phải được kiểm tra và xử lý. Tối đa điều chỉnh được phép là 200 giờ.

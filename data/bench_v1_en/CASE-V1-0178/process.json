@@ -1,0 +1,161 @@
+{
+  "start": "S00",
+  "facts": {
+    "completed_60": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Termination of contract CON-00 with SUP-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-LEG",
+      "params": {
+        "doc": {
+          "id": "CON-00",
+          "doc_type": "contract",
+          "partner_id": "SUP-01",
+          "note": "Transport contract for 40 trips",
+          "lines": [
+            {
+              "line_id": "CON-00-1",
+              "item_id": "ITEM-01",
+              "quantity": 40
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-LEG",
+      "params": {
+        "doc": {
+          "id": "DISP-00",
+          "doc_type": "disposal_record",
+          "partner_id": "SUP-01",
+          "source_doc_id": "CON-00",
+          "note": "Contract terminated because only 60% of obligations were completed",
+          "lines": [
+            {
+              "line_id": "DISP-00-1",
+              "item_id": "ITEM-01",
+              "quantity": 24
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-LEG",
+      "params": {
+        "id": "APR-01",
+        "doc": "DISP-00",
+        "approval_type": "contract_termination_record"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "HEAD-LEG",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Approved",
+        "reason": "Confirmed 60% of obligations completed"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "PRQ-02",
+          "doc_type": "payment_request",
+          "partner_id": "SUP-01",
+          "source_doc_id": "DISP-00",
+          "note": "Payment of the 60,000,000 VND difference before VAT",
+          "lines": [
+            {
+              "line_id": "PRQ-02-1",
+              "item_id": "ITEM-01",
+              "quantity": 6,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-02",
+        "doc": "PRQ-02",
+        "approval_type": "payment_request"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-02",
+        "decision": "Approved",
+        "reason": "Above the 50,000,000 VND threshold, within the Director's approval authority"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "pay",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "PAY-01",
+        "request": "PRQ-02",
+        "approval": "APR-02",
+        "payee_account": "1234567890123456"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "Difference payment completed"
+      }
+    }
+  ]
+}

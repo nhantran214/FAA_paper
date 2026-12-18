@@ -1,0 +1,19 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "leave_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "max_leave_days": "12"
+  },
+  "tolerances": {},
+  "statutory_refs": []
+}

@@ -1,0 +1,132 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Business travel expenses of a salesperson in Hanoi"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "OPS-CT",
+      "params": {
+        "doc": {
+          "id": "PRQ-CT-001",
+          "doc_type": "payment_request",
+          "partner_id": "OPS-CT",
+          "lines": [
+            {
+              "line_id": "PRQ-CT-001-1",
+              "item_id": "ITEM-CT-DL",
+              "quantity": 1,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-CT-DL"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "PRQ-CT-001-2",
+              "item_id": "ITEM-CT-LT",
+              "quantity": 3,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-CT-LT"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "PRQ-CT-001-3",
+              "item_id": "ITEM-CT-AC",
+              "quantity": 5,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-CT-AC"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-CT-001",
+        "doc": "PRQ-CT-001",
+        "approval_type": "payment_request"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-CT-001",
+        "decision": "Approved"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "reconcile",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": "PRQ-CT-001",
+        "ordered": "PRQ-CT-001",
+        "received": "PRQ-CT-001"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "pay",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "PAY-CT-001",
+        "request": "PRQ-CT-001",
+        "approval": "APR-CT-001"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "Process completed successfully"
+      }
+    }
+  ]
+}

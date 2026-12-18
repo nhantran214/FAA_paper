@@ -1,0 +1,205 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document PO-MA-2604: status is 'Draft'",
+      "id": "document.PO-MA-2604.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PO-MA-2604: match_result is blank",
+      "id": "document.PO-MA-2604.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document PO-MA-2604: total_amount is blank",
+      "id": "document.PO-MA-2604.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document GRN-MA-2604: status is 'Draft'",
+      "id": "document.GRN-MA-2604.status",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document GRN-MA-2604: match_result is blank",
+      "id": "document.GRN-MA-2604.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document GRN-MA-2604: total_amount is blank",
+      "id": "document.GRN-MA-2604.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "GRN-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PAY-MA-2604: status is 'Approved'",
+      "id": "document.PAY-MA-2604.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PAY-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PAY-MA-2604: match_result is blank",
+      "id": "document.PAY-MA-2604.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PAY-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "31020000"
+      },
+      "desc": "document PAY-MA-2604: total_amount is '31020000'",
+      "id": "document.PAY-MA-2604.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PAY-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document VINV-MA-2604: status is 'Draft'",
+      "id": "document.VINV-MA-2604.status",
+      "table": "document",
+      "where": {
+        "doc_id": "VINV-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "eq": "Matched"
+      },
+      "desc": "document VINV-MA-2604: match_result is 'Matched'",
+      "id": "document.VINV-MA-2604.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "VINV-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "31020000"
+      },
+      "desc": "document VINV-MA-2604: total_amount is '31020000'",
+      "id": "document.VINV-MA-2604.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "VINV-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-MA-2604: status is 'Approved'",
+      "id": "approval.APR-MA-2604.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-MA-2604: approver is 'CACC'",
+      "id": "approval.APR-MA-2604.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "payment has 1 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Paid"
+      },
+      "desc": "payment PAY-MA-2604: status is 'Paid'",
+      "id": "payment.PAY-MA-2604.status",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "amount",
+        "eq": "31020000"
+      },
+      "desc": "payment PAY-MA-2604: amount is '31020000'",
+      "id": "payment.PAY-MA-2604.amount",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-MA-2604"
+      }
+    }
+  ]
+}

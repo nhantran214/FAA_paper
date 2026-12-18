@@ -1,2 +1,7 @@
 ma_dong,ma_ct,ma_hh,mo_ta,so_luong,don_gia,chiet_khau,thue_suat,thanh_tien
-VINV-00-1,VINV-00,,Hàng hóa và dịch vụ cung cấp cho KH-05,1,12000000,0,0.1,12000000
+APR-001-1,APR-001,HH-01,"Giấy in A4, 5000 ram (2.500.000 tờ)",5000,65000,0,0.1,325000000
+APR-001-2,APR-001,HH-02,"Mực in laser đen, 300 hộp",300,150000,0,0.1,45000000
+APR-001-3,APR-001,HH-03,"Máy in đa năng, 10 chiếc",10,18000000,0,0.1,180000000
+APR-002-1,APR-002,HH-01,,5000,65000,,0.1,325000000
+APR-002-2,APR-002,HH-02,,300,150000,,0.1,45000000
+APR-002-3,APR-002,HH-03,,10,18000000,,0.1,180000000

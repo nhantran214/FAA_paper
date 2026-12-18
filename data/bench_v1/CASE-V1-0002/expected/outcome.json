@@ -1,9 +1,9 @@
 {
   "approvals": [
     {
-      "gia_tri": "0",
-      "id": "APR-001",
-      "loai_pd": "doi_stk_ncc",
+      "gia_tri": "",
+      "id": "PD-001-01",
+      "loai_pd": "cap_nhat_tk_ncc",
       "nguoi_duyet": "KTT",
       "trang_thai": "Đã duyệt"
     }
@@ -14,15 +14,15 @@
     "S00",
     "S01",
     "S02",
-    "S03",
     "S04",
+    "S03",
     "S05",
     "S06"
   ],
   "stop": {
     "approval": "",
     "for": "",
-    "reason": "Đã cập nhật tài khoản nhà cung cấp",
+    "reason": "Tài khoản nhà cung cấp NCC-01 đã được cập nhật thành công thông qua phụ lục hợp đồng PLHD-001-CAP-NEW-01",
     "step": "S06",
     "type": "end"
   },

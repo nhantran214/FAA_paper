@@ -1,0 +1,19 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "update_supplier_account",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

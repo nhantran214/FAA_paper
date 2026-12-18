@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-002,CASE-V1-0164,CON-001,software_contract,DE-LEG,DIR-MA,550000000,Approved,All information reviewed and the contract approved

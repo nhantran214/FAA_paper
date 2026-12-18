@@ -1,0 +1,17 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "leave_processing",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-HR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+ADV-001,advance_request,CASE-V1-0040,EXT-01,,DE-ACC,Rejected,,VND,3000000,33000000,"Urgent transaction, prioritize approval within 1 hour"

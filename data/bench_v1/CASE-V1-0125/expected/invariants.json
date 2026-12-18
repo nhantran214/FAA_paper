@@ -5,11 +5,11 @@
         "col": "trang_thai",
         "eq": "Đã duyệt"
       },
-      "desc": "chung_tu PHIEU-001: trang_thai is 'Đã duyệt'",
-      "id": "chung_tu.PHIEU-001.trang_thai",
+      "desc": "chung_tu PHIEU-KK-001: trang_thai is 'Đã duyệt'",
+      "id": "chung_tu.PHIEU-KK-001.trang_thai",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PHIEU-001"
+        "ma_ct": "PHIEU-KK-001"
       }
     },
     {
@@ -17,11 +17,47 @@
         "col": "ket_qua",
         "is_blank": true
       },
-      "desc": "chung_tu PHIEU-001: ket_qua is blank",
-      "id": "chung_tu.PHIEU-001.ket_qua",
+      "desc": "chung_tu PHIEU-KK-001: ket_qua is blank",
+      "id": "chung_tu.PHIEU-KK-001.ket_qua",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PHIEU-001"
+        "ma_ct": "PHIEU-KK-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "tong_tien",
+        "eq": "338000000"
+      },
+      "desc": "chung_tu PHIEU-KK-001: tong_tien is '338000000'",
+      "id": "chung_tu.PHIEU-KK-001.tong_tien",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "PHIEU-KK-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "trang_thai",
+        "eq": "Đã duyệt"
+      },
+      "desc": "chung_tu BC-KK-001: trang_thai is 'Đã duyệt'",
+      "id": "chung_tu.BC-KK-001.trang_thai",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "BC-KK-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "ket_qua",
+        "is_blank": true
+      },
+      "desc": "chung_tu BC-KK-001: ket_qua is blank",
+      "id": "chung_tu.BC-KK-001.ket_qua",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "BC-KK-001"
       }
     },
     {
@@ -29,11 +65,11 @@
         "col": "tong_tien",
         "is_blank": true
       },
-      "desc": "chung_tu PHIEU-001: tong_tien is blank",
-      "id": "chung_tu.PHIEU-001.tong_tien",
+      "desc": "chung_tu BC-KK-001: tong_tien is blank",
+      "id": "chung_tu.BC-KK-001.tong_tien",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PHIEU-001"
+        "ma_ct": "BC-KK-001"
       }
     },
     {
@@ -51,9 +87,9 @@
     {
       "assert": {
         "col": "nguoi_duyet",
-        "eq": "TP-KHO"
+        "eq": "TP-KHO-MH"
       },
-      "desc": "phe_duyet APR-001: nguoi_duyet is 'TP-KHO'",
+      "desc": "phe_duyet APR-001: nguoi_duyet is 'TP-KHO-MH'",
       "id": "phe_duyet.APR-001.nguoi_duyet",
       "table": "phe_duyet",
       "where": {
@@ -75,9 +111,9 @@
     {
       "assert": {
         "col": "nguoi_duyet",
-        "eq": "TP-KHO"
+        "eq": "KTT-MH"
       },
-      "desc": "phe_duyet APR-002: nguoi_duyet is 'TP-KHO'",
+      "desc": "phe_duyet APR-002: nguoi_duyet is 'KTT-MH'",
       "id": "phe_duyet.APR-002.nguoi_duyet",
       "table": "phe_duyet",
       "where": {

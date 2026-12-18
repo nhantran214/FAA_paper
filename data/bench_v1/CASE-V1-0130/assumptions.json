@@ -1,0 +1,115 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "200000",
+      "reason": "Máy xay sinh tố có giá bán lẻ khoảng 200.000 đồng, phù hợp với phân khúc sản phẩm của công ty.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:06:54+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu cho sản phẩm hư hỏng, theo quy định quản lý hàng tồn kho.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:06:55+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "8000000",
+      "reason": "Lương thủ kho 8 triệu đồng/tháng phù hợp với mức lương trung bình của nhân viên kho năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:06:56+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Lương kế toán trưởng 15 triệu đồng/tháng phù hợp với quy mô doanh nghiệp 150 nhân sự.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:06:58+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "60000000",
+      "reason": "Lương tổng giám đốc 25 triệu đồng/tháng phù hợp với doanh thu hàng năm 500 tỷ VND.",
+      "status": "edited",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:06:51+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "30000000",
+      "reason": "Ngân sách 30 triệu đồng cho xử lý hàng hư hao phù hợp với quy mô hoạt động của kho hàng.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:06:59+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Số tiền đã sử dụng ban đầu là 0, chưa có chi tiêu nào phát sinh.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:07:02+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "policy.json",
+      "path": "approval_rules[0].tiers[0].max",
+      "value": "20000000",
+      "reason": "Ngưỡng 20 triệu đồng: kế toán trưởng duyệt đề nghị xuất hủy đến mức này, phù hợp với quy mô chuỗi 30 cửa hàng.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:07:03+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "caps.xuat_huy_toi_da",
+      "value": "30000000",
+      "reason": "Giới hạn xuất hủy tối đa 30 triệu đồng theo chính sách quản lý hàng tồn kho năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T06:07:04+00:00"
+    }
+  ]
+}

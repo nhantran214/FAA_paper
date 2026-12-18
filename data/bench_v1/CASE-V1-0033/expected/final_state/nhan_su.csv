@@ -1,4 +1,6 @@
 ma_nv,ho_ten,phong_ban,chuc_danh,ma_vai,luong,trang_thai
-NV-01,Lê Thị Mai,Marketing,Chuyên viên Marketing,DE-KT,8000000,Đang làm
-NV-02,Trần Văn Hùng,Kế toán,Kế toán Trưởng,KTT,12000000,Đang làm
-NV-03,Nguyễn Thị Lan,Tài chính,Giám đốc Tài chính,GD-TC,20000000,Đang làm
+NV-MKT-01,Nguyễn Thị Mai,Marketing,Chuyên viên Marketing,NV-MKT-01,18000000,Đang làm
+KTT,Trần Văn Hùng,Kế toán,Kế toán trưởng,KTT,30000000,Đang làm
+CFO,Lê Thị Lan,Tài chính,Giám đốc Tài chính,CFO,60000000,Đang làm
+DE-KT,Phan Văn Tú,Kế toán,Kế toán viên,DE-KT,0,Đang làm
+DP,Ngô Thị Thanh,Hành chính,Nhân viên Điều phối,DP,10000000,Đang làm

@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-ACC,coordinator,,,
+DE-ACC,digital,document,t,
+CACC,human,,,ledger_adjustment
+STOREKEEPER,human,,,

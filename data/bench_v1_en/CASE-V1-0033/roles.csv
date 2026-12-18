@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-ACC,digital,document,t,
+CACC,human,,,payment_request
+CFO,human,,,payment_request|budget_supplement
+OPS-MKT-01,human,,,

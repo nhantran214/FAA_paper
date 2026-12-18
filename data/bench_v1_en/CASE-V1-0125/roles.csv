@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD,coordinator,,,
+DE-ACC,digital,document,t,
+STOREKEEPER,human,,,
+HEAD-WH,human,,,stocktake
+CACC,human,,,stock_count_report

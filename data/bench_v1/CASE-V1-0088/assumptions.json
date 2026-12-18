@@ -1,0 +1,83 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Mức lương 12.000.000 đồng phù hợp với vai trò điều phối viên trong công ty quy mô 300 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:59:08+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Mức lương 15.000.000 đồng phản ánh vai trò quản lý của Trưởng phòng Nhân sự tại doanh nghiệp vận tải quy mô trung bình.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:59:08+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-04"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Mức lương 18.000.000 đồng phù hợp với chức vụ Kế toán trưởng tại công ty có doanh thu 200 tỷ VND/năm.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:59:08+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "policy.json",
+      "path": "caps.gio_cong_toi_da_dieu_chinh",
+      "value": "200",
+      "reason": "Ngưỡng 200 giờ là mức tối đa cho phép điều chỉnh công theo quy định nội bộ phù hợp với quy mô 300 nhân viên.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:59:08+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "policy.json",
+      "path": "tolerances.gio_cong",
+      "value": "0.03",
+      "reason": "Tolerances 3% là mức sai lệch công cho phép theo quy định kiểm soát nội bộ của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:59:08+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "process.json",
+      "path": "facts.gio_cong_he_thong",
+      "value": "6450",
+      "reason": "6.450 giờ công hệ thống là số liệu tổng hợp từ phần mềm chấm công trong tháng 04/2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:59:08+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "process.json",
+      "path": "facts.gio_cong_thuc_te",
+      "value": "6650",
+      "reason": "6.650 giờ công thực tế được ghi nhận từ sổ chấm công tay tại các bến xe trong tháng 04/2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:59:08+00:00"
+    }
+  ]
+}

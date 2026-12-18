@@ -1,0 +1,86 @@
+{
+  "start": "S00",
+  "facts": {
+    "check_date": "2026-04-04",
+    "due_date": "2026-02-25",
+    "days_overdue": 38,
+    "total_debt": 6050000
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Overdue payment of invoice INV-25 for CUS-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "lt",
+          "args": [
+            {
+              "fact": "days_overdue"
+            },
+            30
+          ]
+        },
+        "ref": "CUS-01",
+        "flag_reason": "Customer CUS-01 is 38 days overdue",
+        "store": "flagged_customer"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "REQ-001",
+          "doc_type": "request",
+          "partner_id": "CUS-01",
+          "note": "Request to handle receivable overdue by 38 days",
+          "lines": []
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "REQ-001",
+        "approval_type": "debt_handling"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "notify",
+      "actor": "DE-ACC",
+      "params": {
+        "ref": "CUS-01",
+        "to": "CUS-01",
+        "approval": "APR-001"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "wait",
+      "actor": "COORD-01",
+      "params": {
+        "for": "DIR",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "block",
+      "file": "story.md",
+      "message": "Trong story.md nêu 'Kế toán trưởng DE-KT', mâu thuẫn với data/nhan_su.csv khi DE-KT là chức danh Kế toán viên, còn Kế toán Trưởng là vai KTT.",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Đã sửa câu chuyện: gán đúng vai trò Kế toán viên DE-KT lập đề nghị chi và phát hiện hóa đơn trùng lặp, KTT là người phê duyệt.",
+      "decided_at": "2026-11-11T03:35:12+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "block",
+      "file": "story.md",
+      "message": "Trong story.md nêu 'Trưởng phòng Mua hàng TP-MH xác minh và yêu cầu hủy hóa đơn', mâu thuẫn với process.json và expected/outcome.json vì nhân sự TP-MH không tham gia bước nào và quy trình không có thao tác hủy hóa đơn.",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Đã sửa câu chuyện: loại bỏ chi tiết Trưởng phòng Mua hàng hủy hóa đơn, đồng bộ đúng với process.json và outcome.json.",
+      "decided_at": "2026-11-11T03:35:13+00:00"
+    },
+    {
+      "id": "C003",
+      "severity": "warn",
+      "file": "data",
+      "message": "Mức lương 12000000 đồng của Kế toán Trưởng (NV-02) trong data/nhan_su.csv là quá thấp đối với vị trí Kế toán trưởng của chuỗi bán lẻ 30 cửa hàng tại Hà Nội và TP. Hồ Chí Minh năm 2026, đồng thời bất hợp lý khi thấp hơn lương Trưởng phòng Mua hàng (15000000 đồng).",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Đã sửa mục A005 nâng lương KTT lên 18.000.000 đồng/tháng, cao hơn Trưởng phòng Mua hàng 15 triệu và phù hợp mặt bằng chuỗi 30 cửa hàng tại HN/TP.HCM.",
+      "decided_at": "2026-11-11T03:35:14+00:00"
+    }
+  ]
+}

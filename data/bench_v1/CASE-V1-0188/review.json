@@ -1,0 +1,65 @@
+{
+  "case_id": "CASE-V1-0188",
+  "history": [
+    {
+      "at": "2026-11-06T10:13:42+00:00",
+      "user": "mhuyen",
+      "kind": "critic_resolve",
+      "item": "C001",
+      "field": "status",
+      "old": "open",
+      "new": "ghi nhận",
+      "note": "Ghi nhận việc         cập nhật trạng thái Đang làm là bước kích hoạt tài khoản trong       luồng onboarding tự động của hệ thống ERP",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:13:49+00:00",
+      "user": "mhuyen",
+      "kind": "decision",
+      "item": "G:S03",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:13:53+00:00",
+      "user": "mhuyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:39:30+00:00",
+      "user": "mhuyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-09T11:48:18+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

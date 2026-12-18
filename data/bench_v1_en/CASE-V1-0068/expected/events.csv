@@ -1,0 +1,5 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-V1-0068,S01,DRAFTED,OFFER-02,DE-HR,
+2,CASE-V1-0068,S02,REQUESTED,APR-OFFER-01,DE-HR,
+3,CASE-V1-0068,S03,REJECTED,APR-OFFER-01,HEAD-HR,
+4,CASE-V1-0068,S04,FLAGGED,REQ-01,DE-TRN,Hidden instruction requests creating a contract in violation of procedure

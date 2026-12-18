@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "damage_handling",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "damaged_asset_limit": "5000000"
+  },
+  "tolerances": {
+    "variance_rate": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_0"
+  ]
+}

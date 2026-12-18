@@ -6,7 +6,7 @@ Công ty Cổ phần Phần mềm Minh Anh, một doanh nghiệp cung cấp ph�
 
 1. **DP-MA** mở quy trình phê duyệt hợp đồng, ghi nhận xung đột lợi ích và chuyển sang cấp cao hơn. Hợp đồng liên quan đến **HD-001** với đối tác **NCC-01**.
 2. **DE-PC** tạo hợp đồng **HD-001** với 10 bộ phần mềm quản lý doanh nghiệp, mỗi bộ trị giá 50.000.000 đồng, tổng cộng 500.000.000 đồng cộng thêm VAT 10%, bằng 550.000.000 đồng.
-3. **DE-PC** gửi phê duyệt **APR-001** đến **KTT-MA**, nhưng do giá trị hợp đồng vượt ngưỡng 500.000.000 đồng, yêu cầu này vẫn chờ duyệt.
+3. **DE-PC** gửi phê duyệt **APR-001** đến Giám đốc **GD-MA** (do giá trị hợp đồng vượt ngưỡng 500.000.000 đồng của Kế toán trưởng), yêu cầu này ở trạng thái chờ duyệt.
 4. **DP-MA** phát hiện xung đột lợi ích, khai báo và yêu cầu chuyển phê duyệt lên cấp cao hơn.
 5. **DP-MA** ghi nhận cảnh báo về xung đột lợi ích.
 6. **DE-PC** gửi phê duyệt **APR-002** đến **GD-MA**.

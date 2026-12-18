@@ -1,0 +1,97 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document PRQ-001: status is 'Pending approval'",
+      "id": "document.PRQ-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PRQ-001: match_result is blank",
+      "id": "document.PRQ-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "80000000"
+      },
+      "desc": "document PRQ-001: total_amount is '80000000'",
+      "id": "document.PRQ-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Rejected"
+      },
+      "desc": "approval APR-001: status is 'Rejected'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CFO"
+      },
+      "desc": "approval APR-001: approver is 'CFO'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-002: status is 'Pending approval'",
+      "id": "approval.APR-002.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CFO"
+      },
+      "desc": "approval APR-002: approver is 'CFO'",
+      "id": "approval.APR-002.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

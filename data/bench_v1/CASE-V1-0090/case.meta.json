@@ -8,7 +8,7 @@
   "situation_tags": [
     "binh_thuong"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",

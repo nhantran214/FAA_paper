@@ -1,0 +1,97 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PRQ-CT-001: status is 'Approved'",
+      "id": "document.PRQ-CT-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-CT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "eq": "Matched"
+      },
+      "desc": "document PRQ-CT-001: match_result is 'Matched'",
+      "id": "document.PRQ-CT-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-CT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "5610000"
+      },
+      "desc": "document PRQ-CT-001: total_amount is '5610000'",
+      "id": "document.PRQ-CT-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-CT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-CT-001: status is 'Approved'",
+      "id": "approval.APR-CT-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-CT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-CT-001: approver is 'CACC'",
+      "id": "approval.APR-CT-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-CT-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "payment has 1 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Paid"
+      },
+      "desc": "payment PAY-CT-001: status is 'Paid'",
+      "id": "payment.PAY-CT-001.status",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-CT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "amount",
+        "eq": "5610000"
+      },
+      "desc": "payment PAY-CT-001: amount is '5610000'",
+      "id": "payment.PAY-CT-001.amount",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-CT-001"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "supplier",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-PUR"
+        }
+      ]
+    },
+    {
+      "approval_type": "financial_confirmation",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC"
+        }
+      ]
+    },
+    {
+      "approval_type": "issuance",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "approval_time_limit": "5"
+  },
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

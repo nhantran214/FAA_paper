@@ -1,0 +1,3 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+CON-01-L1,CON-01-INFO,ITEM-01,,2000,15000,,0.1,30000000
+CON-01-L2,CON-01-INFO,ITEM-02,,1000,20000,,0.1,20000000

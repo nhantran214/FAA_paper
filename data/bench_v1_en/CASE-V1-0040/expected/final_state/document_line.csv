@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+ADV-001-1,ADV-001,ITEM-01,,5,6000000,,0.1,30000000

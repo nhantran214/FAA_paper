@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "story.md",
+      "message": "Tại bước 6 của story.md, nội dung 'cộng thuế VAT 10% là 4.950.000đ' bị sai số học và mâu thuẫn với tổng tiền 49.500.000đ; đúng ra thuế VAT 10% của 45.000.000đ phải là 4.500.000đ.",
+      "status": "đã sửa",
+      "reviewer": "ntan",
+      "comment": "Đã sửa con số thuế VAT 10% từ 4.950.000đ thành 4.500.000đ trong câu chuyện, khớp chính xác 100% với dòng chứng từ PAY-001-2 và tổng tiền 49.500.000đ.",
+      "decided_at": "2026-11-06T11:05:03+00:00"
+    }
+  ]
+}

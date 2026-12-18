@@ -1,0 +1,41 @@
+{
+  "approvals": [
+    {
+      "amount": "550000000",
+      "id": "APR-002",
+      "approval_type": "software_contract",
+      "approver": "DIR-MA",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "The contract signatory is a relative of a member of the board of directors",
+      "ref": "SUP-01",
+      "step": "S03"
+    },
+    {
+      "reason": "Conflict of interest: The contract signatory is a relative of a member of the board of directors",
+      "ref": "SUP-01",
+      "step": "S04"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "The contract was approved by the executive director after the conflict of interest was declared",
+    "step": "S07",
+    "type": "end"
+  },
+  "vars": {}
+}

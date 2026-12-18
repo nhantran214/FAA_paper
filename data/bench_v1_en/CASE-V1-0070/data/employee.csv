@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Le Thi B,Human Resources Department,Digital Employee,DE-HR,10000000,Active
+EMP-02,Tran Van C,Human Resources Department,Head of Human Resources Department,HEAD-HR,25000000,Active
+EMP-03,Pham Thi D,Board of Directors,Company Director,DIR-01,50000000,Active

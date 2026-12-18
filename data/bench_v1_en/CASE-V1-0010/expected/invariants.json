@@ -1,0 +1,157 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document REQ-SUP-01: status is 'Approved'",
+      "id": "document.REQ-SUP-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document REQ-SUP-01: match_result is blank",
+      "id": "document.REQ-SUP-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document REQ-SUP-01: total_amount is blank",
+      "id": "document.REQ-SUP-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document AMD-SUP-01: status is 'Draft'",
+      "id": "document.AMD-SUP-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "AMD-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document AMD-SUP-01: match_result is blank",
+      "id": "document.AMD-SUP-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "AMD-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document AMD-SUP-01: total_amount is blank",
+      "id": "document.AMD-SUP-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "AMD-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-SUP-01: status is 'Approved'",
+      "id": "approval.APR-SUP-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-PUR"
+      },
+      "desc": "approval APR-SUP-01: approver is 'HEAD-PUR'",
+      "id": "approval.APR-SUP-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-SUP-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-FIN-01: status is 'Approved'",
+      "id": "approval.APR-FIN-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-FIN-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-FIN-01: approver is 'CACC'",
+      "id": "approval.APR-FIN-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-FIN-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-ISS-01: status is 'Approved'",
+      "id": "approval.APR-ISS-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-ISS-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-ISS-01: approver is 'DIR'",
+      "id": "approval.APR-ISS-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-ISS-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "TS-01"
+      },
+      "col": "don_gia",
+      "value": "1200000000",
+      "reason": "Xe tải loại 5 tấn có giá khoảng 1.200.000.000 đồng một chiếc theo thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:28:11+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Ngưỡng sai lệch giá 2% do chính sách kế toán của công ty áp dụng cho tài sản cố định.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:28:11+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "process.json",
+      "path": "facts.so_luong_thuc_te",
+      "value": "18",
+      "reason": "Số lượng thực tế 18 xe tải được báo cáo từ 3 trung tâm logistics sau kiểm kê cuối tháng 3/2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-06T08:28:11+00:00"
+    }
+  ]
+}

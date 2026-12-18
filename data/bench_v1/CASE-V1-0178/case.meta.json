@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0178",
-  "title": "Chấm dứt hợp đồng vận chuyển do đối tác chỉ thanh toán một phần",
+  "title": "Chấm dứt hợp đồng vận chuyển, thanh toán một phần do đối tác chỉ hoàn thành 60%",
   "industry": "van_tai",
   "department": "phap_che",
   "process": "contract_termination",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "thanh_toan_mot_phan"
   ],
-  "status": "dropped",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,15 +17,26 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "61a15a5956e0",
+    "prompt_hash": "02be9de9a303",
     "seed": 20261029,
-    "attempt": 2,
+    "attempt": 1,
     "repairs": 5,
-    "critic_repairs": 0,
-    "run_id": "full-v1",
+    "critic_repairs": 3,
+    "run_id": "queue-20261130-134937",
     "fixups": []
   },
-  "drop_reason": [
-    "STAGE_ERROR roles_policy policy.tolerances.gia: \"0.00\" is not a plain number: write digits only (10000000) or a decimal fraction (0.05); no separators, units or words"
+  "regenerated": [
+    {
+      "at": "2026-11-12T20:15:16+00:00",
+      "note": "Yêu cầu sinh lại case để hoàn thiện đúng tình huống giả lập 'Thanh toán một phần' (Chấm dứt hợp đồng):\n1. Đồng bộ thẩm quyền phê duyệt (C001, C002): Số tiền đề nghị chi thanh toán nốt là 220.000.000 VND (< 500.000.000 VND), theo policy thẩm quyền duyệt thuộc về Kế toán trưởng (KTT-01). Cần sửa thuộc tính 'for' tại bước S05 trong process.json, nội dung story.md và điểm dừng quy trình thành KTT-01 thay vì Giám đốc (GD-01).\n2. Chuẩn hóa thuật ngữ kế toán (C003): Số tiền 220 triệu công ty còn nợ đối tác dịch vụ vận chuyển là 'khoản phải trả' (TK 331), không được dùng cụm từ 'khoản phải thu' (TK 131).\n3. Giữ nguyên tình huống kiểm thử: Chấm dứt hợp đồng vận chuyển do đối tác chỉ thực hiện một phần nghĩa vụ và thanh toán một phần số tiền còn lại sau khi đối trừ.",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T15:15:38+00:00",
+      "note": "Xác định đúng chủ thể thanh toán & đồng bộ số liệu (C001, C002, C003): Công ty mình là bên thuê dịch vụ vận chuyển, TCT-01 là nhà cung cấp dịch vụ (bên nhận thanh toán). Giả sử hợp đồng HD-00 trị giá 400.000.000 VND (40 chuyến x 10 triệu, tổng 440.000.000 VND gồm VAT 10%). Công ty đã tạm ứng/thanh toán đợt 1 là 180.000.000 VND (chưa VAT, tức 198.000.000 VND gồm VAT). Nay TCT-01 chỉ hoàn thành được 60% khối lượng (24 chuyến = 240.000.000 VND chưa VAT, tức 264.000.000 VND gồm VAT) rồi hai bên chấm dứt hợp đồng. Đề nghị chi quyết toán CT-02 chỉ thanh toán phần chênh lệch nghĩa vụ đã thực hiện còn thiếu (60.000.000 VND chưa VAT = 66.000.000 VND gồm VAT), không ghi TT-00 đã trả 440 triệu.\n\nVai trò & nhân sự phòng Pháp chế: Bổ sung nhân sự phòng Pháp chế (Chuyên viên pháp chế / Trưởng phòng pháp chế) tham gia thẩm định biên bản chấm dứt hợp đồng; tách riêng nhân sự thật với nhân viên số (DE-PC) và điều phối (DP-01).\n\nMức lương quy mô 300 nhân sự tại TP.HCM năm 2026: Nâng lương Kế toán trưởng lên 30–35 triệu VND/tháng cho phù hợp với quy mô 300 nhân viên và doanh thu 30 tỷ/tháng.",
+      "reason": "Câu chuyện mâu thuẫn với dữ liệu",
+      "run_id": "queue-20261130-134937"
+    }
   ]
 }

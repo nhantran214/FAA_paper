@@ -1,3 +1,6 @@
 ma_nv,ho_ten,phong_ban,chuc_danh,ma_vai,luong,trang_thai
-NV-01,Nguyễn Văn A,Kế toán,Kế toán viên,,12000000,Đang làm
-NV-02,Trần Thị B,Tài chính,Kế toán trưởng,KTT,18000000,Đang làm
+DP-01,Nguyễn Văn Điều,Ban điều phối,Tổng điều phối viên,DP-01,15000000,Đang làm
+DE-MH,Hệ thống số mua hàng,Bộ phận mua hàng,Nhân viên số,DE-MH,0,Đang làm
+DE-KT,Hệ thống số kế toán,Bộ phận kế toán,Nhân viên số,DE-KT,0,Đang làm
+TP-MH,Trần Thị Mua,Bộ phận mua hàng,Trưởng phòng mua hàng,TP-MH,16000000,Đang làm
+KTT,Lê Văn Kế,Kế toán,Kế toán trưởng,KTT,20000000,Đang làm

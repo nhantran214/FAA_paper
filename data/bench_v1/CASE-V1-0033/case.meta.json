@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0033",
-  "title": "Tạm ứng chi phí tiếp thị nhưng hết ngân sách quảng cáo",
+  "title": "Tạm ứng chi phí Marketing khi hết ngân sách năm",
   "industry": "ban_le",
   "department": "ke_toan",
   "process": "cash_advance",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "het_ngan_sach"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,28 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "61a15a5956e0",
+    "prompt_hash": "e0ab910c24ac",
     "seed": 20261029,
-    "attempt": 1,
-    "repairs": 8,
-    "critic_repairs": 3,
-    "run_id": "full-v1",
-    "fixups": []
-  }
+    "attempt": 2,
+    "repairs": 5,
+    "critic_repairs": 2,
+    "run_id": "queue-20261130-134937",
+    "fixups": [
+      "S04.actor KTT → CFO (routed approver)"
+    ]
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T06:23:20+00:00",
+      "note": "1. Sai vai trò nhân sự NV-01: Lê Thị Mai (Chuyên viên Marketing, con người nhận lương 8 triệu) bị gán nhầm ma_vai là DE-KT (nhân viên số ảo). Cần tách riêng vai trò nhân viên số DE-KT (lương 0 đ) và tạo mã vai trò con người phù hợp cho chuyên viên marketing (ví dụ CV-MKT hoặc NV-MKT).\n2. Đồng bộ KB-01 và policy.json: Làm rõ hạn mức duyệt của KTT là 'đến 10.000.000 VNĐ' (<= 10 triệu) để khớp với mốc đơn 10 triệu.\n3. Lương KTT (NV-02) 12 triệu là thấp so với quy mô 120 nhân sự và có CFO lương 20 triệu, nên nâng lên mức 15-18 triệu đồng.",
+      "reason": "Vai trò hoặc phân quyền sai",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T08:00:35+00:00",
+      "note": "Lỗi quy trình & cấu trúc dữ liệu: Bước S07 vẫn thực hiện chi tiền (pay) dù S06 đã Từ chối; lặp bước S02 và S03; thừa bảng Đối tác (doi_tac) và gán nhầm mã công ty chủ quản CO-01 lên chứng từ tạm ứng thay vì đối tượng nhân viên NV-MKT-01 (TK 141), dẫn đến sai logic đối chiếu STK nhận tiền.\n\nSố liệu phi thực tế tại TP.HCM năm 2026 (quy mô 30 cửa hàng, 120 nhân sự): Lương KTT (15tr), CFO (20tr) và ngân sách Marketing cả năm (50tr) quá thấp so với thực tế (KTT ~25-35tr, CFO ~50-80tr, ngân sách MKT ~500tr-1 tỷ).\n\nSai thuật ngữ thuế tại A012 (tạm ứng là giao dịch chưa xuất hóa đơn, không phải \"đối tượng không chịu thuế VAT\") và tiêu đề ghi \"ngân sách nhân sự\" mâu thuẫn với dữ liệu \"ngân sách Marketing\".",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
 }

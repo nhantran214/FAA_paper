@@ -1,18 +1,18 @@
 {
   "approval_rules": [
     {
-      "loai_pd": "don_nghi_phep",
+      "loai_pd": "de_nghi_nghi_phep",
       "maker_checker": true,
       "tiers": [
         {
           "max": null,
-          "nguoi_duyet": "GD-ANPHA"
+          "nguoi_duyet": "GD"
         }
       ]
     }
   ],
   "caps": {
-    "so_ngay_nghi_toi_da_khong_can_giam_doc": "10"
+    "so_ngay_nghi_toi_da": "12"
   },
   "tolerances": {},
   "statutory_refs": []

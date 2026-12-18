@@ -1,0 +1,151 @@
+{
+  "start": "S00",
+  "facts": {
+    "duplicate_invoice_PINV-001": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-PUR",
+      "params": {
+        "title": "Handling duplicate invoice PINV-001 from SUP-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "doc": {
+          "id": "PINV-001-2",
+          "doc_type": "purchase_invoice",
+          "partner_id": "SUP-01",
+          "lines": [
+            {
+              "line_id": "PINV-001-2-1",
+              "item_id": "ITEM-01",
+              "quantity": 100,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        },
+        "event_kind": "RECORDED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "PRQ-001",
+          "doc_type": "payment_request",
+          "partner_id": "SUP-01",
+          "source_doc_id": "PINV-001-2",
+          "lines": [
+            {
+              "line_id": "PRQ-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 100,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "gt",
+          "args": [
+            {
+              "count": {
+                "table": "document",
+                "where": {
+                  "partner_id": "SUP-01",
+                  "doc_type": "purchase_invoice"
+                }
+              }
+            },
+            1
+          ]
+        },
+        "ref": "PINV-001-2",
+        "flag_reason": "Invoice PINV-001-2 duplicates PINV-001, which was paid earlier"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "flag_exception",
+      "actor": "DE-ACC",
+      "params": {
+        "ref": "PINV-001-2",
+        "reason": "Duplicate invoice of PINV-001, which has already been paid"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "PRQ-001",
+        "approval_type": "payment_request"
+      },
+      "next": "S05a"
+    },
+    {
+      "id": "S05a",
+      "type": "pay",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "PAY-001",
+        "request": "PRQ-001",
+        "approval": "APR-001",
+        "invoice": "PINV-001-2",
+        "payee_account": "1234567890123456"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "wait",
+      "actor": "COORD-PUR",
+      "params": {
+        "for": "CACC",
+        "approval": "APR-001"
+      }
+    }
+  ]
+}

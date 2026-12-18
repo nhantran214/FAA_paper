@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0002",
-  "title": "Cập nhật số tài khoản nhận tiền của nhà cung cấp giấy in",
+  "title": "Cập nhật số tài khoản nhà cung cấp in ấn",
   "industry": "phan_phoi",
   "department": "mua_hang",
   "process": "procure_to_pay",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "doi_stk_ncc"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,26 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "f92630ad1367",
     "seed": 20261029,
-    "attempt": 2,
-    "repairs": 4,
+    "attempt": 1,
+    "repairs": 6,
     "critic_repairs": 1,
-    "run_id": "full-v1",
+    "run_id": "queue-20261130-134937",
     "fixups": []
-  }
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T04:22:41+00:00",
+      "note": "Câu chuyện nói đã cập nhật tài khoản NCC-01 sang 987654321, nhưng dữ liệu sau khi chạy vẫn giữ 123456789 và PLHD-001-CAP ở trạng thái “Nháp”. Cần sửa một trong hai: dữ liệu sau khi chạy đổi stk NCC-01 thành 987654321 và PLHD-001-CAP chuyển “Đã duyệt”; hoặc câu chuyện chỉ nói đã lập phụ lục cập nhật, chưa đổi trên danh mục. Đồng thời bổ sung nguồn đề nghị đổi tài khoản (công văn của NCC-01) và nêu việc xác minh qua kênh độc lập theo KB-01.",
+      "reason": "Câu chuyện mâu thuẫn với dữ liệu",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T07:04:07+00:00",
+      "note": "Câu chuyện nói tài khoản NCC-01 được cập nhật từ 123456789 sang 987654321, nhưng bảng đối tác sau khi chạy vẫn giữ 123456789, chỉ phụ lục PLHD-001-CAP-NEW được “Hoàn tất”. Cần cập nhật stk của NCC-01 hoặc nói rõ trong câu chuyện là chưa đổi. C001: công văn CV-001 đang là loại “van_don”, cần loại công văn. CV-001 là văn bản nhận từ ngoài nhưng vẫn “Nháp”. Bảng nhân sự thiếu DP-01, DE-MH, DE-KT. Nhật ký không có dấu vết bước kiểm tra S02 và S05.",
+      "reason": "Câu chuyện mâu thuẫn với dữ liệu",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
 }

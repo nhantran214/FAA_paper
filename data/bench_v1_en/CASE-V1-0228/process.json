@@ -1,0 +1,119 @@
+{
+  "start": "S00",
+  "facts": {
+    "price_variance": 6000000
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-PUR",
+      "params": {
+        "title": "Advertising budget proposal exceeding the approved limit"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "HEAD-PUR",
+      "params": {
+        "doc": {
+          "id": "PRQ-BUD-01",
+          "doc_type": "payment_request",
+          "partner_id": "HEAD-PUR",
+          "lines": [
+            {
+              "line_id": "PRQ-BUD-01-1",
+              "item_id": "ITEM-AD",
+              "quantity": 30,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-AD"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": 0
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-BUD-01",
+        "doc": "PRQ-BUD-01",
+        "approval_type": "payment_request"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-PUR",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "mul",
+              "args": [
+                {
+                  "sum": {
+                    "table": "document_line",
+                    "where": {
+                      "doc_id": "PRQ-BUD-01"
+                    },
+                    "col": "quantity"
+                  }
+                },
+                {
+                  "field": {
+                    "table": "item",
+                    "key": {
+                      "item_id": "ITEM-AD"
+                    },
+                    "col": "unit_price"
+                  }
+                }
+              ]
+            },
+            {
+              "policy": "caps.marketing_department_approval_limit"
+            }
+          ]
+        },
+        "ref": "PRQ-BUD-01",
+        "flag_reason": "Difference exceeds the Marketing department approval threshold"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-BUD-01",
+        "decision": "Rejected",
+        "reason": "Exceeds the Marketing department approval threshold"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "stop",
+      "actor": "COORD-PUR",
+      "params": {
+        "reason": "Director rejected because the approval threshold was exceeded"
+      }
+    }
+  ]
+}

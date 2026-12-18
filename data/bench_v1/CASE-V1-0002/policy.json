@@ -1,7 +1,7 @@
 {
   "approval_rules": [
     {
-      "loai_pd": "doi_stk_ncc",
+      "loai_pd": "cap_nhat_tk_ncc",
       "maker_checker": true,
       "tiers": [
         {

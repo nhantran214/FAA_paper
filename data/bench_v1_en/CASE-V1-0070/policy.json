@@ -1,0 +1,29 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "recruitment_request",
+      "maker_checker": false,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-HR"
+        }
+      ]
+    },
+    {
+      "approval_type": "candidate_hiring_request",
+      "maker_checker": false,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR-01"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "hiring_candidates_max": "5"
+  },
+  "tolerances": {},
+  "statutory_refs": []
+}

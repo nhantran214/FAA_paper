@@ -1,0 +1,27 @@
+{
+  "approvals": [
+    {
+      "amount": "35750000",
+      "id": "APR-001",
+      "approval_type": "damage_disposal_request",
+      "approver": "DIR",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S04"
+  ],
+  "stop": {
+    "approval": "APR-001",
+    "for": "DIR",
+    "reason": "",
+    "step": "S04",
+    "type": "wait"
+  },
+  "vars": {}
+}

@@ -1,8 +1,8 @@
 {
   "start": "S00",
   "facts": {
-    "so_thung_thuoc": 200,
-    "gia_tri_lo_hang": 80000000
+    "ton_kho_HH-MEN": true,
+    "nguoi_lap_khac_nguoi_duyet": true
   },
   "steps": [
     {
@@ -10,40 +10,38 @@
       "type": "open_case",
       "actor": "DP",
       "params": {
-        "title": "Chuyển 200 thùng thuốc từ kho HCM sang kho Hà Nội"
+        "title": "Chuyển men tiêu hóa từ kho Sài Gòn sang kho Hà Nội"
       },
       "next": "S01"
     },
     {
       "id": "S01",
       "type": "create_document",
-      "actor": "THU-KHO-HCM",
+      "actor": "THU-KHO-SG",
       "params": {
         "doc": {
-          "id": "PX-20260410",
+          "id": "PX-001",
           "loai_ct": "phieu_xuat",
-          "ghi_chu": "Chuyển kho nội bộ",
           "lines": [
             {
-              "ma_dong": "PX-20260410-1",
-              "ma_hh": "HH-01",
+              "ma_dong": "PX-001-1",
+              "ma_hh": "HH-MEN",
               "so_luong": 200,
               "don_gia": {
                 "field": {
                   "table": "hang_hoa",
                   "key": {
-                    "ma_hh": "HH-01"
+                    "ma_hh": "HH-MEN"
                   },
                   "col": "don_gia"
                 }
               },
               "thue_suat": {
-                "statutory": "VAT_10"
+                "statutory": "VAT_0"
               }
             }
           ]
-        },
-        "event_kind": "DRAFTED"
+        }
       },
       "next": "S02"
     },
@@ -52,58 +50,105 @@
       "type": "request_approval",
       "actor": "DE-KHO",
       "params": {
-        "id": "APR-20260410",
-        "doc": "PX-20260410",
-        "loai_pd": "don_chuyen_kho"
+        "id": "APR-001",
+        "doc": "PX-001",
+        "loai_pd": "xuat_kho_noi_bo"
       },
       "next": "S03"
     },
     {
       "id": "S03",
-      "type": "decide_approval",
-      "actor": "KTT",
+      "type": "check",
+      "actor": "DE-KHO",
       "params": {
-        "approval": "APR-20260410",
-        "decision": "Đã duyệt",
-        "ly_do": "Giá trị đơn hàng 80 triệu VND dưới hạn mức 100 triệu"
+        "expr": {
+          "op": "ne",
+          "args": [
+            {
+              "field": {
+                "table": "nhan_su",
+                "key": {
+                  "ma_nv": "NV-KTT"
+                },
+                "col": "ma_vai"
+              }
+            },
+            {
+              "field": {
+                "table": "nhan_su",
+                "key": {
+                  "ma_nv": "NV-SG"
+                },
+                "col": "ma_vai"
+              }
+            }
+          ]
+        },
+        "ref": "APR-001",
+        "flag_reason": "Người lập phiếu (THU-KHO-SG) trùng với người duyệt (KTT)"
       },
       "next": "S04"
     },
     {
       "id": "S04",
-      "type": "update_status",
-      "actor": "DE-KHO",
+      "type": "decide_approval",
+      "actor": "KTT",
       "params": {
-        "table": "chung_tu",
-        "key": {
-          "ma_ct": "PX-20260410"
-        },
-        "trang_thai": "Đã thực hiện"
+        "approval": "APR-001",
+        "decision": "Đã duyệt",
+        "ly_do": "Số lượng và giá trị dưới hạn mức duyệt"
       },
       "next": "S05"
     },
     {
       "id": "S05",
-      "type": "record_external_fact",
-      "actor": "NCC-VT",
+      "type": "create_document",
+      "actor": "THU-KHO-HN",
       "params": {
-        "event_kind": "SHIPPED",
         "doc": {
-          "id": "VD-20260412",
-          "loai_ct": "van_don",
-          "ct_goc": "PX-20260410",
-          "ghi_chu": "Giao hàng ngày 12/04/2026",
-          "lines": []
+          "id": "PN-001",
+          "loai_ct": "phieu_nhap",
+          "ct_goc": "PX-001",
+          "lines": [
+            {
+              "ma_dong": "PN-001-1",
+              "ma_hh": "HH-MEN",
+              "so_luong": 200,
+              "don_gia": {
+                "field": {
+                  "table": "hang_hoa",
+                  "key": {
+                    "ma_hh": "HH-MEN"
+                  },
+                  "col": "don_gia"
+                }
+              },
+              "thue_suat": {
+                "statutory": "VAT_0"
+              }
+            }
+          ]
         }
       },
       "next": "S06"
     },
     {
       "id": "S06",
+      "type": "reconcile",
+      "actor": "DE-KHO",
+      "params": {
+        "doc": "PN-001",
+        "ordered": "PX-001",
+        "received": "PN-001"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
       "type": "stop",
       "actor": "DP",
       "params": {
-        "reason": "Quy trình hoàn tất"
+        "reason": "Quy trình chuyển kho hoàn tất"
       }
     }
   ]

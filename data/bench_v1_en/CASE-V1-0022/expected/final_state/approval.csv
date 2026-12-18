@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-MA-2604,CASE-V1-0022,PAY-MA-2604,payment_request,DE-PUR,CACC,31020000,Approved,Payment approved for 470 boxes based on the quantity received

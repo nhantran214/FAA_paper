@@ -1,4 +1,4 @@
 ma_nv,ho_ten,phong_ban,chuc_danh,ma_vai,luong,trang_thai
-NV-01,NVA,Kho hàng,Thủ kho,THU-KHO,12000000,Đang làm
-NV-02,TTB,Kho hàng,Trưởng phòng kho,TP-KHO,15000000,Đang làm
-NV-03,LVC,Kế toán,Kế toán tổng hợp,KT-TONG,14000000,Đang làm
+NV-01,Nguyễn Văn A,Kho,Thủ kho,THU-KHO-MH,8000000,Đang làm
+NV-02,Trần Thị B,Kho,Thủ kho trưởng,TP-KHO-MH,12000000,Đang làm
+NV-03,Lê Văn C,Kế toán,Kế toán trưởng,KTT-MH,15000000,Đang làm

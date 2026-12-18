@@ -1,0 +1,78 @@
+{
+  "start": "S00",
+  "facts": {
+    "account_verified": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Update the printing supplier's account number"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "AMD-001-CAP-NEW-01",
+          "doc_type": "contract_amendment",
+          "partner_id": "SUP-01",
+          "note": "Update the bank account from 123456789 to 987654321",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-001-01",
+        "doc": "AMD-001-CAP-NEW-01",
+        "approval_type": "update_supplier_account"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "record_external_fact",
+      "actor": "HEAD-PUR",
+      "params": {
+        "event_kind": "INSPECTED",
+        "doc": {
+          "id": "INSP-001",
+          "doc_type": "inspection_report",
+          "source_doc_id": "AMD-001-CAP-NEW-01",
+          "note": "Verify account 987654321 by phone with the bank of SUP-01",
+          "lines": []
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-001-01",
+        "decision": "Approved",
+        "reason": "The account information has been verified as correct"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "The request to update the account of supplier SUP-01 was approved through contract addendum AMD-001-CAP-NEW-01"
+      }
+    }
+  ]
+}

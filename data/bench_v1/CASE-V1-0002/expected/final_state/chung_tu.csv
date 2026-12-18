@@ -1,3 +1,5 @@
 ma_ct,loai_ct,case_id,ma_dt,ct_goc,nguoi_lap,trang_thai,ket_qua,tien_te,thue_vat,tong_tien,ghi_chu
-PLHD-001,phu_luc_hop_dong,CASE-V1-0002,NCC-01,,DE-KT,Đã duyệt,,VND,0,0,
-PLHD-001-CAP,phu_luc_hop_dong,CASE-V1-0002,NCC-01,,DE-KT,Nháp,,VND,0,0,
+HD-001,hop_dong,CASE-V1-0002-LS,NCC-01,,DE-MH,Hoàn tất,Khớp,VND,,,Hợp đồng mua giấy in từ Công ty Giấy Thành Tâm
+PLHD-001-CAP-NEW,phu_luc_hop_dong,CASE-V1-0002-LS,NCC-01,HD-001,DE-MH,Hoàn tất,Khớp,VND,,,Phụ lục cập nhật tài khoản ngân hàng cho Công ty Giấy Thành Tâm
+PLHD-001-CAP-NEW-01,phu_luc_hop_dong,CASE-V1-0002,NCC-01,HD-001,DE-MH,Hoàn tất,,VND,,,Cập nhật tài khoản ngân hàng từ 123456789 sang 987654321
+BB-001,bien_ban_kiem_tra,CASE-V1-0002,,PLHD-001-CAP-NEW-01,TP-MH,Nháp,,VND,,,Xác minh tài khoản 987654321 qua điện thoại với ngân hàng NCC-01

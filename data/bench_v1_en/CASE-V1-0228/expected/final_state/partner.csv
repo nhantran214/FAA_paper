@@ -1,0 +1,5 @@
+partner_id,type,name,tax_code,rank,credit_limit,bank,account_no
+SUP-AD,supplier,Creative Advertising Company,0123456789,Advertising,50000000,Joint Stock Commercial Bank for Industry and Trade,123456789012
+HEAD-PUR,other,Marketing Department Head,,,,,
+CACC,other,Chief Accountant,,,,,
+DIR,other,Director,,,,,

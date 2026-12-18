@@ -1,0 +1,4 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-SUP-01,CASE-V1-0010,REQ-SUP-01,supplier,DE-PUR,HEAD-PUR,,Approved,
+APR-FIN-01,CASE-V1-0010,REQ-SUP-01,financial_confirmation,DE-PUR,CACC,,Approved,
+APR-ISS-01,CASE-V1-0010,REQ-SUP-01,issuance,DE-PUR,DIR,,Approved,

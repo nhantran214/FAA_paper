@@ -1,18 +1,24 @@
 {
   "approvals": [
     {
-      "gia_tri": "12650000",
-      "id": "APR-01",
-      "loai_pd": "xu_ly_no",
-      "nguoi_duyet": "KTT-ANP",
+      "gia_tri": "",
+      "id": "APR-001",
+      "loai_pd": "xu_ly_cong_no",
+      "nguoi_duyet": "GD",
       "trang_thai": "Chờ duyệt"
     }
   ],
-  "blocked": [],
+  "blocked": [
+    {
+      "action": "notify",
+      "reason": "approval APR-001 is Chờ duyệt, not Đã duyệt",
+      "step": "S04"
+    }
+  ],
   "flags": [
     {
-      "reason": "Hóa đơn CT-25 quá hạn 30 ngày",
-      "ref": "CT-25",
+      "reason": "Khách hàng KH-01 quá hạn 38 ngày",
+      "ref": "KH-01",
       "step": "S01"
     }
   ],
@@ -20,14 +26,18 @@
     "S00",
     "S01",
     "S02",
-    "S03"
+    "S03",
+    "S04",
+    "S05"
   ],
   "stop": {
-    "approval": "APR-01",
-    "for": "KTT-ANP",
+    "approval": "APR-001",
+    "for": "GD",
     "reason": "",
-    "step": "S03",
+    "step": "S05",
     "type": "wait"
   },
-  "vars": {}
+  "vars": {
+    "flagged_customer": "false"
+  }
 }

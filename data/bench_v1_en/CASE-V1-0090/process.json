@@ -1,0 +1,106 @@
+{
+  "start": "S00",
+  "facts": {
+    "leave_days_remaining_OPS-ENG-05": 15
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Annual leave request of Nguyen Van Tu"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-HR-01",
+      "params": {
+        "doc": {
+          "id": "LR-001",
+          "doc_type": "leave_request",
+          "lines": [
+            {
+              "line_id": "LR-001-1",
+              "description": "5 days of annual leave",
+              "quantity": 5
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-HR-01",
+      "params": {
+        "id": "APR-001",
+        "doc": "LR-001",
+        "approval_type": "leave"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-ENG-01",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "check",
+      "actor": "DE-HR-01",
+      "params": {
+        "expr": {
+          "op": "ge",
+          "args": [
+            {
+              "fact": "leave_days_remaining_OPS-ENG-05"
+            },
+            5
+          ]
+        },
+        "ref": "OPS-ENG-05",
+        "flag_reason": "The remaining leave days are not enough for a leave of 5 days"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-HR-01",
+      "params": {
+        "id": "APR-002",
+        "doc": "LR-001",
+        "approval_type": "leave_confirmation"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "decide_approval",
+      "actor": "HEAD-HR-01",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "The leave process has been completed"
+      }
+    }
+  ]
+}

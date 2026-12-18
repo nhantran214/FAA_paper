@@ -1,0 +1,4 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+INSP-001,inspection_report,CASE-V1-0128,,,STOREKEEPER,Draft,,VND,,,
+INSP-003,inspection_report,CASE-V1-0128,,,STOREKEEPER,Draft,,VND,,,
+DISP-002,disposal_record,CASE-V1-0128,,,DE-ACC,Pending approval,,VND,,,

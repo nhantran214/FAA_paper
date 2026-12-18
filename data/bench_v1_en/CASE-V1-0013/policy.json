@@ -1,0 +1,21 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "supplier_info",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-PUR-MV"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "supplier_info_limit": "55000000"
+  },
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

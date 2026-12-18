@@ -1,14 +1,15 @@
-# Khách hàng khách hàng CTXDML quá hạn thanh toán 30 ngày, yêu cầu xử lý nợ
+# Quá hạn thanh toán hóa đơn bán hàng cho khách hàng
 
-CTTPPAP, một doanh nghiệp hoạt động trong lĩnh vực phân phối thiết bị văn phòng và vật tư in ấn cho các doanh nghiệp vừa và nhỏ, vừa phát hiện CTXDML (khách hàng CTXDML) quá hạn thanh toán hóa đơn hóa đơn bán trong 30 ngày. Hóa đơn này có tổng giá trị 12.650.000 VND và đến nay vẫn chưa được thanh toán. Việc xử lý nợ cần được thực hiện theo đúng chính sách công ty và chờ phê duyệt từ Kế toán trưởng.
+Công ty TNHH Phân phối Minh Anh, với quy mô 30 nhân viên và 15 cửa hàng tại TP.HCM và các tỉnh lân cận, chuyên cung cấp thiết bị văn phòng và vật tư tiêu hao cho doanh nghiệp. Trong quy trình lần này, công ty phát hiện hóa đơn CT-25 bán hàng cho khách hàng KH-01 đã quá hạn thanh toán 38 ngày. Bộ phận kế toán xác định và yêu cầu Giám đốc phê duyệt biện pháp xử lý, nhưng quy trình hiện đang dừng chờ phê duyệt. Giá trị hóa đơn là 6.050.000 đồng (5.500.000 + VAT 550.000) và việc thu nợ hoặc khóa bán chịu đang bị ngăn chặn cho đến khi có quyết định từ Giám đốc.
 
 ## Diễn biến
 
-1. **bộ phận điều phối** mở hồ sơ xử lý nợ quá hạn với tiêu đề "Khách hàng khách hàng CTXDML quá hạn thanh toán 30 ngày, yêu cầu xử lý nợ" (hồ sơ bắt đầu tại bước bước đầu tiên).
-2. **Kế toán viên** kiểm tra hóa đơn hóa đơn bán, xác định hóa đơn đã quá hạn 30 ngày, ghi nhận cờ cảnh báo "Hóa đơn hóa đơn bán quá hạn 30 ngày" (bước bước hai).
-3. **Kế toán viên** đề xuất xử lý nợ và yêu cầu phê duyệt từ **Kế toán trưởng**, tạo yêu cầu phê duyệt phiếu duyệt chứng từ (bước bước ba).
-4. **bộ phận điều phối** dừng quy trình tại bước bước bốn để chờ phê duyệt từ **Kế toán trưởng** (yêu cầu phiếu duyệt chứng từ). Hiện tại chưa có phản hồi từ bên phê duyệt.
+1. **DP-01** Mở case từ thông tin công nợ quá hạn, CT-25.
+2. **DE-KT** Kiểm tra hóa đơn CT-25, xác định KH-01 quá hạn 38 ngày, YEU-001 được tạo để yêu cầu xử lý.
+3. **DE-KT** Tạo yêu cầu phê duyệt APR-001 cho Giám đốc GD.
+4. **DE-KT** Gửi thông báo yêu cầu phê duyệt đến KH-01, nhưng bước này bị chặn vì APR-001 vẫn chưa được duyệt.
+5. **DP-01** Dừng quy trình tại bước S05, chờ phê duyệt từ Giám đốc GD. Hiện chưa có quyết định nào được đưa ra.
 
 ## Quy định áp dụng
 
-- **Chính sách xử lý nợ quá hạn**: Chính sách xử lý nợ quá hạn quy định rằng khi khách hàng quá hạn thanh toán 30 ngày (trên 6.500.000 VND), cần gửi cảnh báo qua email và nếu không có phản hồi, sẽ gửi công văn yêu cầu thanh toán. Quy trình xử lý nợ phải được phê duyệt bởi Kế toán trưởng (Kế toán trưởng).
+- **KB-01**: Quy trình xử lý công nợ quá hạn từ 30 ngày trở lên yêu cầu phê duyệt của Giám đốc (GD). Mức xử lý công nợ tối đa là 500.000.000 đồng và đã sử dụng 420.000.000 đồng.

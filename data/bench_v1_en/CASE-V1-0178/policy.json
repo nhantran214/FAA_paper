@@ -1,0 +1,38 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "contract_termination_record",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-LEG"
+        }
+      ]
+    },
+    {
+      "approval_type": "payment_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 50000000,
+          "approver": "CACC"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "advance_limit": "180000000",
+    "spending_limit": "50000000"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

@@ -1,5 +1,7 @@
 ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai
 DP-01,dieu_phoi,,,
-DE-KT,so,chung_tu,t,
-KTT,nguoi,,,doi_stk_ncc
+DE-MH,so,chung_tu,t,
+DE-KT,so,,,
+TP-MH,nguoi,,,cap_nhat_tk_ncc
+KTT,nguoi,,,cap_nhat_tk_ncc
 NCC-01,ngoai,,,

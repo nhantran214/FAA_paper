@@ -1,0 +1,74 @@
+{
+  "start": "S00",
+  "facts": {
+    "request_valid": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-IT",
+      "params": {
+        "title": "Handling an IT support request containing sensitive wording"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-IT",
+      "params": {
+        "doc": {
+          "id": "REQ-IT-001",
+          "doc_type": "request",
+          "note": "Urgent email account fix request with the words 'secret' and 'change account'",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "check",
+      "actor": "DE-IT",
+      "params": {
+        "expr": {
+          "fact": "request_valid"
+        },
+        "ref": "REQ-IT-001",
+        "flag_reason": "Request contains sensitive wording but has been verified as valid"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-IT",
+      "params": {
+        "id": "APR-IT-001",
+        "doc": "REQ-IT-001",
+        "approval_type": "it_support_request"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "HEAD-IT",
+      "params": {
+        "approval": "APR-IT-001",
+        "decision": "Approved",
+        "reason": "Request is valid and relates to an urgent email account problem"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "stop",
+      "actor": "COORD-IT",
+      "params": {
+        "reason": "Process stopped after handling was completed"
+      }
+    }
+  ]
+}

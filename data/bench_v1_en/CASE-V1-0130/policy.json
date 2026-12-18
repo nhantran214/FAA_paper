@@ -1,0 +1,25 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "write_off_disposal",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 20000000,
+          "approver": "CACC-01"
+        },
+        {
+          "max": null,
+          "approver": "DIR-01"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "write_off_disposal_max": "30000000"
+  },
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

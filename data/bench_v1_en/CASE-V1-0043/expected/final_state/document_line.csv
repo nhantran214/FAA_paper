@@ -1,0 +1,4 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+PRQ-CT-001-1,PRQ-CT-001,ITEM-CT-DL,,1,1200000,,0.1,1200000
+PRQ-CT-001-2,PRQ-CT-001,ITEM-CT-LT,,3,800000,,0.1,2400000
+PRQ-CT-001-3,PRQ-CT-001,ITEM-CT-AC,,5,300000,,0.1,1500000

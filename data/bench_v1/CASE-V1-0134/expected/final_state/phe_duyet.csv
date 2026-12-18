@@ -1,2 +1,3 @@
 ma_pd,case_id,ma_ct,loai_pd,nguoi_yeu_cau,nguoi_duyet,gia_tri,trang_thai,ly_do
-APR-001,CASE-V1-0134,PK-001,de_nghi_chi,DE-KH,GD,49500000,Chờ duyệt,
+APR-001,CASE-V1-0134,BB-001,de_nghi_xu_ly_hu_hong,DE-KT-01,GD,35750000,Chờ duyệt,
+APR-002,CASE-V1-0134,BB-001,thanh_ly_tai_san,DE-KT-01,GD,35750000,Chờ duyệt,

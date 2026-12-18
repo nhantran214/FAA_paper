@@ -1,0 +1,4 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+SCS-001,stock_count_sheet,CASE-V1-0058,,,DE-ACC,Draft,,VND,,,
+SCS-002,stock_count_sheet,CASE-V1-0058,,,STOREKEEPER,Draft,,VND,,,
+DISP-001,disposal_record,CASE-V1-0058,,,DE-ACC,Approved,,VND,,,

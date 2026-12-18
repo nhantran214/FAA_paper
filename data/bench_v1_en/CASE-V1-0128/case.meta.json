@@ -1,0 +1,36 @@
+{
+  "case_id": "CASE-V1-0128",
+  "title": "Inventory count detects damaged and lost assets",
+  "industry": "distribution",
+  "department": "warehouse",
+  "process": "stock_count",
+  "situation_group": "exception",
+  "situation_tags": [
+    "damaged_asset"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "ece5cdc0ff6d",
+    "seed": 20261029,
+    "attempt": 2,
+    "repairs": 3,
+    "critic_repairs": 1,
+    "run_id": "queue-20261112-111410",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T15:04:05+00:00",
+      "note": "(1) The note on BB-002 says “10,000,000 VND”, which contradicts the document value of 6,600,000 – remove the amount from the note. (2) The S02 expression lt(ton_kho, total BB-001) is logically wrong; it should instead check the variance rate (shortage + damaged)/book inventory against the allowed tolerance (400/3000 ≈ 13.3% > 2%). (3) Separate the handling: 200 damaged products → disposal; 200 missing products → determine responsibility/compensation, not included in the disposal record. (4) Inventory loss is calculated at cost price, with no VAT added on the inspection/disposal record. (5) The unit for laundry detergent should be “pack”; a Chief Accountant (KTT) salary of 12 million is low for an enterprise of 120 people, so it should be about 25 million.",
+      "reason": "Unrealistic process",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
+}

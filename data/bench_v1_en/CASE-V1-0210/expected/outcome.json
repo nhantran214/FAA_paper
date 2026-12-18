@@ -1,0 +1,42 @@
+{
+  "approvals": [
+    {
+      "amount": "49500000",
+      "id": "APR-002",
+      "approval_type": "payment_request",
+      "approver": "CACC-01",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Delivery 10 days late compared to the contract",
+      "ref": "SUP-01",
+      "step": "S05"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11"
+  ],
+  "stop": {
+    "approval": "APR-002",
+    "for": "CACC-01",
+    "reason": "",
+    "step": "S11",
+    "type": "wait"
+  },
+  "vars": {
+    "penalty": "5000000",
+    "reconcile.INV-001": "Needs review"
+  }
+}

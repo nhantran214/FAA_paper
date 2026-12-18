@@ -1,0 +1,3 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+SCS-001-1,SCS-001,ITEM-01,,5200,65000,,,338000000
+SCS-REPORT-001-1,SCS-REPORT-001,ITEM-01,,5200,,,,

@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Nguyen Van A,Accounting,Accountant,DE-ACC,12000000,Active
+EMP-02,Tran Thi B,Accounting,Chief Accountant,CACC,22000000,Active
+EMP-03,Le Van C,General Director's Office,Director,DIR,40000000,Active

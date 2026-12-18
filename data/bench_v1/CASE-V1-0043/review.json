@@ -1,0 +1,173 @@
+{
+  "case_id": "CASE-V1-0043",
+  "history": [
+    {
+      "at": "2026-11-11T03:51:36+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A001",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:36+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A002",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:37+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A003",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:37+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A004",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:38+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A005",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:38+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A006",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:39+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A007",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:39+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A008",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:40+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A009",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:40+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A010",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:41+00:00",
+      "user": "mhuyen",
+      "kind": "assumption_approve",
+      "item": "A011",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:41+00:00",
+      "user": "mhuyen",
+      "kind": "decision",
+      "item": "G:S03",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-11T03:51:42+00:00",
+      "user": "mhuyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "Hồ sơ chi phí công tác hợp lệ, định mức vé máy bay (1,2 triệu), khách sạn (800k/đêm) và tiền ăn (300k/ngày) sát thực tế thị trường VN, quy trình phê duyệt và thanh toán 5.610.000 đồng đúng thẩm quyền.",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-07T06:17:05+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

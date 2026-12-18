@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Nguyen Thi Phap,Legal,Legal Officer,SPEC-LEG,18000000,Active
+EMP-02,Tran Van Phong,Legal,Head of Legal,HEAD-LEG,25000000,Active
+EMP-03,Le Thi Ke,Accounting,Chief Accountant,CACC,32000000,Active
+EMP-04,Pham Van Giam,Board of Management,Director,DIR,50000000,Active

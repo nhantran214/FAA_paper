@@ -5,20 +5,33 @@
       "maker_checker": true,
       "tiers": [
         {
-          "max": 10000000,
+          "max": 75000000,
           "nguoi_duyet": "KTT"
         },
         {
           "max": null,
-          "nguoi_duyet": "GD-TC"
+          "nguoi_duyet": "CFO"
+        }
+      ]
+    },
+    {
+      "loai_pd": "bo_sung_ngan_sach",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "nguoi_duyet": "CFO"
         }
       ]
     }
   ],
   "caps": {
-    "han_muc_tam_ung": "10000000"
+    "han_muc_tam_ung": "100000000",
+    "ngan_sach_marketing_nam": "750000000"
   },
-  "tolerances": {},
+  "tolerances": {
+    "gia": "0.02"
+  },
   "statutory_refs": [
     "VAT_10"
   ]

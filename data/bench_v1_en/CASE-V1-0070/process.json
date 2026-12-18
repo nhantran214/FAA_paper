@@ -1,0 +1,95 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-HR",
+      "params": {
+        "title": "Recruitment of a Java developer for TechOne software company"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-HR",
+      "params": {
+        "doc": {
+          "id": "REQ-001",
+          "doc_type": "hiring_request",
+          "note": "Java developer recruitment request created on 15/03/2026",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-001",
+        "doc": "REQ-001",
+        "approval_type": "recruitment_request"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-HR",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "Consistent with recruitment needs"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "DE-HR",
+      "params": {
+        "doc": {
+          "id": "OFFER-001",
+          "doc_type": "offer_letter",
+          "note": "Hiring proposal submitted for Director approval on 17/03/2026",
+          "lines": []
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-002",
+        "doc": "OFFER-001",
+        "approval_type": "candidate_hiring_request"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "decide_approval",
+      "actor": "DIR-01",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved",
+        "reason": "The candidate meets the job requirements"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD-HR",
+      "params": {
+        "reason": "Recruitment process completed successfully"
+      }
+    }
+  ]
+}

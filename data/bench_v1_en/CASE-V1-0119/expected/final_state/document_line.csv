@@ -1,0 +1,3 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+GI-001-1,GI-001,ITEM-ENZYME,,200,400000,,0,80000000
+GRN-001-1,GRN-001,ITEM-ENZYME,,200,400000,,0,80000000

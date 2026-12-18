@@ -1,0 +1,24 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "process.json",
+      "message": "Trường 'store' trong bước S03 ghi đè giá trị biến 'ngan_sach_con_lai' (vốn là số tiền 60.000.000 đồng khai báo ở facts) thành giá trị boolean 'false', nên đổi tên biến lưu trữ kết quả kiểm tra thành tên phù hợp hơn như 'hop_le_ngan_sach'.",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "có vẻ là lỗi nhưng kết quả vẫn đúng",
+      "decided_at": "2026-12-07T05:20:39+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "warn",
+      "file": "data",
+      "message": "Trong data/nhan_su.csv, nhân viên số DE-KT được gán tên người thật 'Phan Văn Tú' và hưởng mức lương 12000000 đồng/tháng là chưa hợp lý đối với vai trò nhân viên số ('so' trong roles.csv).",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-12-07T05:19:27+00:00"
+    }
+  ]
+}

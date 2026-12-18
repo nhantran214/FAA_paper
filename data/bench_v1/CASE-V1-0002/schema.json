@@ -1,7 +1,6 @@
 {
   "core_tables": [
     "doi_tac",
-    "hang_hoa",
     "nhan_su",
     "tri_thuc",
     "ho_so",

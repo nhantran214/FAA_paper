@@ -1,0 +1,42 @@
+{
+  "case_id": "CASE-V1-0178",
+  "title": "Terminating a transport contract with partial payment because the partner completed only 60%",
+  "industry": "logistics",
+  "department": "legal",
+  "process": "contract_termination",
+  "situation_group": "exception",
+  "situation_tags": [
+    "partial_payment"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "02be9de9a303",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 5,
+    "critic_repairs": 3,
+    "run_id": "queue-20261130-134937",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T20:15:16+00:00",
+      "note": "Request to regenerate the case so that it correctly completes the simulated scenario 'Partial payment' (Contract termination):\n1. Align the approval authority (C001, C002): The amount of the payment request for the final settlement is 220,000,000 VND (< 500,000,000 VND); under the policy, approval authority belongs to the Chief Accountant (KTT-01). The 'for' property at step S05 in process.json, the content of story.md and the process stop point must be changed to KTT-01 instead of the Director (GD-01).\n2. Standardize accounting terminology (C003): The 220 million that the company still owes the transport service partner is 'accounts payable' (TK 331); the phrase 'accounts receivable' (TK 131) must not be used.\n3. Keep the test scenario unchanged: Terminating the transport contract because the partner performed only part of its obligations, and paying part of the remaining amount after offsetting.",
+      "reason": "Unrealistic process",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T15:15:38+00:00",
+      "note": "Correctly identify the paying party & align the figures (C001, C002, C003): Our company is the party hiring the transport service, and TCT-01 is the service provider (the party receiving payment). Assume contract HD-00 is worth 400,000,000 VND (40 trips x 10 million, total 440,000,000 VND including 10% VAT). The company has paid an advance/installment 1 of 180,000,000 VND (before VAT, i.e. 198,000,000 VND including VAT). TCT-01 has now completed only 60% of the volume (24 trips = 240,000,000 VND before VAT, i.e. 264,000,000 VND including VAT), and then the two parties terminate the contract. Settlement payment request CT-02 pays only the remaining difference for the obligations performed (60,000,000 VND before VAT = 66,000,000 VND including VAT), and does not record TT-00 as having paid 440 million.\n\nRoles & Legal department staff: Add Legal department staff (Legal Officer / Head of Legal) to take part in reviewing the contract termination record; keep the real staff separate from the digital employee (DE-PC) and the coordinator (DP-01).\n\nSalary level for a company with 300 staff in Ho Chi Minh City in 2026: Raise the Chief Accountant's salary to 30–35 million VND/month to fit a company of 300 employees and revenue of 30 billion/month.",
+      "reason": "The story contradicts the data",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
+}

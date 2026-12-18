@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "payment_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "marketing_department_approval_limit": "30000000"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-001,CASE-V1-0032,REQ-001,debt_handling,DE-ACC,DIR,,Pending approval,

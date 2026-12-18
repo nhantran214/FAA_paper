@@ -1,0 +1,53 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Lương kỹ thuật viên khoảng 12.000.000 đồng/tháng, phù hợp với mức trung bình tại doanh nghiệp 500 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:35:22+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "9000000",
+      "reason": "Lương nhân viên nhân sự khoảng 9.000.000 đồng/tháng, phản ánh mức lương phổ biến cho vị trí này tại công ty năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:35:23+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "GD"
+      },
+      "col": "luong",
+      "value": "30000000",
+      "reason": "Lương giám đốc khoảng 30.000.000 đồng/tháng, phù hợp với quy mô công ty 500 nhân viên và doanh thu 500 tỷ VND.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:35:28+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "policy.json",
+      "path": "caps.so_ngay_nghi_toi_da",
+      "value": "12",
+      "reason": "Ngưỡng 30 ngày nghỉ phép tối đa theo chính sách công ty, phù hợp với quy định lao động Việt Nam năm 2026.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:36:47+00:00"
+    }
+  ]
+}

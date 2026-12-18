@@ -1,0 +1,2 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,"Ballpoint pens, box of 20",box,goods,60000,0,0

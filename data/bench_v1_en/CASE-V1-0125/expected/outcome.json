@@ -1,0 +1,43 @@
+{
+  "approvals": [
+    {
+      "amount": "338000000",
+      "id": "APR-001",
+      "approval_type": "stocktake",
+      "approver": "HEAD-WH",
+      "status": "Approved"
+    },
+    {
+      "amount": "",
+      "id": "APR-002",
+      "approval_type": "stock_count_report",
+      "approver": "CACC",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Stocktaking process completed successfully",
+    "step": "S09",
+    "type": "end"
+  },
+  "vars": {
+    "variance_ITEM-01": "200",
+    "variance_check_completed": "true"
+  }
+}

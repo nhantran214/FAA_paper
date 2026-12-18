@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0032",
-  "title": "Khách hàng quá hạn thanh toán 30 ngày, yêu cầu xử lý nợ",
+  "title": "Quá hạn thanh toán hóa đơn bán hàng cho khách hàng",
   "industry": "phan_phoi",
   "department": "ban_hang",
   "process": "quote_to_cash",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "no_qua_han"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,26 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "4d05d3c5ce66",
     "seed": 20261029,
     "attempt": 1,
-    "repairs": 4,
-    "critic_repairs": 3,
-    "run_id": "full-v1",
+    "repairs": 6,
+    "critic_repairs": 2,
+    "run_id": "queue-20261130-134937",
     "fixups": []
-  }
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T06:00:47+00:00",
+      "note": "(1) Hạn mức nợ KH-01 là 6.500.000 nhưng hóa đơn CT-25 là 12.650.000 – cần nâng hạn mức (vd. 50.000.000) hoặc câu chuyện phải nêu việc vượt hạn mức. (2) Biểu thức S01 gt(no_days_overdue, 30) ngược logic; nên dùng lt(no_days_overdue, 30) để hóa đơn quá hạn từ 30 ngày trở lên bị gắn cờ (không dùng lte vì sẽ mất cờ ở đúng 30 ngày). (3) CT-25 không nên đổi từ “Đã duyệt” sang “Chờ duyệt” sau khi chạy; trạng thái hóa đơn bán phải giữ nguyên. (4) Câu chuyện bị lặp từ (“khách hàng khách hàng”, “hóa đơn hóa đơn bán”, “bước bước…”), cần viết lại mạch lạc và nêu ngày đến hạn.",
+      "reason": "Câu chuyện mâu thuẫn với dữ liệu",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T07:42:16+00:00",
+      "note": "CT-25 là hóa đơn BÁN (khoản phải thu) nhưng quy trình S04 và câu chuyện lại \"thanh toán/pay\" cho hóa đơn, tức là ngược chiều dòng tiền. Đúng phải là: phát hiện quá hạn → gắn cờ → yêu cầu GD phê duyệt biện pháp xử lý công nợ (nhắc nợ/tạm ngừng bán chịu cho KH-01) → bước thu nợ/khóa bán chịu bị chặn khi chưa duyệt → dừng chờ GD. Ngoài ra: (1) câu chuyện ghi trị giá 12.650.000 nhưng dữ liệu là 6.050.000 (5.500.000 + VAT 550.000), cần thống nhất; (2) câu chuyện nói trạng thái giữ \"Đã duyệt\" nhưng dữ liệu sau chạy là \"Chờ duyệt\"; (3) KB-01 \"từ 30 ngày trở lên\" lệch với biểu thức gt(…, 30), cần thống nhất (gte hoặc sửa KB); (4) thuyết minh A015 phải nêu ngày kiểm tra (khoảng 04/04/2026), không phải kỳ hạn 01/02–03/03; (5) ngân sách đã dùng 420/500 triệu vào đầu tháng 4 là phi thực tế.",
+      "reason": "Sai ngành hoặc quy trình so với kế hoạch",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
 }

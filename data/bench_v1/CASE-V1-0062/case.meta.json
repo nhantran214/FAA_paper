@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0062",
-  "title": "Xử lý nợ quá hạn trong khóa sổ cuối tháng",
+  "title": "Xử lý nợ phải trả quá hạn của NCC-01 trong khóa sổ cuối tháng",
   "industry": "phan_phoi",
   "department": "ke_toan",
   "process": "month_end_close",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "no_qua_han"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,26 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "3c3f27035d07",
     "seed": 20261029,
     "attempt": 1,
-    "repairs": 4,
+    "repairs": 5,
     "critic_repairs": 1,
-    "run_id": "full-v1",
+    "run_id": "queue-20261130-134937",
     "fixups": []
-  }
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T07:48:08+00:00",
+      "note": "(1) Người duyệt GD không có trong bảng nhân sự – cần bổ sung Giám đốc với mã vai GD. (2) Thiếu ngày hóa đơn/ngày đến hạn để chứng minh quá hạn 3 ngày. (3) Quá hạn 3 ngày mà phải xin GD duyệt mới được nhắc nợ là không thực tế; nên để kế toán gửi nhắc nợ ngay, chỉ trình GD khi quá hạn dài (vd. trên 30 ngày) hoặc nâng số ngày quá hạn lên trên ngưỡng. (4) Gắn rõ với khóa sổ cuối tháng (đối chiếu công nợ, đánh giá dự phòng). (5) Dòng hóa đơn nên là hàng hóa cụ thể có mã hàng, phù hợp nhà phân phối. (6) Lương KTT 12 triệu thấp, nên khoảng 18 triệu; APR-001 nên ghi giá trị 13.200.000.",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T08:45:22+00:00",
+      "note": "Hóa đơn APR-001/APR-002 là hoa_don_mua (nợ PHẢI TRẢ cho NCC-01) nhưng quy trình lại \"thu thập nợ\", gửi thư nhắc nợ cho nhà cung cấp và lập dự phòng 5%, sai bản chất kế toán. Đúng phải là một trong hai hướng: (a) giữ hóa đơn mua thì xử lý khoản phải trả quá hạn: đối chiếu → đề nghị thanh toán/gia hạn với NCC-01 → phê duyệt chi; hoặc (b) đổi thành hóa đơn BÁN cho khách hàng thì mới nhắc nợ và đánh giá dự phòng. Ngoài ra: (1) theo KB-01, nợ 1.452.000.000 > 30.000.000 nên phải GD duyệt; câu chuyện (mở đầu, bước 3) và lý do PD-002 viện dẫn \"3 ngày < 30 ngày nên không cần GD\" là sai; PD-001 lịch sử do KTT duyệt 1,452 tỷ cũng vượt thẩm quyền; (2) cờ S02 ghi \"số ngày quá hạn vượt 30 ngày\" mâu thuẫn với 3 ngày, đúng phải là \"giá trị vượt ngưỡng\"; (3) bước Lập chứng từ tạo APR-002 trùng APR-001 và thiếu ngày lập/ngày đến hạn, nên đổi thành đối chiếu chứng từ có sẵn; (4) hạn mức nợ NCC-01 30.000.000 không khớp giao dịch 1,452 tỷ.",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
 }

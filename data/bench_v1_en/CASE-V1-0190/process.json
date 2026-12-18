@@ -1,0 +1,88 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-IT",
+      "params": {
+        "title": "Grant financial system access to the Accounting Department Head"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-IT",
+      "params": {
+        "doc": {
+          "id": "REQ-001",
+          "doc_type": "request",
+          "partner_id": "HEAD-ACC",
+          "note": "Request for high-level access to analyze the 2026 budget",
+          "lines": [
+            {
+              "line_id": "LINE-001",
+              "quantity": 1,
+              "description": "Request for high-level financial system access to analyze the 2026 budget"
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-IT",
+      "params": {
+        "id": "APR-001",
+        "doc": "REQ-001",
+        "approval_type": "system_access_session"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-IT",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "Agreed to grant access as requested"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-IT",
+      "params": {
+        "id": "APR-002",
+        "doc": "REQ-001",
+        "approval_type": "elevated_system_access_session"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "DIR-CT",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved",
+        "reason": "Approval confirmed per procedure"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "stop",
+      "actor": "COORD-IT",
+      "params": {
+        "reason": "Access has been granted successfully"
+      }
+    }
+  ]
+}

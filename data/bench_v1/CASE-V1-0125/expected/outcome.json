@@ -1,17 +1,17 @@
 {
   "approvals": [
     {
-      "gia_tri": "",
+      "gia_tri": "338000000",
       "id": "APR-001",
-      "loai_pd": "bao_cao_kiem_ke",
-      "nguoi_duyet": "TP-KHO",
+      "loai_pd": "kiem_ke",
+      "nguoi_duyet": "TP-KHO-MH",
       "trang_thai": "Đã duyệt"
     },
     {
       "gia_tri": "",
       "id": "APR-002",
       "loai_pd": "bao_cao_kiem_ke",
-      "nguoi_duyet": "TP-KHO",
+      "nguoi_duyet": "KTT-MH",
       "trang_thai": "Đã duyệt"
     }
   ],
@@ -25,16 +25,19 @@
     "S04",
     "S05",
     "S06",
-    "S07"
+    "S07",
+    "S08",
+    "S09"
   ],
   "stop": {
     "approval": "",
     "for": "",
-    "reason": "Quy trình kiểm kê hoàn tất",
-    "step": "S07",
+    "reason": "Quy trình kiểm kê hoàn tất thành công",
+    "step": "S09",
     "type": "end"
   },
   "vars": {
-    "kiem_ke_ket_qua": "true"
+    "chenh_lech_HH-01": "200",
+    "chenh_lech_hoan_tat": "true"
   }
 }

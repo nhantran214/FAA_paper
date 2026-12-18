@@ -1,0 +1,24 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "data",
+      "message": "Đơn giá 2000 VND cho một gói bột giặt tại data/hang_hoa.csv là quá thấp, không thực tế đối với thị trường bán buôn/bán lẻ tiêu dùng tại Việt Nam năm 2026.",
+      "status": "không phải lỗi",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-11-27T07:47:07+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "warn",
+      "file": "policy.json",
+      "message": "Giá trị hạn mức \"5000000\" và dung sai \"0.02\" trong policy.json đang để dưới dạng chuỗi ký tự thay vì số nguyên và số thập phân.",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-11-27T07:47:12+00:00"
+    }
+  ]
+}

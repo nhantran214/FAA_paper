@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "block",
+      "file": "story.md",
+      "message": "Mục 3 của story.md nêu 'DE-PC gửi phê duyệt APR-001 đến KTT-MA' mâu thuẫn với expected/outcome.json khi người duyệt thực tế của APR-001 là 'GD-MA' do giá trị hợp đồng 550.000.000 đồng vượt hạn mức 500.000.000 đồng của KTT-MA.",
+      "status": "đã sửa",
+      "reviewer": "ntan",
+      "comment": "Đã sửa mục 3 câu chuyện: gửi phê duyệt APR-001 đến Giám đốc GD-MA do hợp đồng vượt hạn mức của KTT, khớp chính xác với dữ liệu hệ thống.",
+      "decided_at": "2026-11-06T10:54:31+00:00"
+    }
+  ]
+}

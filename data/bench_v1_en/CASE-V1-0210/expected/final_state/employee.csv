@@ -1,0 +1,3 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-DE01,Nguyen Thi Mai,Purchasing,Purchasing Specialist,DE-PUR,12000000,Active
+EMP-CACC01,Tran Van Hung,Accounting,Chief Accountant,CACC-01,20000000,Active

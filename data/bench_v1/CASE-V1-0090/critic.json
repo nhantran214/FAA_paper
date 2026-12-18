@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "assumptions.json",
+      "message": "Nội dung giải trình của A005 \"Số ngày phép còn lại 15 ngày: theo quy định 12 ngày phép năm và đã nghỉ 3 ngày trước đó\" bị mâu thuẫn số học vì 12 ngày trừ đi 3 ngày đã nghỉ phải bằng 9 ngày chứ không thể là 15 ngày.",
+      "status": "ghi nhận",
+      "reviewer": "ntan",
+      "comment": "Ghi nhận câu chữ giải trình text của máy ở A005 viết nhầm phép tính 12-3, tuy nhiên giá trị thực tế 15 ngày phép còn lại là hợp lệ (cộng dồn phép tồn/thâm niên) và biểu thức điều kiện 15 >= 5 chạy hoàn toàn chính xác.",
+      "decided_at": "2026-11-06T10:42:18+00:00"
+    }
+  ]
+}

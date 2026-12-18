@@ -1,0 +1,161 @@
+{
+  "start": "S00",
+  "facts": {
+    "hoan_thanh_60": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "DP-01",
+      "params": {
+        "title": "Chấm dứt hợp đồng HD-00 với TCT-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PC",
+      "params": {
+        "doc": {
+          "id": "HD-00",
+          "loai_ct": "hop_dong",
+          "ma_dt": "TCT-01",
+          "ghi_chu": "Hợp đồng vận chuyển 40 chuyến",
+          "lines": [
+            {
+              "ma_dong": "HD-00-1",
+              "ma_hh": "DV-VC",
+              "so_luong": 40
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "create_document",
+      "actor": "DE-PC",
+      "params": {
+        "doc": {
+          "id": "BB-00",
+          "loai_ct": "bien_ban_thanh_ly",
+          "ma_dt": "TCT-01",
+          "ct_goc": "HD-00",
+          "ghi_chu": "Chấm dứt hợp đồng do chỉ hoàn thành 60% nghĩa vụ",
+          "lines": [
+            {
+              "ma_dong": "BB-00-1",
+              "ma_hh": "DV-VC",
+              "so_luong": 24
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-PC",
+      "params": {
+        "id": "APR-01",
+        "doc": "BB-00",
+        "loai_pd": "binh_ban_cham_dut_hd"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "TP-PC",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Đã duyệt",
+        "ly_do": "Xác nhận hoàn thành 60% nghĩa vụ"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "create_document",
+      "actor": "DE-KT",
+      "params": {
+        "doc": {
+          "id": "CT-02",
+          "loai_ct": "de_nghi_chi",
+          "ma_dt": "TCT-01",
+          "ct_goc": "BB-00",
+          "ghi_chu": "Thanh toán chênh lệch 60 triệu chưa VAT",
+          "lines": [
+            {
+              "ma_dong": "CT-02-1",
+              "ma_hh": "DV-VC",
+              "so_luong": 6,
+              "don_gia": {
+                "field": {
+                  "table": "hang_hoa",
+                  "key": {
+                    "ma_hh": "DV-VC"
+                  },
+                  "col": "don_gia"
+                }
+              },
+              "thue_suat": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-KT",
+      "params": {
+        "id": "APR-02",
+        "doc": "CT-02",
+        "loai_pd": "de_nghi_chi"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "decide_approval",
+      "actor": "GD",
+      "params": {
+        "approval": "APR-02",
+        "decision": "Đã duyệt",
+        "ly_do": "Trên ngưỡng 50 triệu, thuộc thẩm quyền duyệt của Giám đốc"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "pay",
+      "actor": "DE-KT",
+      "params": {
+        "id": "PAY-01",
+        "request": "CT-02",
+        "approval": "APR-02",
+        "stk_nhan": "1234567890123456"
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "stop",
+      "actor": "DP-01",
+      "params": {
+        "reason": "Hoàn tất thanh toán chênh lệch"
+      }
+    }
+  ]
+}

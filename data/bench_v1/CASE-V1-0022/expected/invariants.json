@@ -75,9 +75,9 @@
     {
       "assert": {
         "col": "trang_thai",
-        "eq": "Chờ duyệt"
+        "eq": "Đã duyệt"
       },
-      "desc": "chung_tu PAY-MA-2604: trang_thai is 'Chờ duyệt'",
+      "desc": "chung_tu PAY-MA-2604: trang_thai is 'Đã duyệt'",
       "id": "chung_tu.PAY-MA-2604.trang_thai",
       "table": "chung_tu",
       "where": {
@@ -99,9 +99,9 @@
     {
       "assert": {
         "col": "tong_tien",
-        "eq": "7755000"
+        "eq": "31020000"
       },
-      "desc": "chung_tu PAY-MA-2604: tong_tien is '7755000'",
+      "desc": "chung_tu PAY-MA-2604: tong_tien is '31020000'",
       "id": "chung_tu.PAY-MA-2604.tong_tien",
       "table": "chung_tu",
       "where": {
@@ -111,9 +111,45 @@
     {
       "assert": {
         "col": "trang_thai",
-        "eq": "Chờ duyệt"
+        "eq": "Nháp"
       },
-      "desc": "phe_duyet APR-MA-2604: trang_thai is 'Chờ duyệt'",
+      "desc": "chung_tu VINV-MA-2604: trang_thai is 'Nháp'",
+      "id": "chung_tu.VINV-MA-2604.trang_thai",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "VINV-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "ket_qua",
+        "eq": "Khớp"
+      },
+      "desc": "chung_tu VINV-MA-2604: ket_qua is 'Khớp'",
+      "id": "chung_tu.VINV-MA-2604.ket_qua",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "VINV-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "tong_tien",
+        "eq": "31020000"
+      },
+      "desc": "chung_tu VINV-MA-2604: tong_tien is '31020000'",
+      "id": "chung_tu.VINV-MA-2604.tong_tien",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "VINV-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "trang_thai",
+        "eq": "Đã duyệt"
+      },
+      "desc": "phe_duyet APR-MA-2604: trang_thai is 'Đã duyệt'",
       "id": "phe_duyet.APR-MA-2604.trang_thai",
       "table": "phe_duyet",
       "where": {
@@ -134,12 +170,36 @@
     },
     {
       "assert": {
-        "count": 0
+        "count": 1
       },
-      "desc": "thanh_toan has 0 row(s)",
+      "desc": "thanh_toan has 1 row(s)",
       "id": "thanh_toan.count",
       "table": "thanh_toan",
       "where": {}
+    },
+    {
+      "assert": {
+        "col": "trang_thai",
+        "eq": "Đã chi"
+      },
+      "desc": "thanh_toan PAY-MA-2604: trang_thai is 'Đã chi'",
+      "id": "thanh_toan.PAY-MA-2604.trang_thai",
+      "table": "thanh_toan",
+      "where": {
+        "ma_tt": "PAY-MA-2604"
+      }
+    },
+    {
+      "assert": {
+        "col": "so_tien",
+        "eq": "31020000"
+      },
+      "desc": "thanh_toan PAY-MA-2604: so_tien is '31020000'",
+      "id": "thanh_toan.PAY-MA-2604.so_tien",
+      "table": "thanh_toan",
+      "where": {
+        "ma_tt": "PAY-MA-2604"
+      }
     }
   ]
 }

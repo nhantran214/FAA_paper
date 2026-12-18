@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+REQ-001,hiring_request,CASE-V1-0070,,,DE-HR,Approved,,VND,,,Java developer recruitment request created on 15/03/2026
+OFFER-001,offer_letter,CASE-V1-0070,,,DE-HR,Approved,,VND,,,Hiring proposal submitted for Director approval on 17/03/2026

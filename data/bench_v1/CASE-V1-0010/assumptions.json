@@ -1,0 +1,118 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-ERP"
+      },
+      "col": "don_gia",
+      "value": "150000000",
+      "reason": "Phần mềm ERP có giá khoảng 150.000.000 đồng một bộ, phù hợp với thị trường phần mềm doanh nghiệp năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:43+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-ERP"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu vì phần mềm ERP được mua theo hợp đồng cố định, không áp dụng giảm giá.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:48+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "0",
+      "reason": "TechSoft chưa được cấp hạn mức nợ vì mới đăng ký và chưa có lịch sử giao dịch.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:48+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-TP"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Lương Trưởng phòng Mua hàng khoảng 18.000.000 đồng/tháng, phù hợp với quy mô công ty 250 nhân viên.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:48+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-KTT"
+      },
+      "col": "luong",
+      "value": "20000000",
+      "reason": "Lương Kế toán trưởng khoảng 20.000.000 đồng/tháng, theo mức trung bình của vị trí này tại TP. Hồ Chí Minh năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:48+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-GD"
+      },
+      "col": "luong",
+      "value": "30000000",
+      "reason": "Lương Giám đốc điều hành khoảng 30.000.000 đồng/tháng, phù hợp với công ty công nghệ quy mô vừa.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:48+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-ERP"
+      },
+      "col": "han_muc",
+      "value": "500000000",
+      "reason": "Ngân sách 500.000.000 đồng cho mua phần mềm ERP trong tháng 3/2026, phù hợp với kế hoạch triển khai.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:48+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-ERP"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Số tiền đã dùng là 0 vì chưa có giao dịch nào được thực hiện.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:49+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "caps.han_muc_thoi_gian_duyet",
+      "value": "5",
+      "reason": "Thời gian duyệt tối đa 5 ngày làm việc theo quy định nội bộ của công ty.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T09:34:49+00:00"
+    }
+  ]
+}

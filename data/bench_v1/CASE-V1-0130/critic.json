@@ -1,0 +1,24 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "data",
+      "message": "Mức lương 25000000 đồng/tháng của Tổng giám đốc (NV-03) tại data/nhan_su.csv là quá thấp và không thực tế đối với doanh nghiệp chuỗi bán lẻ 30 cửa hàng và 150 nhân sự tại Việt Nam năm 2026.",
+      "status": "đã sửa",
+      "reviewer": "ntan",
+      "comment": "Đã điều chỉnh lương Tổng giám đốc lên 60.000.000 VNĐ theo đúng mặt bằng thị trường chuỗi bán lẻ 30 cửa hàng năm 2026.",
+      "decided_at": "2026-11-10T06:06:52+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "warn",
+      "file": "data",
+      "message": "Hạn mức ngân sách cả năm 2026 của phòng Kho hàng tại data/ngan_sach.csv chỉ có 30000000 đồng là quá thấp và phi thực tế đối với chuỗi bán lẻ quy mô 30 cửa hàng.",
+      "status": "ghi nhận",
+      "reviewer": "ntan",
+      "comment": "Xác nhận 30 triệu là hạn mức ngân sách chuyên biệt dành riêng cho việc xử lý tổn thất xuất hủy hàng hư hỏng trong kỳ theo chính sách nội bộ (khớp với xuat_huy_toi_da 30 triệu), không phải ngân sách vận hành toàn bộ phòng kho.",
+      "decided_at": "2026-11-10T06:06:53+00:00"
+    }
+  ]
+}

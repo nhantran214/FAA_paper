@@ -1,19 +1,19 @@
 {
   "approvals": [
     {
-      "gia_tri": "",
-      "id": "APR-001",
-      "loai_pd": "phuong_an_xu_ly_no",
+      "gia_tri": "605000000",
+      "id": "APR-002",
+      "loai_pd": "de_nghi_chi",
       "nguoi_duyet": "GD",
-      "trang_thai": "Chờ duyệt"
+      "trang_thai": "Đã duyệt"
     }
   ],
   "blocked": [],
   "flags": [
     {
-      "reason": "Khách hàng có khoản nợ quá hạn 3 ngày cần xử lý",
-      "ref": "KH-05",
-      "step": "S02"
+      "reason": "Giá trị hóa đơn vượt hạn mức 30 triệu VND",
+      "ref": "APR-001",
+      "step": "S03"
     }
   ],
   "steps_run": [
@@ -22,14 +22,15 @@
     "S02",
     "S03",
     "S04",
-    "S05"
+    "S05",
+    "S06"
   ],
   "stop": {
-    "approval": "APR-001",
-    "for": "GD",
-    "reason": "",
-    "step": "S05",
-    "type": "wait"
+    "approval": "",
+    "for": "",
+    "reason": "Quy trình xử lý nợ quá hạn hoàn tất",
+    "step": "S06",
+    "type": "end"
   },
   "vars": {}
 }

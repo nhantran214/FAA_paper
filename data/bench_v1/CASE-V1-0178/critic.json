@@ -1,0 +1,34 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "block",
+      "file": "roles.csv",
+      "message": "Giá trị \"binh_ban_cham_dut_hd\" bị lỗi chính tả tiếng Việt từ chữ \"biên bản\" (\"binh\" thay vì \"bien\"), cần sửa lại đúng thành \"bien_ban_cham_dut_hd\".",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-12-09T12:07:06+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "block",
+      "file": "policy.json",
+      "message": "Giá trị \"binh_ban_cham_dut_hd\" trong approval_rules bị lỗi chính tả tiếng Việt từ chữ \"biên bản\", cần sửa lại đúng thành \"bien_ban_cham_dut_hd\".",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-12-09T12:07:09+00:00"
+    },
+    {
+      "id": "C003",
+      "severity": "block",
+      "file": "process.json",
+      "message": "Giá trị \"binh_ban_cham_dut_hd\" tại bước S03 bị lỗi chính tả tiếng Việt từ chữ \"biên bản\", cần sửa lại đúng thành \"bien_ban_cham_dut_hd\".",
+      "status": "ghi nhận",
+      "reviewer": "huyen",
+      "comment": "",
+      "decided_at": "2026-12-09T12:07:14+00:00"
+    }
+  ]
+}

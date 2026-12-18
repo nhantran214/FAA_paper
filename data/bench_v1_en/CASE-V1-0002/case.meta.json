@@ -1,0 +1,42 @@
+{
+  "case_id": "CASE-V1-0002",
+  "title": "Update the printing supplier's account number",
+  "industry": "distribution",
+  "department": "purchasing",
+  "process": "procure_to_pay",
+  "situation_group": "governance",
+  "situation_tags": [
+    "supplier_account_change"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "f92630ad1367",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 6,
+    "critic_repairs": 1,
+    "run_id": "queue-20261130-134937",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T04:22:41+00:00",
+      "note": "The story says the SUP-01 account was updated to 987654321, but the post-run data still keeps 123456789 and PLHD-001-CAP in status “Draft”. One of the two needs fixing: either the post-run data changes the SUP-01 account no. to 987654321 and PLHD-001-CAP moves to “Approved”; or the story only says that an update addendum was drafted and the master list is not yet changed. Also add the source of the account change request (an official letter from SUP-01) and mention the verification through an independent channel per KB-01.",
+      "reason": "The story contradicts the data",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T07:04:07+00:00",
+      "note": "The story says the SUP-01 account was updated from 123456789 to 987654321, but the partner table after the run still keeps 123456789, and only the addendum PLHD-001-CAP-NEW is “Completed”. Either update the SUP-01 account no. or state clearly in the story that it was not changed. C001: official letter CV-001 is of type “van_don”, it needs the official-letter type. CV-001 is a document received from outside but is still “Draft”. The employee table is missing DP-01, DE-MH, DE-KT. The log has no trace of the check steps S02 and S05.",
+      "reason": "The story contradicts the data",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
+}

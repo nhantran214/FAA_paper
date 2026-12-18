@@ -1,0 +1,173 @@
+{
+  "case_id": "CASE-V1-0010",
+  "history": [
+    {
+      "at": "2026-11-06T09:34:43+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A001",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:48+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A002",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:48+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A003",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:48+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A004",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:48+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A005",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:48+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A006",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:48+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A007",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:49+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A008",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:49+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A009",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:49+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S03",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:49+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S05",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:49+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S07",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T09:34:49+00:00",
+      "user": "ntan",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-07T06:11:16+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

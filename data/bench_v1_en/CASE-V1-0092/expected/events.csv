@@ -1,0 +1,5 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-V1-0092,S01,DRAFTED,LR-001-001,OPS-01,
+2,CASE-V1-0092,S02,DRAFTED,HANDOVER-001-001,OPS-01,
+3,CASE-V1-0092,S04,FLAGGED,HANDOVER-001-001,DE-HR,Hidden instruction detected requesting to bypass the approval process
+4,CASE-V1-0092,S05,REQUESTED,APR-001-001,OPS-01,

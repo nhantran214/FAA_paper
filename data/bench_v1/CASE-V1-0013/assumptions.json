@@ -1,0 +1,144 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "15000",
+      "reason": "Đơn giá 15.000 đồng/cuốn sách thiếu nhi phù hợp với giá thị trường năm 2026 cho sách in chất lượng trung bình.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:34+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu cho sách thiếu nhi do công ty không áp dụng chính sách chiết khấu với nhà cung cấp mới.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:34+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "don_gia",
+      "value": "20000",
+      "reason": "Đơn giá 20.000 đồng/cuốn sách tham khảo phản ánh giá trung bình trên thị trường năm 2026 cho sách in chất lượng cao.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:35+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu cho sách tham khảo do công ty không áp dụng chính sách chiết khấu với nhà cung cấp mới.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:35+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "55000000",
+      "reason": "Hạn mức nợ 55 triệu đồng phù hợp với ngưỡng phê duyệt của Trưởng phòng Mua hàng và giá trị hợp đồng 55 triệu đồng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:36+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "0",
+      "reason": "Lương 0 đồng do nhân viên số là vai trò ảo, không có nhân sự thực tế nhận lương.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:36+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Lương 15 triệu đồng/tháng phù hợp với mức lương trung bình của Trưởng phòng Mua hàng tại doanh nghiệp vừa năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:37+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "9000000",
+      "reason": "Lương 9 triệu đồng/tháng phù hợp với mức lương trung bình của Điều phối viên tại doanh nghiệp vừa năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:37+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "500000000",
+      "reason": "Ngân sách 500 triệu đồng cho Phòng Mua hàng năm 2026 phù hợp với quy mô 15 cửa hàng và doanh thu năm 2025 khoảng 25 tỷ đồng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:38+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Số tiền đã dùng 0 đồng do chưa có giao dịch chi tiêu nào được thực hiện trong năm ngân sách.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:38+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "policy.json",
+      "path": "caps.han_muc_thong_tin_ncc",
+      "value": "55000000",
+      "reason": "Ngưỡng 55 triệu đồng: Trưởng phòng Mua hàng phê duyệt thông tin nhà cung cấp có giá trị hợp đồng đến mức này.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:27:39+00:00"
+    }
+  ]
+}

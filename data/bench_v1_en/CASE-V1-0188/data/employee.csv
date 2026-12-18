@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-IT-01,Nguyen Van A,Information Technology Department,New Employee,,,Probation
+EMP-IT-02,Tran Thi B,Information Technology Department,Head of IT,HEAD-IT,,Active
+EMP-COORD-01,Le Van C,Coordination Department,Coordination Staff,COORD-01,,Active

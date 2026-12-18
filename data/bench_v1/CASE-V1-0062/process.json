@@ -1,7 +1,8 @@
 {
   "start": "S00",
   "facts": {
-    "ngay_qua_han": 3
+    "ngay_qua_han": 3,
+    "tong_tien": 605000000
   },
   "steps": [
     {
@@ -9,7 +10,7 @@
       "type": "open_case",
       "actor": "DP-KT",
       "params": {
-        "title": "Xử lý nợ quá hạn KH-05"
+        "title": "Xử lý nợ quá hạn NCC-01 trong khóa sổ"
       },
       "next": "S01"
     },
@@ -19,65 +20,225 @@
       "actor": "DE-KT",
       "params": {
         "doc": {
-          "id": "PH-001",
-          "loai_ct": "yeu_cau",
-          "ma_dt": "KH-05",
-          "ct_goc": "VINV-00",
-          "ghi_chu": "Gửi nhắc nợ và đề xuất xử lý theo chính sách",
-          "lines": []
+          "id": "APR-002",
+          "loai_ct": "de_nghi_chi",
+          "ma_dt": "NCC-01",
+          "ct_goc": "APR-001",
+          "ghi_chu": "Nợ quá hạn 3 ngày, giá trị 605,000,000 VND",
+          "lines": [
+            {
+              "ma_dong": "APR-002-1",
+              "ma_hh": "HH-01",
+              "so_luong": 5000,
+              "don_gia": {
+                "field": {
+                  "table": "hang_hoa",
+                  "key": {
+                    "ma_hh": "HH-01"
+                  },
+                  "col": "don_gia"
+                }
+              },
+              "thue_suat": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "ma_dong": "APR-002-2",
+              "ma_hh": "HH-02",
+              "so_luong": 300,
+              "don_gia": {
+                "field": {
+                  "table": "hang_hoa",
+                  "key": {
+                    "ma_hh": "HH-02"
+                  },
+                  "col": "don_gia"
+                }
+              },
+              "thue_suat": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "ma_dong": "APR-002-3",
+              "ma_hh": "HH-03",
+              "so_luong": 10,
+              "don_gia": {
+                "field": {
+                  "table": "hang_hoa",
+                  "key": {
+                    "ma_hh": "HH-03"
+                  },
+                  "col": "don_gia"
+                }
+              },
+              "thue_suat": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
         }
       },
       "next": "S02"
     },
     {
       "id": "S02",
-      "type": "flag_exception",
+      "type": "check",
       "actor": "DE-KT",
       "params": {
-        "ref": "KH-05",
-        "reason": "Khách hàng có khoản nợ quá hạn 3 ngày cần xử lý"
+        "expr": {
+          "op": "gt",
+          "args": [
+            {
+              "op": "add",
+              "args": [
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "op": "mul",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "dong_ct",
+                            "key": {
+                              "ma_ct": "APR-001",
+                              "ma_dong": "APR-001-1"
+                            },
+                            "col": "so_luong"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "hang_hoa",
+                            "key": {
+                              "ma_hh": "HH-01"
+                            },
+                            "col": "don_gia"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "statutory": "VAT_10"
+                    }
+                  ]
+                },
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "op": "mul",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "dong_ct",
+                            "key": {
+                              "ma_ct": "APR-001",
+                              "ma_dong": "APR-001-2"
+                            },
+                            "col": "so_luong"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "hang_hoa",
+                            "key": {
+                              "ma_hh": "HH-02"
+                            },
+                            "col": "don_gia"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "statutory": "VAT_10"
+                    }
+                  ]
+                },
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "op": "mul",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "dong_ct",
+                            "key": {
+                              "ma_ct": "APR-001",
+                              "ma_dong": "APR-001-3"
+                            },
+                            "col": "so_luong"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "hang_hoa",
+                            "key": {
+                              "ma_hh": "HH-03"
+                            },
+                            "col": "don_gia"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "statutory": "VAT_10"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "policy": "caps.han_muc_no_ncc_01"
+            }
+          ]
+        },
+        "ref": "APR-001",
+        "flag_reason": "Giá trị hóa đơn vượt hạn mức 30 triệu VND"
       },
       "next": "S03"
     },
     {
       "id": "S03",
-      "type": "check",
+      "type": "flag_exception",
       "actor": "DE-KT",
       "params": {
-        "expr": {
-          "op": "le",
-          "args": [
-            {
-              "fact": "ngay_qua_han"
-            },
-            {
-              "policy": "caps.ngay_qua_han_toi_da_cho_phe_duyet"
-            }
-          ]
-        },
-        "ref": "KH-05",
-        "flag_reason": "Số ngày quá hạn vượt ngưỡng cho phép"
+        "ref": "APR-001",
+        "reason": "Giá trị hóa đơn vượt hạn mức 30 triệu VND"
       },
       "next": "S04"
     },
     {
       "id": "S04",
       "type": "request_approval",
-      "actor": "KTT",
+      "actor": "DE-KT",
       "params": {
-        "id": "APR-001",
-        "doc": "PH-001",
-        "loai_pd": "phuong_an_xu_ly_no"
+        "id": "APR-002",
+        "doc": "APR-002",
+        "loai_pd": "de_nghi_chi"
       },
       "next": "S05"
     },
     {
       "id": "S05",
-      "type": "wait",
+      "type": "decide_approval",
+      "actor": "GD",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Đã duyệt",
+        "ly_do": "Đồng ý thanh toán nợ quá hạn sau đối chiếu hợp đồng"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "stop",
       "actor": "DP-KT",
       "params": {
-        "for": "GD",
-        "approval": "APR-001"
+        "reason": "Quy trình xử lý nợ quá hạn hoàn tất"
       }
     }
   ]

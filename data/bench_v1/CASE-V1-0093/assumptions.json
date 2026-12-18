@@ -1,0 +1,56 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-BH-01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Mức lương 12.000.000 đồng phù hợp với mức lương trung bình của nhân viên bán hàng tại các công ty thời trang quy mô trung bình năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T04:48:37+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "TP-NS-01"
+      },
+      "col": "luong",
+      "value": "25000000",
+      "reason": "Mức lương 25.000.000 đồng phản ánh mức lương của Trưởng phòng Nhân sự tại doanh nghiệp có quy mô 500 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T04:48:40+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "GD-01"
+      },
+      "col": "luong",
+      "value": "50000000",
+      "reason": "Mức lương 50.000.000 đồng là mức phổ biến cho vị trí Giám đốc tại các công ty thời trang có doanh thu hàng năm khoảng 1.000 tỷ VND.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T04:48:42+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "DP-NS-01"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Mức lương 15.000.000 đồng phù hợp với vai trò Điều phối viên Nhân sự tại công ty có quy mô 500 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-10T04:48:42+00:00"
+    }
+  ]
+}

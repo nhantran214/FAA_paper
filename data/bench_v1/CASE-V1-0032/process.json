@@ -1,55 +1,86 @@
 {
   "start": "S00",
   "facts": {
-    "no_days_overdue_CT-25": 30
+    "ngay_kiem_tra": "2026-04-04",
+    "ngay_han": "2026-03-03",
+    "so_ngay_qua_han": 38,
+    "tong_cong_no": 6050000
   },
   "steps": [
     {
       "id": "S00",
       "type": "open_case",
-      "actor": "DP-ANP",
+      "actor": "DP-01",
       "params": {
-        "title": "Khách hàng KH-01 quá hạn thanh toán 30 ngày, yêu cầu xử lý nợ"
+        "title": "Quá hạn thanh toán hóa đơn CT-25 cho KH-01"
       },
       "next": "S01"
     },
     {
       "id": "S01",
       "type": "check",
-      "actor": "DE-KT-ANP",
+      "actor": "DE-KT",
       "params": {
         "expr": {
-          "op": "gt",
+          "op": "lt",
           "args": [
             {
-              "fact": "no_days_overdue_CT-25"
+              "fact": "so_ngay_qua_han"
             },
             30
           ]
         },
-        "ref": "CT-25",
-        "flag_reason": "Hóa đơn CT-25 quá hạn 30 ngày"
+        "ref": "KH-01",
+        "flag_reason": "Khách hàng KH-01 quá hạn 38 ngày",
+        "store": "flagged_customer"
       },
       "next": "S02"
     },
     {
       "id": "S02",
-      "type": "request_approval",
-      "actor": "DE-KT-ANP",
+      "type": "create_document",
+      "actor": "DE-KT",
       "params": {
-        "id": "APR-01",
-        "doc": "CT-25",
-        "loai_pd": "xu_ly_no"
+        "doc": {
+          "id": "YEU-001",
+          "loai_ct": "yeu_cau",
+          "ma_dt": "KH-01",
+          "ct_goc": "CT-25",
+          "ghi_chu": "Yêu cầu xử lý công nợ quá hạn 38 ngày",
+          "lines": []
+        }
       },
       "next": "S03"
     },
     {
       "id": "S03",
-      "type": "wait",
-      "actor": "DP-ANP",
+      "type": "request_approval",
+      "actor": "DE-KT",
       "params": {
-        "for": "KTT-ANP",
-        "approval": "APR-01"
+        "id": "APR-001",
+        "doc": "YEU-001",
+        "loai_pd": "xu_ly_cong_no"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "notify",
+      "actor": "DE-KT",
+      "params": {
+        "ref": "KH-01",
+        "to": "KH-01",
+        "approval": "APR-001"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "wait",
+      "actor": "DP-01",
+      "params": {
+        "for": "GD",
+        "approval": "APR-001"
       }
     }
   ]

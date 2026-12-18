@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-HIST-01,CASE-V1-0068-LS,OFFER-01,offer_letter,DE-HR,HEAD-HR,,Rejected,Does not meet the recruitment requirements

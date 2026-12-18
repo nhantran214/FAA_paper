@@ -1,16 +1,18 @@
-# Kiểm kê phát hiện hàng hóa hư hỏng trong kho
+# Kiểm kê hàng tồn kho phát hiện tài sản hư hỏng và mất
 
-Công ty TNHH Phân phối Minh An là doanh nghiệp chuyên phân phối hàng tiêu dùng nhanh cho các siêu thị và cửa hàng tiện lợi trên toàn quốc, với quy mô 120 nhân viên và 30 cửa hàng bán lẻ, doanh thu hàng năm khoảng 200 tỷ VND. Trong quá trình kiểm kê định kỳ tại kho hàng TP.HCM, phát hiện một lô sản phẩm bột giặt X không khớp số lượng và bị hư hỏng, gây ra tổn thất tài sản và cần xử lý theo quy định nội bộ.
+Công ty TNHH Phân phối An Phát, với quy mô 120 nhân viên, 30 cửa hàng bán lẻ và doanh thu hàng năm 200 tỷ VND, đang thực hiện quy trình kiểm kê hàng tồn kho tại kho hàng trung tâm. Trong đợt kiểm kê, thủ kho phát hiện 400 sản phẩm bột giặt bị thiếu và hư hỏng so với sổ sách ghi là 3.000 gói. Việc xử lý tài sản này cần được kiểm tra và phê duyệt theo quy định, nhưng tỷ lệ chênh lệch vượt quá giới hạn cho phép, khiến quy trình bị dừng chờ phê duyệt.
 
 ## Diễn biến
 
-1. **DP-01** Khởi động trường hợp kiểm kê phát hiện hàng hóa hư hỏng, tạo trường hợp mới với tiêu đề "Kiểm kê phát hiện hàng hóa hư hỏng trong kho".
-2. **THU-KHO-01** Lập biên bản kiểm tra, ghi nhận thiếu 200 sản phẩm và 200 sản phẩm bị hư hỏng, với biên bản có mã **BB-001**.
-3. **DE-KT-01** Kiểm tra dữ liệu, phát hiện sai lệch vượt mức cho phép và ghi nhận cảnh báo về sự thiếu hụt.
-4. **DE-KT-01** Tạo biên bản thanh lý **BB-002**, đề xuất thanh lý 400 sản phẩm bột giặt X với giá trị 6.600.000 đồng (đã bao gồm VAT 10%).
-5. **DE-KT-01** Đề xuất phê duyệt xử lý hàng hóa hư hỏng với mã **APR-001**.
-6. **DP-01** Chờ phê duyệt từ **KTT-01**, hiện đang dừng lại ở bước **S05**.
+1. **DP-01** khởi tạo hồ sơ kiểm kê hàng tồn kho, tạo tiêu đề “Kiểm kê hàng tồn kho phát hiện tài sản hư hỏng và mất”.
+2. **THU-KHO** lập biên bản kiểm tra **BB-001**, ghi nhận 200 gói bột giặt bị hư hỏng.
+3. **THU-KHO** lập biên bản kiểm tra **BB-003**, ghi nhận 200 gói bột giặt bị thiếu.
+4. **DE-KT** kiểm tra và tính toán tỷ lệ chênh lệch giữa tổng số sản phẩm thiếu và hư hỏng (400 gói) so với tồn kho sổ sách (3.000 gói). Tỷ lệ chênh lệch là 13,3%, vượt quá giới hạn 2% cho phép theo quy định.
+5. **DE-KT** ghi nhận lỗi và yêu cầu xác minh nguyên nhân trước khi phê duyệt thanh lý.
+6. **DE-KT** lập biên bản thanh lý **BB-002** cho 200 gói bột giặt bị hư hỏng.
+7. **DE-KT** yêu cầu phê duyệt xử lý hàng hóa hư hỏng qua **APR-001**.
+8. **DP-01** dừng tiến trình, chờ **KTT** phê duyệt **APR-001**. Hiện chưa có phản hồi từ người phê duyệt.
 
 ## Quy định áp dụng
 
-- **KB-AP-01**: Quy trình phê duyệt xử lý hàng hóa hư hỏng yêu cầu duyệt bởi **KTT-01** (Kế toán trưởng) đối với giá trị dưới 10.000.000 đồng và **GD-01** (Giám đốc điều hành) với giá trị trên 10.000.000 đồng. Giá trị hư hỏng tối đa không cần báo cáo là 5.000.000 đồng.
+- **KB-01**: Quy trình xử lý hàng hóa hư hỏng và thiếu hụt: hàng hóa hư hỏng được thanh lý, hàng hóa thiếu phải xác định trách nhiệm và xử lý theo quy định. Việc phê duyệt thanh lý hàng hóa hư hỏng chỉ được thực hiện sau khi kiểm tra và xác nhận chênh lệch không vượt quá 2% tồn kho sổ sách. Người phê duyệt là **KTT** (Kế toán trưởng).

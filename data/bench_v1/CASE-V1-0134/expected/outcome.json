@@ -1,9 +1,16 @@
 {
   "approvals": [
     {
-      "gia_tri": "49500000",
+      "gia_tri": "35750000",
       "id": "APR-001",
-      "loai_pd": "de_nghi_chi",
+      "loai_pd": "de_nghi_xu_ly_hu_hong",
+      "nguoi_duyet": "GD",
+      "trang_thai": "Chờ duyệt"
+    },
+    {
+      "gia_tri": "35750000",
+      "id": "APR-002",
+      "loai_pd": "thanh_ly_tai_san",
       "nguoi_duyet": "GD",
       "trang_thai": "Chờ duyệt"
     }

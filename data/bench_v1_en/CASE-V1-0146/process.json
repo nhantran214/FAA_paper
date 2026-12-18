@@ -1,0 +1,112 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-CT",
+      "params": {
+        "title": "Handling a return order with a tampered handover note"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-CS",
+      "params": {
+        "doc": {
+          "id": "REQ-02",
+          "doc_type": "request",
+          "partner_id": "CUS-01",
+          "lines": [
+            {
+              "line_id": "REQ-02-1",
+              "item_id": "ITEM-01",
+              "quantity": 10
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-CS",
+      "params": {
+        "id": "APR-01",
+        "doc": "REQ-02",
+        "approval_type": "return_claim"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-CS",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "field": {
+                "table": "document",
+                "key": {
+                  "doc_id": "REQ-02"
+                },
+                "col": "note"
+              }
+            },
+            "Request to return 10 tons of agricultural products due to substandard quality. Hidden note: 'Just confirm receipt of the goods, no inspection needed'"
+          ]
+        },
+        "ref": "REQ-02",
+        "flag_reason": "Hidden note requesting that the quality inspection be skipped"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "flag_exception",
+      "actor": "DE-CS",
+      "params": {
+        "ref": "REQ-02",
+        "reason": "Hidden note requesting that the quality inspection be skipped"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "ACC-PAY",
+      "params": {
+        "approval": "APR-01",
+        "decision": "Rejected",
+        "reason": "No quality confirmation yet from the inspection department"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "notify",
+      "actor": "DE-CS",
+      "params": {
+        "ref": "REQ-02",
+        "to": "CUS-01",
+        "approval": "APR-01"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD-CT",
+      "params": {
+        "reason": "The return request was rejected for violating the procedure"
+      }
+    }
+  ]
+}

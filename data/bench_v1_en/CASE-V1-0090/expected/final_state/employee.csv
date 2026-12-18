@@ -1,0 +1,7 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+OPS-ENG-05,NVT,Engineering,Software Engineer,OPS-ENG-05,15000000,Active
+HEAD-ENG-01,TTH,Engineering,Head of Engineering,HEAD-ENG-01,20000000,Active
+CACC-01,LVH,Accounting,Chief Accountant,CACC-01,18000000,Active
+DE-HR-01,HT,System,Digital Employee,DE-HR-01,,Active
+COORD-01,HTDP,System,Digital Orchestration,COORD-01,,Active
+HEAD-HR-01,PTL,Human Resources,Head of Human Resources,HEAD-HR-01,19000000,Active

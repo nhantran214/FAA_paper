@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Le Thi Mai,Legal,Digital Employee,DE-LEG,12000000,Active
+EMP-02,Tran Van Hung,Legal,Head of Legal,HEAD-LEG,18000000,Active
+EMP-03,Nguyen Thi Lan,Director,Executive Director,DIR-01,50000000,Active

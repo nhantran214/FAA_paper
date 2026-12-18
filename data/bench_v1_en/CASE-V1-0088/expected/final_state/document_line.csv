@@ -1,0 +1,3 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+INSP-0426-1,INSP-0426,,System working hours,6450,,,,
+INSP-0426-2,INSP-0426,,Actual working hours,6650,,,,

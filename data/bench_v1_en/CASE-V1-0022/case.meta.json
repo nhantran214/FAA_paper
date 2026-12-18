@@ -1,0 +1,36 @@
+{
+  "case_id": "CASE-V1-0022",
+  "title": "Ordering ballpoint pens under a framework contract - Short delivery of 30 boxes",
+  "industry": "distribution",
+  "department": "purchasing",
+  "process": "framework_calloff",
+  "situation_group": "exception",
+  "situation_tags": [
+    "short_delivery"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "9a59e75b5af5",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 5,
+    "critic_repairs": 0,
+    "run_id": "queue-20261112-111410",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T05:01:19+00:00",
+      "note": "The ballpoint pen unit price of 15,000 VND/box is too low; a standard box of 20 pens should be about 60,000 VND/box, so PAY-MA-2604 and APR-MA-2604 must be recalculated (470 × 60,000 + VAT 10%). The KTT salary of 15 million is low for an enterprise with 150 staff/30 stores, it should be about 30 million. The annual purchasing budget of 500 million is too low for a distributor, it should be in the tens of billions. Add to the story how the 30 missing boxes are handled (make-up delivery or PO adjustment) and remove the sentence about the advance limit in KB-01 if it is not relevant.",
+      "reason": "Unrealistic figures",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
+}

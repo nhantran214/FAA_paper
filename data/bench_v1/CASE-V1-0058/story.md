@@ -8,7 +8,7 @@ Công ty Cổ phần Vận tải Hưng Linh, một doanh nghiệp hoạt động
 2. **DE-KT** lập phiếu kiểm kê (PK-001) ghi nhận 20 xe tải đang sử dụng theo sổ sách.
 3. **THU-KHO** cung cấp phiếu kiểm kê (PK-002) cho thấy chỉ có 18 xe tải thực tế đang trong danh sách sử dụng.
 4. **DE-KT** so sánh số lượng thực tế (18) với sổ sách (20) và phát hiện sai lệch. Hệ thống ghi nhận cảnh báo.
-5. **DE-KT** lập biên bản thanh lý (BB-001) cho 2 xe tải đã được thanh lý.
+5. **DE-KT** đối chiếu và ghi nhận hồ sơ thanh lý (BB-001) cho 2 xe tải đã thanh lý nhưng chưa được cập nhật giảm trên sổ tài sản.
 6. **DE-KT** gửi yêu cầu phê duyệt (APR-001) để điều chỉnh sổ sách.
 7. **KTT** duyệt yêu cầu với lý do xác nhận 2 xe đã thanh lý và đồng ý cập nhật sổ sách.
 8. **DP-KT** kết thúc trường hợp, ghi nhận sai lệch đã được giải trình và sửa chữa.

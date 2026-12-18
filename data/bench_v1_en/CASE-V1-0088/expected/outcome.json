@@ -1,0 +1,37 @@
+{
+  "approvals": [
+    {
+      "amount": "",
+      "id": "APR-DC01",
+      "approval_type": "timesheet_adjustment",
+      "approver": "CACC-01",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Working hours discrepancy exceeds the 3% threshold",
+      "ref": "INSP-0426",
+      "step": "S02"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Working hours discrepancy has been resolved",
+    "step": "S05",
+    "type": "end"
+  },
+  "vars": {
+    "work_hours_difference": "false"
+  }
+}

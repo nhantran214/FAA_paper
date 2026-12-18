@@ -1,0 +1,73 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Rejected"
+      },
+      "desc": "document PRQ-BUD-01: status is 'Rejected'",
+      "id": "document.PRQ-BUD-01.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-BUD-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PRQ-BUD-01: match_result is blank",
+      "id": "document.PRQ-BUD-01.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-BUD-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "36000000"
+      },
+      "desc": "document PRQ-BUD-01: total_amount is '36000000'",
+      "id": "document.PRQ-BUD-01.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-BUD-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Rejected"
+      },
+      "desc": "approval APR-BUD-01: status is 'Rejected'",
+      "id": "approval.APR-BUD-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-BUD-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-BUD-01: approver is 'DIR'",
+      "id": "approval.APR-BUD-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-BUD-01"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-MV,coordinator,,,
+DE-PUR-MV,digital,document,t,
+HEAD-PUR-MV,human,,,supplier_info
+SUP-01,external,,,

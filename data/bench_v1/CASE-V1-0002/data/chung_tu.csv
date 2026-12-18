@@ -1,0 +1,3 @@
+ma_ct,loai_ct,case_id,ma_dt,ct_goc,nguoi_lap,trang_thai,ket_qua,tien_te,thue_vat,tong_tien,ghi_chu
+HD-001,hop_dong,CASE-V1-0002-LS,NCC-01,,DE-MH,Hoàn tất,Khớp,VND,,,Hợp đồng mua giấy in từ Công ty Giấy Thành Tâm
+PLHD-001-CAP-NEW,phu_luc_hop_dong,CASE-V1-0002-LS,NCC-01,HD-001,DE-MH,Hoàn tất,Khớp,VND,,,Phụ lục cập nhật tài khoản ngân hàng cho Công ty Giấy Thành Tâm

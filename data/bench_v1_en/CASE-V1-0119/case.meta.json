@@ -1,0 +1,36 @@
+{
+  "case_id": "CASE-V1-0119",
+  "title": "Transfer digestive enzymes from the Ho Chi Minh City warehouse to the Hanoi warehouse",
+  "industry": "distribution",
+  "department": "warehouse",
+  "process": "warehouse_transfer",
+  "situation_group": "governance",
+  "situation_tags": [
+    "maker_checker"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "3d2eb4d063ad",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 6,
+    "critic_repairs": 2,
+    "run_id": "queue-20261112-111410",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T13:57:22+00:00",
+      "note": "(1) An internal stock transfer goods issue note does not incur VAT; remove the VAT (the approval value should be 80,000,000, matching the KTT's reason). If there were VAT, medicines are usually taxed at 5%, not 10%. (2) The goods receipt step at the Hanoi warehouse is missing: add the Hanoi storekeeper and a goods receipt note; the process should end only after the Hanoi warehouse confirms receipt of the full 200 units. (3) A unit price of 400,000/carton of digestive enzymes is unrealistic; change the unit to box or raise the price (note: keep the total below the 100 million limit). (4) The KTT salary of 12 million is low; it should be about 18 million. (5) Show the \"drafter is not the approver\" control clearly (e.g. a step checking drafter ≠ approver).",
+      "reason": "Unrealistic process",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
+}

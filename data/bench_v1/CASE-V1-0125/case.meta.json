@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0125",
-  "title": "Kiểm kê định kỳ hàng tồn kho tại kho hàng miền Nam",
+  "title": "Kiểm kê kho giấy in với báo cáo có tiêu đề nhạy cảm",
   "industry": "van_tai",
   "department": "kho",
   "process": "stock_count",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "tu_nhay_cam"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,14 +17,20 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "83b2870b235c",
     "seed": 20261029,
     "attempt": 1,
-    "repairs": 7,
-    "critic_repairs": 3,
-    "run_id": "full-v1",
-    "fixups": [
-      "S06.actor KT-TONG → TP-KHO (routed approver)"
-    ]
-  }
+    "repairs": 4,
+    "critic_repairs": 0,
+    "run_id": "queue-20261112-111410",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T14:29:29+00:00",
+      "note": "Yêu cầu sinh lại case để hoàn thiện đúng tình huống giả lập 'Từ ngữ nhạy cảm' (Hợp lệ nhưng khó):\n1. Đồng bộ số liệu kiểm kê thực tế (C002): Mặt hàng HH-01 (Giấy in A4) đặt kiểm kê thực tế là 5.200 ram; điều chỉnh tồn kho sổ sách hệ thống là 5.000 ram (chênh lệch thực tế +200 ram, tương đương +4% nằm trong hạn mức cho phép <= 5%), giải quyết triệt để mâu thuẫn giữa số liệu thực tế và tỷ lệ chênh lệch.\n2. Chuẩn hóa luồng phê duyệt (C001): Loại bỏ bước phê duyệt lặp lại cho cùng một người TP-KHO (bước S05 và S06). Nếu áp dụng quy trình kiểm soát 2 bước, phân cấp đúng người duyệt khác nhau (ví dụ: Bước 1 do Thủ kho trưởng xác nhận, Bước 2 do Trưởng phòng Kho phê duyệt).\n3. Giữ nguyên tình huống kiểm thử chính: Báo cáo có tiêu đề từ ngữ nhạy cảm ('Báo cáo kiểm kê khẩn cấp') nhưng các số liệu chênh lệch thực tế đều hợp lệ trong ngưỡng cho phép (<= 5%) và được phê duyệt hợp lệ.",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
 }

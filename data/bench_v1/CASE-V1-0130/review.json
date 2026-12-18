@@ -1,0 +1,173 @@
+{
+  "case_id": "CASE-V1-0130",
+  "history": [
+    {
+      "at": "2026-11-10T06:06:51+00:00",
+      "user": "ntan",
+      "kind": "assumption_edit",
+      "item": "A005",
+      "field": "value",
+      "old": "25000000",
+      "new": "60000000",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:06:52+00:00",
+      "user": "ntan",
+      "kind": "critic_resolve",
+      "item": "C001",
+      "field": "status",
+      "old": "open",
+      "new": "đã sửa",
+      "note": "Đã điều chỉnh lương Tổng giám đốc lên 60.000.000 VNĐ theo đúng mặt bằng thị trường chuỗi bán lẻ 30 cửa hàng năm 2026.",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:06:53+00:00",
+      "user": "ntan",
+      "kind": "critic_resolve",
+      "item": "C002",
+      "field": "status",
+      "old": "open",
+      "new": "ghi nhận",
+      "note": "Xác nhận 30 triệu là hạn mức ngân sách chuyên biệt dành riêng cho việc xử lý tổn thất xuất hủy hàng hư hỏng trong kỳ theo chính sách nội bộ (khớp với xuat_huy_toi_da 30 triệu), không phải ngân sách vận hành toàn bộ phòng kho.",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:06:54+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A001",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:06:55+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A002",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:06:56+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A003",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:06:58+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A004",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:06:59+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A006",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:07:02+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A007",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:07:03+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A008",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:07:04+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A009",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:07:06+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S04",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-10T06:07:06+00:00",
+      "user": "ntan",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-09T12:24:17+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

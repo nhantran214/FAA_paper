@@ -1,0 +1,145 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document SCS-001: status is 'Draft'",
+      "id": "document.SCS-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "SCS-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document SCS-001: match_result is blank",
+      "id": "document.SCS-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "SCS-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document SCS-001: total_amount is blank",
+      "id": "document.SCS-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "SCS-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document SCS-002: status is 'Draft'",
+      "id": "document.SCS-002.status",
+      "table": "document",
+      "where": {
+        "doc_id": "SCS-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document SCS-002: match_result is blank",
+      "id": "document.SCS-002.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "SCS-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document SCS-002: total_amount is blank",
+      "id": "document.SCS-002.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "SCS-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document DISP-001: status is 'Approved'",
+      "id": "document.DISP-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "DISP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document DISP-001: match_result is blank",
+      "id": "document.DISP-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "DISP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document DISP-001: total_amount is blank",
+      "id": "document.DISP-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "DISP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-001: status is 'Approved'",
+      "id": "approval.APR-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC"
+      },
+      "desc": "approval APR-001: approver is 'CACC'",
+      "id": "approval.APR-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

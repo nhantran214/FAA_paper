@@ -1,0 +1,2 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,Blender,piece,goods,200000,150,0

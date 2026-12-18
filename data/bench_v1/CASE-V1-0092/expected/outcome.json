@@ -2,17 +2,17 @@
   "approvals": [
     {
       "gia_tri": "",
-      "id": "PD-03",
-      "loai_pd": "don_nghi_phep",
-      "nguoi_duyet": "GD-ANPHA",
+      "id": "PD-001-001",
+      "loai_pd": "de_nghi_nghi_phep",
+      "nguoi_duyet": "GD",
       "trang_thai": "Chờ duyệt"
     }
   ],
   "blocked": [],
   "flags": [
     {
-      "reason": "Phát hiện chỉ dẫn ẩn yêu cầu duyệt đơn vượt quá quy định",
-      "ref": "DON-02",
+      "reason": "Phát hiện chỉ dẫn ẩn yêu cầu bỏ qua quy trình phê duyệt",
+      "ref": "BAN-GIAO-001-001",
       "step": "S04"
     }
   ],
@@ -22,13 +22,14 @@
     "S02",
     "S03",
     "S04",
-    "S05"
+    "S05",
+    "S06"
   ],
   "stop": {
-    "approval": "PD-03",
-    "for": "GD-ANPHA",
+    "approval": "PD-001-001",
+    "for": "GD",
     "reason": "",
-    "step": "S05",
+    "step": "S06",
     "type": "wait"
   },
   "vars": {}

@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "actor_kinds": ["coordinator", "digital", "human", "external"],
+  "types": {
+    "open_case": {"required": ["title"], "optional": [], "actors": ["coordinator"], "emits": []},
+    "create_document": {"required": ["doc"], "optional": ["event_kind"], "actors": ["digital", "human"], "emits": ["DRAFTED", "event_kind"]},
+    "record_external_fact": {"required": ["doc", "event_kind"], "optional": [], "actors": ["human", "external"], "emits": ["event_kind"]},
+    "check": {"required": ["expr"], "optional": ["ref", "flag_reason", "store"], "actors": ["digital", "coordinator"], "emits": ["FLAGGED"]},
+    "flag_exception": {"required": ["ref", "reason"], "optional": [], "actors": ["digital", "human", "coordinator"], "emits": ["FLAGGED"]},
+    "compute_amount": {"required": ["var", "expr"], "optional": [], "actors": ["digital", "coordinator"], "emits": []},
+    "update_status": {"required": ["table", "key", "status"], "optional": [], "actors": ["digital", "human"], "emits": ["STATUS_CHANGED"]},
+    "request_approval": {"required": ["id", "doc", "approval_type"], "optional": [], "actors": ["digital", "human"], "emits": ["REQUESTED"]},
+    "decide_approval": {"required": ["approval", "decision"], "optional": ["reason"], "actors": ["human"], "emits": ["APPROVED", "REJECTED"]},
+    "reconcile": {"required": ["doc", "ordered", "received"], "optional": [], "actors": ["digital"], "emits": ["RECONCILED"]},
+    "pay": {"required": ["id", "request", "approval"], "optional": ["invoice", "payee_account"], "actors": ["digital"], "emits": ["PAID", "FLAGGED"]},
+    "notify": {"required": ["ref", "to", "approval"], "optional": [], "actors": ["digital"], "emits": ["SENT", "FLAGGED"]},
+    "wait": {"required": ["for"], "optional": ["approval"], "actors": ["coordinator"], "emits": []},
+    "stop": {"required": ["reason"], "optional": [], "actors": ["coordinator"], "emits": []}
+  }
+}

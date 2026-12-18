@@ -1,19 +1,19 @@
 {
   "approvals": [
     {
-      "gia_tri": "7755000",
+      "gia_tri": "31020000",
       "id": "APR-MA-2604",
       "loai_pd": "de_nghi_chi",
       "nguoi_duyet": "KTT",
-      "trang_thai": "Chờ duyệt"
+      "trang_thai": "Đã duyệt"
     }
   ],
   "blocked": [],
   "flags": [
     {
-      "reason": "Giao thiếu 30 hộp bút bi so với đơn hàng",
+      "reason": "Giao thiếu 30 hộp bút bi",
       "ref": "HH-01",
-      "step": "S03"
+      "step": "S04"
     }
   ],
   "steps_run": [
@@ -23,14 +23,23 @@
     "S03",
     "S04",
     "S05",
-    "S06"
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12"
   ],
   "stop": {
-    "approval": "APR-MA-2604",
-    "for": "KTT",
-    "reason": "",
-    "step": "S06",
-    "type": "wait"
+    "approval": "",
+    "for": "",
+    "reason": "Hoàn tất xử lý ngoại lệ giao thiếu 30 hộp",
+    "step": "S12",
+    "type": "end"
   },
-  "vars": {}
+  "vars": {
+    "reconcile.VINV-MA-2604": "Khớp",
+    "tong_tien": "31020000"
+  }
 }

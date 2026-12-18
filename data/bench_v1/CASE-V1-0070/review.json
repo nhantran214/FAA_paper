@@ -1,0 +1,161 @@
+{
+  "case_id": "CASE-V1-0070",
+  "history": [
+    {
+      "at": "2026-11-06T10:31:27+00:00",
+      "user": "ntan",
+      "kind": "assumption_edit",
+      "item": "A002",
+      "field": "value",
+      "old": "15000000",
+      "new": "25000000",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:27+00:00",
+      "user": "ntan",
+      "kind": "assumption_edit",
+      "item": "A003",
+      "field": "value",
+      "old": "25000000",
+      "new": "50000000",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:27+00:00",
+      "user": "ntan",
+      "kind": "critic_resolve",
+      "item": "C001",
+      "field": "status",
+      "old": "open",
+      "new": "đã sửa",
+      "note": "Đã điều chỉnh lương Giám đốc công ty lên 50.000.000 VNĐ theo đúng mặt bằng thị trường CNTT TP.HCM năm 2026.",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:27+00:00",
+      "user": "ntan",
+      "kind": "critic_resolve",
+      "item": "C002",
+      "field": "status",
+      "old": "open",
+      "new": "đã sửa",
+      "note": "Đã điều chỉnh lương Trưởng phòng Nhân sự lên 25.000.000 VNĐ theo đúng mặt bằng thị trường CNTT TP.HCM năm 2026.",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:27+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A001",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:27+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A004",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:28+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A005",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:28+00:00",
+      "user": "ntan",
+      "kind": "assumption_approve",
+      "item": "A006",
+      "field": "status",
+      "old": "unreviewed",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:28+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S03",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:28+00:00",
+      "user": "ntan",
+      "kind": "decision",
+      "item": "G:S06",
+      "field": "decision",
+      "old": "Đã duyệt",
+      "new": "Đã duyệt",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-11-06T10:31:28+00:00",
+      "user": "ntan",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "in_review",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 1
+    },
+    {
+      "at": "2026-12-07T06:29:04+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    },
+    {
+      "at": "2026-12-07T06:30:12+00:00",
+      "user": "huyen",
+      "kind": "verdict",
+      "item": "verdict",
+      "field": "approve",
+      "old": "approved",
+      "new": "approved",
+      "note": "",
+      "applied": true,
+      "pass": 2
+    }
+  ]
+}

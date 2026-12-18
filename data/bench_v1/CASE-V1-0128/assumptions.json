@@ -1,0 +1,125 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-BG"
+      },
+      "col": "don_gia",
+      "value": "2000",
+      "reason": "Đơn giá 2.000 VND/gói bột giặt phù hợp với giá vốn trung bình của sản phẩm tiêu dùng nhanh năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:03+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-BG"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu cho sản phẩm này do công ty không áp dụng chính sách chiết khấu cho hàng hóa tiêu dùng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:08+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-KTT"
+      },
+      "col": "luong",
+      "value": "25000000",
+      "reason": "Lương KTT là 25.000.000 VND/tháng phù hợp với vai trò kế toán trưởng tại công ty có quy mô 120 nhân viên và 30 cửa hàng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:09+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-DE"
+      },
+      "col": "luong",
+      "value": "0",
+      "reason": "Digital Employee không có lương do là nhân sự ảo, không nhận thù lao.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:11+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-TK"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Lương thủ kho 15.000.000 VND/tháng phù hợp với vai trò tại công ty có quy mô 120 nhân viên.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:20+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-DP"
+      },
+      "col": "luong",
+      "value": "0",
+      "reason": "Điều phối không có lương do là nhân sự ảo, không nhận thù lao.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:23+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-TP"
+      },
+      "col": "luong",
+      "value": "28000000",
+      "reason": "Lương tổng kế toán 28.000.000 VND/tháng phù hợp với vai trò quản lý kế toán tại công ty có quy mô 120 nhân viên.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:32+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "policy.json",
+      "path": "caps.han_muc_tai_san_hu_hong",
+      "value": "5000000",
+      "reason": "Ngưỡng 5.000.000 VND là giới hạn phê duyệt xử lý tài sản hư hỏng theo chính sách công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:39+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "tolerances.ty_le_chenh_lech",
+      "value": "0.02",
+      "reason": "Tỷ lệ dung sai 2% là ngưỡng cho phép chênh lệch tồn kho theo quy định kiểm soát nội bộ.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:40+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "process.json",
+      "path": "facts.ty_le_chenh_lech",
+      "value": "0.1333333333333333",
+      "reason": "Tỷ lệ chênh lệch 13,3% được tính từ (200 thiếu + 200 hư hỏng)/3.000 tồn kho sổ sách.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:46:42+00:00"
+    }
+  ]
+}

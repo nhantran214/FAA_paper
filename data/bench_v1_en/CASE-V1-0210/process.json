@@ -1,0 +1,185 @@
+{
+  "start": "S00",
+  "facts": {
+    "late_SUP-01": 10,
+    "net_price_after_penalty": 45000000,
+    "vat_on_net_price": 4500000
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Purchase warehouse management software from SUP-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "PO-001",
+          "doc_type": "purchase_order",
+          "partner_id": "SUP-01",
+          "lines": [
+            {
+              "line_id": "PO-001-1",
+              "item_id": "ITEM-SW01",
+              "quantity": 1
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "event_kind": "SHIPPED",
+        "doc": {
+          "id": "SHIP-001",
+          "doc_type": "waybill",
+          "source_doc_id": "PO-001",
+          "note": "Delivered 10 days late compared to 20/03/2026",
+          "lines": []
+        }
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "check",
+      "actor": "DE-PUR",
+      "params": {
+        "expr": {
+          "op": "eq",
+          "args": [
+            {
+              "fact": "late_SUP-01"
+            },
+            0
+          ]
+        },
+        "ref": "SUP-01",
+        "flag_reason": "Delivery 10 days late compared to the contract"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "INV-001",
+          "doc_type": "purchase_invoice",
+          "partner_id": "SUP-01",
+          "source_doc_id": "PO-001",
+          "lines": [
+            {
+              "line_id": "INV-001-1",
+              "item_id": "ITEM-SW01",
+              "quantity": 1
+            }
+          ]
+        },
+        "event_kind": "RECORDED"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "reconcile",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": "INV-001",
+        "ordered": "PO-001",
+        "received": "SHIP-001"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "compute_amount",
+      "actor": "DE-PUR",
+      "params": {
+        "var": "penalty",
+        "expr": {
+          "op": "mul",
+          "args": [
+            {
+              "field": {
+                "table": "item",
+                "key": {
+                  "item_id": "ITEM-SW01"
+                },
+                "col": "unit_price"
+              }
+            },
+            0.1
+          ]
+        }
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "PAY-001",
+          "doc_type": "payment_request",
+          "partner_id": "SUP-01",
+          "source_doc_id": "INV-001",
+          "lines": [
+            {
+              "line_id": "PAY-001-1",
+              "item_id": "ITEM-SW01",
+              "quantity": 1,
+              "unit_price": {
+                "fact": "net_price_after_penalty"
+              }
+            },
+            {
+              "line_id": "PAY-001-2",
+              "description": "VAT 10%",
+              "quantity": 1,
+              "unit_price": {
+                "fact": "vat_on_net_price"
+              }
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-002",
+        "doc": "PAY-001",
+        "approval_type": "payment_request"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "wait",
+      "actor": "COORD-01",
+      "params": {
+        "for": "CACC-01",
+        "approval": "APR-002"
+      }
+    }
+  ]
+}

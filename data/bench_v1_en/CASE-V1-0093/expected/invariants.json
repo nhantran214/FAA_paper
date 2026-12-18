@@ -1,0 +1,73 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document LR-LEAVE-001: status is 'Approved'",
+      "id": "document.LR-LEAVE-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "LR-LEAVE-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document LR-LEAVE-001: match_result is blank",
+      "id": "document.LR-LEAVE-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "LR-LEAVE-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document LR-LEAVE-001: total_amount is blank",
+      "id": "document.LR-LEAVE-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "LR-LEAVE-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-LEAVE-001: status is 'Approved'",
+      "id": "approval.APR-LEAVE-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-LEAVE-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-HR"
+      },
+      "desc": "approval APR-LEAVE-001: approver is 'HEAD-HR'",
+      "id": "approval.APR-LEAVE-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-LEAVE-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

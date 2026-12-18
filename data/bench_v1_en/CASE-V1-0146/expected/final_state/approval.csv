@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-01,CASE-V1-0146,REQ-02,return_claim,DE-CS,ACC-PAY,,Rejected,No quality confirmation yet from the inspection department

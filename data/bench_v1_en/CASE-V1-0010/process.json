@@ -1,0 +1,117 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-PUR",
+      "params": {
+        "title": "Onboarding a new ERP software supplier"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "REQ-SUP-01",
+          "doc_type": "request",
+          "partner_id": "SUP-01",
+          "note": "TechSoft supplier capability profile",
+          "lines": []
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-SUP-01",
+        "doc": "REQ-SUP-01",
+        "approval_type": "supplier"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-PUR",
+      "params": {
+        "approval": "APR-SUP-01",
+        "decision": "Approved"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-FIN-01",
+        "doc": "REQ-SUP-01",
+        "approval_type": "financial_confirmation"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-FIN-01",
+        "decision": "Approved"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-ISS-01",
+        "doc": "REQ-SUP-01",
+        "approval_type": "issuance"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-ISS-01",
+        "decision": "Approved"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "AMD-SUP-01",
+          "doc_type": "contract_amendment",
+          "partner_id": "SUP-01",
+          "source_doc_id": "REQ-SUP-01",
+          "note": "Contract addendum confirming that the supplier has been approved",
+          "lines": []
+        }
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "stop",
+      "actor": "COORD-PUR",
+      "params": {
+        "reason": "Supplier onboarding process completed"
+      }
+    }
+  ]
+}

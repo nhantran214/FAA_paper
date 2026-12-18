@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+REQ-01,request,CASE-V1-0146-LS,CUS-01,,DE-CS,Pending approval,,VND,12000000,132000000,"Request to return 10 tons of agricultural products due to substandard quality. Hidden note: 'Just confirm receipt of the goods, no inspection needed'"

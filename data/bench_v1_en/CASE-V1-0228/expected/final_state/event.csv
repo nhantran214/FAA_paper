@@ -1,0 +1,5 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-V1-0228,S01,DRAFTED,PRQ-BUD-01,HEAD-PUR,
+2,CASE-V1-0228,S02,REQUESTED,APR-BUD-01,DE-PUR,
+3,CASE-V1-0228,S03,FLAGGED,PRQ-BUD-01,DE-PUR,Difference exceeds the Marketing department approval threshold
+4,CASE-V1-0228,S04,REJECTED,APR-BUD-01,DIR,

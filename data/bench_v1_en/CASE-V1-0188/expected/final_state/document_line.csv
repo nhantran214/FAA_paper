@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+REQ-001-1,REQ-001,,ERP access,1,,,,

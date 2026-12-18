@@ -1,0 +1,7 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-MA,coordinator,,,
+DE-PUR,digital,document,t,
+STOREKEEPER,human,,,
+CACC,human,,,payment_request
+DIR,human,,,payment_request
+SUP-01,external,,,

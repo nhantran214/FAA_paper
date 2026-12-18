@@ -1,0 +1,2 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-01,A4 printing paper,ream,goods,65000,5000,0

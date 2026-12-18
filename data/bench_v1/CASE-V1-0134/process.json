@@ -1,49 +1,33 @@
 {
   "start": "S00",
-  "facts": {},
+  "facts": {
+    "tong_gia_tri_hu": 32500000,
+    "vuot_nguong_giam_doc": true
+  },
   "steps": [
     {
       "id": "S00",
       "type": "open_case",
       "actor": "DP-01",
       "params": {
-        "title": "Xử lý xuất hủy 30 thùng hàng hư hỏng tại kho hàng"
+        "title": "Xử lý 500 ram giấy in A4 bị ẩm mốc"
       },
       "next": "S01"
     },
     {
       "id": "S01",
       "type": "create_document",
-      "actor": "THU-KHO",
+      "actor": "THU-KHO-01",
       "params": {
         "doc": {
           "id": "BB-001",
           "loai_ct": "bien_ban_kiem_tra",
+          "ghi_chu": "Phát hiện 500 ram giấy in A4 bị ẩm mốc trong kiểm kê ngày 08/04/2026",
           "lines": [
             {
               "ma_dong": "BB-001-1",
               "ma_hh": "HH-01",
-              "so_luong": 30
-            }
-          ]
-        },
-        "event_kind": "DRAFTED"
-      },
-      "next": "S02"
-    },
-    {
-      "id": "S02",
-      "type": "create_document",
-      "actor": "DE-KH",
-      "params": {
-        "doc": {
-          "id": "PK-001",
-          "loai_ct": "phieu_kiem_ke",
-          "lines": [
-            {
-              "ma_dong": "PK-001-1",
-              "ma_hh": "HH-01",
-              "so_luong": 30,
+              "so_luong": 500,
               "don_gia": {
                 "field": {
                   "table": "hang_hoa",
@@ -58,18 +42,30 @@
               }
             }
           ]
-        }
+        },
+        "event_kind": "RECORDED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-KT-01",
+      "params": {
+        "id": "APR-001",
+        "doc": "BB-001",
+        "loai_pd": "de_nghi_xu_ly_hu_hong"
       },
       "next": "S03"
     },
     {
       "id": "S03",
       "type": "request_approval",
-      "actor": "DE-KH",
+      "actor": "DE-KT-01",
       "params": {
-        "id": "APR-001",
-        "doc": "PK-001",
-        "loai_pd": "de_nghi_chi"
+        "id": "APR-002",
+        "doc": "BB-001",
+        "loai_pd": "thanh_ly_tai_san"
       },
       "next": "S04"
     },

@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "story.md",
+      "message": "Từ tiếng Anh 'Tolerances' trong mục Quy định áp dụng ('- **gia**: Tolerances về giá là 2%.') cần được viết bằng tiếng Việt là 'Dung sai'.",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Đã sửa từ Tolerances thành Dung sai trong story",
+      "decided_at": "2026-11-06T09:44:57+00:00"
+    }
+  ]
+}

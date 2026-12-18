@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+SCS-001,stock_count_sheet,CASE-V1-0125,,,DE-ACC,Approved,,VND,0,338000000,Periodic stocktaking of the Hanoi warehouse
+SCS-REPORT-001,stock_count_sheet,CASE-V1-0125,,,DE-ACC,Approved,,VND,,,Urgent stocktaking report

@@ -1,0 +1,4 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+SCS-001-1,SCS-001,ITEM-01,,20,,,,
+SCS-002-1,SCS-002,ITEM-01,,18,,,,
+DISP-001-1,DISP-001,ITEM-01,,2,,,,

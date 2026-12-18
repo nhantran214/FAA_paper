@@ -1,0 +1,51 @@
+{
+  "approvals": [
+    {
+      "amount": "80000000",
+      "id": "APR-001",
+      "approval_type": "payment_request",
+      "approver": "CFO",
+      "status": "Rejected"
+    },
+    {
+      "amount": "80000000",
+      "id": "APR-002",
+      "approval_type": "budget_supplement",
+      "approver": "CFO",
+      "status": "Pending approval"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Exceeds the Marketing budget for 2026",
+      "ref": "BUD-MKT-2026",
+      "step": "S03"
+    },
+    {
+      "reason": "Exceeds the Marketing budget for 2026",
+      "ref": "BUD-MKT-2026",
+      "step": "S05"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "stop": {
+    "approval": "APR-002",
+    "for": "CFO",
+    "reason": "",
+    "step": "S07",
+    "type": "wait"
+  },
+  "vars": {
+    "remaining_budget": "false"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "contract_termination_request",
+      "maker_checker": false,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-LEG"
+        }
+      ]
+    },
+    {
+      "approval_type": "contract_termination_application",
+      "maker_checker": false,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "DIR-01"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

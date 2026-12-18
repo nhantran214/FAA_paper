@@ -1,0 +1,3 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+OFFER-01,offer_letter,CASE-V1-0068-LS,TX-01,,DE-HR,Pending approval,,VND,,,
+REQ-01,request,CASE-V1-0068-LS,TX-01,OFFER-01,DE-HR,Pending approval,,VND,,,Review a 2-year probation contract for TX-01

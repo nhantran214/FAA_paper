@@ -1,0 +1,17 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "it_support_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-IT"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

@@ -1,0 +1,17 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "access_grant_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-IT"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

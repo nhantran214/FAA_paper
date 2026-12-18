@@ -1,0 +1,5 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-HR,digital,document,t,
+HEAD-HR,human,,,
+CACC-01,human,,,timesheet_adjustment

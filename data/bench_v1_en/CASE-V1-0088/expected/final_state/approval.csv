@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-DC01,CASE-V1-0088,INSP-0426,timesheet_adjustment,DE-HR,CACC-01,,Approved,Agree to the adjustment after cross-checking

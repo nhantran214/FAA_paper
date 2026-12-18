@@ -1,0 +1,24 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "story.md",
+      "message": "Chức danh 'Tổng phòng Nhân sự' không tồn tại trong thuật ngữ doanh nghiệp Việt Nam và mâu thuẫn với chức danh 'Giám đốc nhân sự' của TP-NS trong data/nhan_su.csv; nên sửa thành 'Trưởng phòng Nhân sự' hoặc 'Giám đốc nhân sự'.",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "Đã sửa cụm từ \"Tổng phòng Nhân sự\" thành \"Giám đốc nhân sự\" trong Câu chuyện.",
+      "decided_at": "2026-11-20T11:36:35+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "warn",
+      "file": "kb",
+      "message": "Cụm từ 'Tổng phòng Nhân sự' trong KB-01.md dùng sai thuật ngữ chức danh doanh nghiệp Việt Nam, cần sửa thành 'Trưởng phòng Nhân sự' hoặc 'Giám đốc nhân sự'.",
+      "status": "ghi nhận",
+      "reviewer": "mhuyen",
+      "comment": "Lỗi đánh máy nhỏ cụm từ \"Tổng phòng Nhân sự\" trong KB-01, không ảnh hưởng logic nghiệp vụ hay quy trình.",
+      "decided_at": "2026-11-20T11:36:55+00:00"
+    }
+  ]
+}

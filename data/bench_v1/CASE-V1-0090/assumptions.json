@@ -1,0 +1,76 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-KT-05"
+      },
+      "col": "luong",
+      "value": "15000000",
+      "reason": "Mức lương 15.000.000 đồng/tháng phù hợp với mức lương kỹ sư phần mềm tại TP.HCM năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:42:18+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "TP-KT-01"
+      },
+      "col": "luong",
+      "value": "20000000",
+      "reason": "Mức lương 20.000.000 đồng/tháng cho trưởng phòng kỹ thuật tại công ty 500 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:42:18+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "KTT-01"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Mức lương 18.000.000 đồng/tháng cho kế toán trưởng tại công ty phần mềm quy mô trung bình năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:42:18+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "TP-NS-01"
+      },
+      "col": "luong",
+      "value": "19000000",
+      "reason": "Mức lương 19.000.000 đồng/tháng cho trưởng phòng nhân sự tại công ty 500 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:42:18+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "process.json",
+      "path": "facts.so_ngay_phep_con_lai_NV-KT-05",
+      "value": "15",
+      "reason": "Số ngày phép còn lại 15 ngày: theo quy định 12 ngày phép năm và đã nghỉ 3 ngày trước đó.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:42:18+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "process.json",
+      "path": "steps[4].params.expr.args[1]",
+      "value": "5",
+      "reason": "Số ngày nghỉ 5 ngày: nhân viên đề nghị nghỉ phép năm 5 ngày theo chính sách công ty.",
+      "status": "approved",
+      "reviewer": "ntan",
+      "decided_at": "2026-11-06T10:42:18+00:00"
+    }
+  ]
+}

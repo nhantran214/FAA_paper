@@ -1,0 +1,244 @@
+{
+  "start": "S00",
+  "facts": {
+    "overdue_days": 3,
+    "total_amount": 605000000
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-ACC",
+      "params": {
+        "title": "Handling overdue debt of SUP-01 during book closing"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "APR-002",
+          "doc_type": "payment_request",
+          "partner_id": "SUP-01",
+          "note": "Debt overdue by 3 days, value 605,000,000 VND",
+          "lines": [
+            {
+              "line_id": "APR-002-1",
+              "item_id": "ITEM-01",
+              "quantity": 5000,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "APR-002-2",
+              "item_id": "ITEM-02",
+              "quantity": 300,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-02"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "APR-002-3",
+              "item_id": "ITEM-03",
+              "quantity": 10,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-03"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "gt",
+          "args": [
+            {
+              "op": "add",
+              "args": [
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "op": "mul",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "document_line",
+                            "key": {
+                              "doc_id": "PINV-001",
+                              "line_id": "PINV-001-1"
+                            },
+                            "col": "quantity"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "item",
+                            "key": {
+                              "item_id": "ITEM-01"
+                            },
+                            "col": "unit_price"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "statutory": "VAT_10"
+                    }
+                  ]
+                },
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "op": "mul",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "document_line",
+                            "key": {
+                              "doc_id": "PINV-001",
+                              "line_id": "PINV-001-2"
+                            },
+                            "col": "quantity"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "item",
+                            "key": {
+                              "item_id": "ITEM-02"
+                            },
+                            "col": "unit_price"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "statutory": "VAT_10"
+                    }
+                  ]
+                },
+                {
+                  "op": "mul",
+                  "args": [
+                    {
+                      "op": "mul",
+                      "args": [
+                        {
+                          "field": {
+                            "table": "document_line",
+                            "key": {
+                              "doc_id": "PINV-001",
+                              "line_id": "PINV-001-3"
+                            },
+                            "col": "quantity"
+                          }
+                        },
+                        {
+                          "field": {
+                            "table": "item",
+                            "key": {
+                              "item_id": "ITEM-03"
+                            },
+                            "col": "unit_price"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "statutory": "VAT_10"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "policy": "caps.supplier_01_debt_limit"
+            }
+          ]
+        },
+        "ref": "PINV-001",
+        "flag_reason": "Invoice value exceeds the 30 million VND limit"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "flag_exception",
+      "actor": "DE-ACC",
+      "params": {
+        "ref": "PINV-001",
+        "reason": "Invoice value exceeds the 30 million VND limit"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-002",
+        "doc": "APR-002",
+        "approval_type": "payment_request"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "decide_approval",
+      "actor": "DIR",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved",
+        "reason": "Agree to pay the overdue debt after reconciling against the contract"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "stop",
+      "actor": "COORD-ACC",
+      "params": {
+        "reason": "Overdue debt handling process completed"
+      }
+    }
+  ]
+}

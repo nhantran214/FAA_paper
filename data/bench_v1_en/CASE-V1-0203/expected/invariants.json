@@ -1,0 +1,73 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document REQ-IT-001: status is 'Approved'",
+      "id": "document.REQ-IT-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-IT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document REQ-IT-001: match_result is blank",
+      "id": "document.REQ-IT-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-IT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document REQ-IT-001: total_amount is blank",
+      "id": "document.REQ-IT-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "REQ-IT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-IT-001: status is 'Approved'",
+      "id": "approval.APR-IT-001.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-IT-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-IT"
+      },
+      "desc": "approval APR-IT-001: approver is 'HEAD-IT'",
+      "id": "approval.APR-IT-001.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-IT-001"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

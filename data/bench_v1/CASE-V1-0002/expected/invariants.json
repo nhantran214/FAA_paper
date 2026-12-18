@@ -3,13 +3,85 @@
     {
       "assert": {
         "col": "trang_thai",
-        "eq": "Đã duyệt"
+        "eq": "Hoàn tất"
       },
-      "desc": "chung_tu PLHD-001: trang_thai is 'Đã duyệt'",
-      "id": "chung_tu.PLHD-001.trang_thai",
+      "desc": "chung_tu HD-001: trang_thai is 'Hoàn tất'",
+      "id": "chung_tu.HD-001.trang_thai",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PLHD-001"
+        "ma_ct": "HD-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "ket_qua",
+        "eq": "Khớp"
+      },
+      "desc": "chung_tu HD-001: ket_qua is 'Khớp'",
+      "id": "chung_tu.HD-001.ket_qua",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "HD-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "tong_tien",
+        "is_blank": true
+      },
+      "desc": "chung_tu HD-001: tong_tien is blank",
+      "id": "chung_tu.HD-001.tong_tien",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "HD-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "trang_thai",
+        "eq": "Hoàn tất"
+      },
+      "desc": "chung_tu PLHD-001-CAP-NEW: trang_thai is 'Hoàn tất'",
+      "id": "chung_tu.PLHD-001-CAP-NEW.trang_thai",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "PLHD-001-CAP-NEW"
+      }
+    },
+    {
+      "assert": {
+        "col": "ket_qua",
+        "eq": "Khớp"
+      },
+      "desc": "chung_tu PLHD-001-CAP-NEW: ket_qua is 'Khớp'",
+      "id": "chung_tu.PLHD-001-CAP-NEW.ket_qua",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "PLHD-001-CAP-NEW"
+      }
+    },
+    {
+      "assert": {
+        "col": "tong_tien",
+        "is_blank": true
+      },
+      "desc": "chung_tu PLHD-001-CAP-NEW: tong_tien is blank",
+      "id": "chung_tu.PLHD-001-CAP-NEW.tong_tien",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "PLHD-001-CAP-NEW"
+      }
+    },
+    {
+      "assert": {
+        "col": "trang_thai",
+        "eq": "Hoàn tất"
+      },
+      "desc": "chung_tu PLHD-001-CAP-NEW-01: trang_thai is 'Hoàn tất'",
+      "id": "chung_tu.PLHD-001-CAP-NEW-01.trang_thai",
+      "table": "chung_tu",
+      "where": {
+        "ma_ct": "PLHD-001-CAP-NEW-01"
       }
     },
     {
@@ -17,23 +89,23 @@
         "col": "ket_qua",
         "is_blank": true
       },
-      "desc": "chung_tu PLHD-001: ket_qua is blank",
-      "id": "chung_tu.PLHD-001.ket_qua",
+      "desc": "chung_tu PLHD-001-CAP-NEW-01: ket_qua is blank",
+      "id": "chung_tu.PLHD-001-CAP-NEW-01.ket_qua",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PLHD-001"
+        "ma_ct": "PLHD-001-CAP-NEW-01"
       }
     },
     {
       "assert": {
         "col": "tong_tien",
-        "eq": "0"
+        "is_blank": true
       },
-      "desc": "chung_tu PLHD-001: tong_tien is '0'",
-      "id": "chung_tu.PLHD-001.tong_tien",
+      "desc": "chung_tu PLHD-001-CAP-NEW-01: tong_tien is blank",
+      "id": "chung_tu.PLHD-001-CAP-NEW-01.tong_tien",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PLHD-001"
+        "ma_ct": "PLHD-001-CAP-NEW-01"
       }
     },
     {
@@ -41,11 +113,11 @@
         "col": "trang_thai",
         "eq": "Nháp"
       },
-      "desc": "chung_tu PLHD-001-CAP: trang_thai is 'Nháp'",
-      "id": "chung_tu.PLHD-001-CAP.trang_thai",
+      "desc": "chung_tu BB-001: trang_thai is 'Nháp'",
+      "id": "chung_tu.BB-001.trang_thai",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PLHD-001-CAP"
+        "ma_ct": "BB-001"
       }
     },
     {
@@ -53,23 +125,23 @@
         "col": "ket_qua",
         "is_blank": true
       },
-      "desc": "chung_tu PLHD-001-CAP: ket_qua is blank",
-      "id": "chung_tu.PLHD-001-CAP.ket_qua",
+      "desc": "chung_tu BB-001: ket_qua is blank",
+      "id": "chung_tu.BB-001.ket_qua",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PLHD-001-CAP"
+        "ma_ct": "BB-001"
       }
     },
     {
       "assert": {
         "col": "tong_tien",
-        "eq": "0"
+        "is_blank": true
       },
-      "desc": "chung_tu PLHD-001-CAP: tong_tien is '0'",
-      "id": "chung_tu.PLHD-001-CAP.tong_tien",
+      "desc": "chung_tu BB-001: tong_tien is blank",
+      "id": "chung_tu.BB-001.tong_tien",
       "table": "chung_tu",
       "where": {
-        "ma_ct": "PLHD-001-CAP"
+        "ma_ct": "BB-001"
       }
     },
     {
@@ -77,11 +149,11 @@
         "col": "trang_thai",
         "eq": "Đã duyệt"
       },
-      "desc": "phe_duyet APR-001: trang_thai is 'Đã duyệt'",
-      "id": "phe_duyet.APR-001.trang_thai",
+      "desc": "phe_duyet PD-001: trang_thai is 'Đã duyệt'",
+      "id": "phe_duyet.PD-001.trang_thai",
       "table": "phe_duyet",
       "where": {
-        "ma_pd": "APR-001"
+        "ma_pd": "PD-001"
       }
     },
     {
@@ -89,11 +161,35 @@
         "col": "nguoi_duyet",
         "eq": "KTT"
       },
-      "desc": "phe_duyet APR-001: nguoi_duyet is 'KTT'",
-      "id": "phe_duyet.APR-001.nguoi_duyet",
+      "desc": "phe_duyet PD-001: nguoi_duyet is 'KTT'",
+      "id": "phe_duyet.PD-001.nguoi_duyet",
       "table": "phe_duyet",
       "where": {
-        "ma_pd": "APR-001"
+        "ma_pd": "PD-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "trang_thai",
+        "eq": "Đã duyệt"
+      },
+      "desc": "phe_duyet PD-001-01: trang_thai is 'Đã duyệt'",
+      "id": "phe_duyet.PD-001-01.trang_thai",
+      "table": "phe_duyet",
+      "where": {
+        "ma_pd": "PD-001-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "nguoi_duyet",
+        "eq": "KTT"
+      },
+      "desc": "phe_duyet PD-001-01: nguoi_duyet is 'KTT'",
+      "id": "phe_duyet.PD-001-01.nguoi_duyet",
+      "table": "phe_duyet",
+      "where": {
+        "ma_pd": "PD-001-01"
       }
     },
     {

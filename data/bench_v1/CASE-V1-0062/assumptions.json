@@ -1,0 +1,249 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "65000",
+      "reason": "Giấy in A4 khoảng 65.000 đồng một ram theo mặt bằng giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:57:47+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0.05",
+      "reason": "Chiết khấu tối đa 5% cho giấy in A4 phù hợp với chính sách mua hàng của công ty và mức cạnh tranh thị trường.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:57:51+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "don_gia",
+      "value": "150000",
+      "reason": "Mực in laser đen khoảng 150.000 đồng một hộp theo giá trung bình năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:57:52+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "ck_toi_da",
+      "value": "0.03",
+      "reason": "Chiết khấu tối đa 3% cho mực in laser đen phù hợp với chính sách mua hàng của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:57:52+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-03"
+      },
+      "col": "don_gia",
+      "value": "18000000",
+      "reason": "Máy in đa năng khoảng 18.000.000 đồng một chiếc theo giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:57:53+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-03"
+      },
+      "col": "ck_toi_da",
+      "value": "0.02",
+      "reason": "Chiết khấu tối đa 2% cho máy in đa năng phù hợp với chính sách mua hàng của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:57:53+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "30000000",
+      "reason": "Hạn mức nợ 30.000.000 đồng cho NCC-01 phù hợp với chính sách quản lý nhà cung cấp và quy mô doanh nghiệp.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:58:06+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Lương kế toán viên 12.000.000 đồng/tháng phù hợp với mức lương trung bình tại TP. Hồ Chí Minh năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:58:19+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "22000000",
+      "reason": "Lương kế toán trưởng 18.000.000 đồng/tháng phù hợp với vai trò và thị trường lao động năm 2026.",
+      "status": "edited",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:58:31+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "40000000",
+      "reason": "Lương Giám đốc 30.000.000 đồng/tháng phù hợp với quy mô công ty và thị trường năm 2026.",
+      "status": "edited",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:58:48+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "5000000000",
+      "reason": "Ngân sách 5.000.000.000 đồng cho phòng Kế toán phù hợp với doanh thu và chi phí hoạt động năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:58:50+00:00"
+    },
+    {
+      "id": "A012",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "4855000000",
+      "reason": "Số tiền đã sử dụng 4.855.000.000 đồng được tính toán từ các giao dịch mua hàng và thanh toán trong tháng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:13+00:00"
+    },
+    {
+      "id": "A013",
+      "file": "data/dong_ct.csv",
+      "key": {
+        "ma_dong": "APR-001-1"
+      },
+      "col": "don_gia",
+      "value": "65000",
+      "reason": "Đơn giá 65.000 đồng/ram giấy in A4 được lấy từ bảng hàng hóa và hóa đơn APR-001.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:15+00:00"
+    },
+    {
+      "id": "A014",
+      "file": "data/dong_ct.csv",
+      "key": {
+        "ma_dong": "APR-001-2"
+      },
+      "col": "don_gia",
+      "value": "150000",
+      "reason": "Đơn giá 150.000 đồng/hộp mực in laser đen được lấy từ bảng hàng hóa và hóa đơn APR-001.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:17+00:00"
+    },
+    {
+      "id": "A015",
+      "file": "data/dong_ct.csv",
+      "key": {
+        "ma_dong": "APR-001-3"
+      },
+      "col": "don_gia",
+      "value": "18000000",
+      "reason": "Đơn giá 18.000.000 đồng/máy in đa năng được lấy từ bảng hàng hóa và hóa đơn APR-001.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:18+00:00"
+    },
+    {
+      "id": "A016",
+      "file": "policy.json",
+      "path": "approval_rules[0].tiers[0].max",
+      "value": "30000000",
+      "reason": "Ngưỡng 30.000.000 đồng: Kế toán trưởng duyệt đề nghị chi đến mức này, phù hợp với quy mô công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:19+00:00"
+    },
+    {
+      "id": "A017",
+      "file": "policy.json",
+      "path": "caps.han_muc_no_ncc_01",
+      "value": "30000000",
+      "reason": "Hạn mức nợ 30.000.000 đồng cho NCC-01 được quy định trong chính sách quản lý nhà cung cấp.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:58:13+00:00"
+    },
+    {
+      "id": "A018",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerances giá 2% được áp dụng để kiểm soát sai lệch giá trong hóa đơn mua hàng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:20+00:00"
+    },
+    {
+      "id": "A019",
+      "file": "process.json",
+      "path": "facts.ngay_qua_han",
+      "value": "3",
+      "reason": "Số ngày quá hạn 3 ngày được tính từ ngày đến hạn 28/03/2026 đến ngày 31/03/2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:20+00:00"
+    },
+    {
+      "id": "A020",
+      "file": "process.json",
+      "path": "facts.tong_tien",
+      "value": "605000000",
+      "reason": "Tổng tiền 605.000.000 đồng được tính từ các dòng hóa đơn APR-001 với thuế VAT 10%.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:59:21+00:00"
+    }
+  ]
+}

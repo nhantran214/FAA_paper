@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "process.json",
+      "message": "Trường \"ghi_chu\" tại bước S01 chứa ký tự ngoại lai lạ \"₹\" trong cụm \"in ₹ sách\", cần chỉnh sửa lại thành tiếng Việt chuẩn như \"in ấn sách\".",
+      "status": "ghi nhận",
+      "reviewer": "mhuyen",
+      "comment": "Ký tự lạ ₹ trong ghi chú chứng từ là lỗi chính tả nhỏ của máy sinh, không ảnh hưởng đến tính toàn vẹn dữ liệu, số học và quy trình tiếp nhận NCC.",
+      "decided_at": "2026-11-11T03:27:33+00:00"
+    }
+  ]
+}

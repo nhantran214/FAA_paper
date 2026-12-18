@@ -1,0 +1,79 @@
+{
+  "start": "S00",
+  "facts": {
+    "access_grant_date": "17/03/2026"
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Grant ERP access to new employee EMP-IT-01"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-IT",
+      "params": {
+        "doc": {
+          "id": "REQ-001",
+          "doc_type": "request",
+          "lines": [
+            {
+              "line_id": "REQ-001-1",
+              "description": "ERP access",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-IT",
+      "params": {
+        "id": "APR-001",
+        "doc": "REQ-001",
+        "approval_type": "access_grant_request"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-IT",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "create_document",
+      "actor": "IT-SYSTEM",
+      "params": {
+        "doc": {
+          "id": "CONFIRM-001",
+          "doc_type": "other",
+          "note": "ERP system has granted access",
+          "lines": []
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "Access has been granted successfully"
+      }
+    }
+  ]
+}

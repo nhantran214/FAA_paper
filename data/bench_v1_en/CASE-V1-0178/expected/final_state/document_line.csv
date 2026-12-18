@@ -1,0 +1,4 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+CON-00-1,CON-00,ITEM-01,,40,,,,
+DISP-00-1,DISP-00,ITEM-01,,24,,,,
+PRQ-02-1,PRQ-02,ITEM-01,,6,10000000,,0.1,60000000

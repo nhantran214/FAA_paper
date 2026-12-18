@@ -1,0 +1,23 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "return_claim",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "ACC-PAY"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "return_limit": "50000000"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

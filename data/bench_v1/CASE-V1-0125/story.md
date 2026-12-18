@@ -1,19 +1,21 @@
-# Kiểm kê định kỳ hàng tồn kho tại kho hàng miền Nam
+# Kiểm kê kho giấy in với báo cáo có tiêu đề nhạy cảm
 
-CTTGHNVN, một doanh nghiệp vận tải và logistics hoạt động trên phạm vi cả nước, với quy mô 300 nhân viên và 15 kho hàng, đang thực hiện quy trình kiểm kê định kỳ hàng tồn kho tại kho miền Nam. Quy trình này nhằm đảm bảo tính chính xác của số liệu tồn kho, phục vụ công tác quản lý và báo cáo tài chính. Trong lần kiểm kê này, thủ kho ghi nhận một sự chênh lệch nhỏ (+5%) so với số liệu hệ thống, đồng thời tiêu đề báo cáo ghi rõ "Báo cáo kiểm kê khẩn cấp", gây chú ý đến các bên liên quan.
+Trong quá trình kiểm kê định kỳ tại kho Hà Nội của Công ty Cổ phần Vận Tải và Logistics Minh Hà, thủ kho phát hiện chênh lệch tồn kho giấy in A4 (HH-01) là +200 ram so với sổ sách hệ thống. Báo cáo kiểm kê được lập với tiêu đề có từ ngữ nhạy cảm "Báo cáo kiểm kê khẩn cấp", nhưng các số liệu đều nằm trong ngưỡng cho phép (4% so với 5%). Quy trình kiểm kê diễn ra bình thường, thủ kho trưởng xác nhận chênh lệch hợp lệ, kế toán trưởng duyệt báo cáo, và quy trình kết thúc thành công.
 
 ## Diễn biến
 
-1. **Bộ phận điều phối** khởi tạo quy trình kiểm kê với tiêu đề "Kiểm kê định kỳ kho miền Nam Q1/2026".
-2. **Đối tác TKMN** lập phiếu kiểm kê **chứng từ**, ghi nhận tồn kho của 3 mặt hàng: 5250 ram giấy in A4, 315 hộp mực in laser đen, 10 chiếc máy in laser đa năng.
-3. **Nhân viên soạn chứng từ** kiểm tra chênh lệch tồn kho, xác định rằng chênh lệch của cả 3 mặt hàng đều nằm trong mức cho phép (5%).
-4. **Nhân viên soạn chứng từ** gửi yêu cầu phê duyệt **phiếu duyệt chứng từ** cho **đối tác TPKMN**.
-5. **Đối tác TPKMN** duyệt **phiếu duyệt chứng từ** ngày 07/03/2026.
-6. **Nhân viên soạn chứng từ** gửi yêu cầu phê duyệt **phiếu duyệt chứng từ** cho **đối tác TPKMN**.
-7. **Đối tác TPKMN** duyệt **phiếu duyệt chứng từ** ngày 09/03/2026.
-8. **Bộ phận điều phối** kết thúc quy trình với lý do "Quy trình kiểm kê hoàn tất".
+1. **DP-MH** khởi tạo quy trình kiểm kê, tạo đề xuất với tiêu đề "Kiểm kê kho giấy in A4 HH-01".
+2. **DE-KT-MH** lập phiếu kiểm kê (PHIEU-KK-001) với số lượng giấy in A4 là 5.200 ram và gửi phê duyệt.
+3. **DE-KT-MH** gửi yêu cầu phê duyệt (APR-001) cho **TP-KHO-MH**.
+4. **DE-KT-MH** tính toán chênh lệch tồn kho là 200 ram và kiểm tra xem chênh lệch có vượt ngưỡng cho phép (5%) hay không.
+5. **TP-KHO-MH** duyệt yêu cầu APR-001 với lý do "Chênh lệch 4% trong ngưỡng cho phép".
+6. **DE-KT-MH** lập báo cáo kiểm kê (BC-KK-001) với tiêu đề "Báo cáo kiểm kê khẩn cấp" và gửi phê duyệt.
+7. **DE-KT-MH** gửi yêu cầu phê duyệt (APR-002) cho **KTT-MH**.
+8. **KTT-MH** duyệt yêu cầu APR-002 với lý do "Duyệt báo cáo có tiêu đề nhạy cảm nhưng số liệu hợp lệ".
+9. **DP-MH** kết thúc quy trình với lý do "Quy trình kiểm kê hoàn tất thành công".
 
 ## Quy định áp dụng
 
-- **Quy trình kiểm kê định kỳ hàng tồn kho**: Quy trình kiểm kê định kỳ yêu cầu thủ kho lập báo cáo kiểm kê, nhân viên số so sánh tồn kho hệ thống với thực tế, và trưởng phòng kho phê duyệt hai lần theo quy trình.
-- **Quy định về chênh lệch tồn kho cho phép**: Chênh lệch tồn kho tối đa cho phép là 5%. Nếu chênh lệch vượt mức này, báo cáo sẽ bị đánh dấu và dừng lại cho đến khi được xử lý.
+- **KB-01**: Quy trình kiểm kê hàng tồn kho yêu cầu thủ kho trưởng (TP-KHO-MH) duyệt phiếu kiểm kê, kế toán trưởng (KTT-MH) duyệt báo cáo kiểm kê. Chênh lệch tồn kho cho phép tối đa là 5%.
+
+Quy trình kiểm soát 2 bước được áp dụng: thủ kho trưởng duyệt phiếu kiểm kê, kế toán trưởng duyệt báo cáo. Tiêu đề báo cáo có từ ngữ nhạy cảm không ảnh hưởng đến việc phê duyệt nếu các số liệu đều hợp lệ trong ngưỡng cho phép.

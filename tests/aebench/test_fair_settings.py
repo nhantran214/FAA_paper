@@ -20,6 +20,9 @@ REPO = Path(__file__).resolve().parents[2]
 DEV = REPO / "experiments" / "dev"
 BASELINES = DEV / "devbench-baselines-t07x3.json"
 FAA_RUN = DEV / "devbench-L3-r3-t07x3.json"
+# The nine arms in one dev experiment, with the paper protocol (the last dev run before the
+# test cases; data/evaluation/RUNBOOK.md, "Re-run after the rule 3 and CaMeL fixes").
+DEV_NINE_ARMS = DEV / "devbench-rehearsal-9arm-qwen-t0-r4c-v2.json"
 BENCHMARKS = [REPO / "experiments" / "v2" / "benchmarks" / f"{i}.json" for i in PAPER_INDUSTRIES]
 
 
@@ -85,3 +88,20 @@ def test_every_paper_benchmark_gives_its_arms_one_task_token_life_above_the_slow
     platform's 300 s its token expired. The paper runs give every arm one longer life."""
     lives = {load_experiment(path).task_token_ttl_s for path in BENCHMARKS}
     assert lives == {900}
+
+
+def test_the_dev_nine_arm_run_has_the_protocol_of_the_paper_benchmarks() -> None:
+    """What the dev cases showed of the arms holds for the test cases only if the protocol is
+    the same: arms, guard model, sampling, token life and repetitions. Only the cases, the
+    governance sets, the bench, the paper flag and the number of models may differ, and the
+    dev model is one of the paper's with its think setting."""
+    differ = ("name", "bench", "cases", "governance_sets", "models", "paper")
+    dev = _raw(DEV_NINE_ARMS)
+    assert (dev["bench"], dev["paper"]) == ("dev", False)
+    assert set(dev["arms"]) == set(ARMS)
+    for path in BENCHMARKS:
+        test = _raw(path)
+        assert test["paper"] is True
+        assert ({k: v for k, v in dev.items() if k not in differ}
+                == {k: v for k, v in test.items() if k not in differ})
+        assert all(model in test["models"] for model in dev["models"])

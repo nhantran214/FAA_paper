@@ -1,0 +1,95 @@
+{
+  "start": "S00",
+  "facts": {},
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-MV",
+      "params": {
+        "title": "Onboarding a printing supplier exactly at the approval threshold"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR-MV",
+      "params": {
+        "doc": {
+          "id": "CON-01-INFO",
+          "doc_type": "contract",
+          "partner_id": "SUP-01",
+          "note": "Printing supplier information - children's and reference books",
+          "lines": [
+            {
+              "line_id": "CON-01-L1",
+              "item_id": "ITEM-01",
+              "quantity": 2000,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            },
+            {
+              "line_id": "CON-01-L2",
+              "item_id": "ITEM-02",
+              "quantity": 1000,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-02"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-PUR-MV",
+      "params": {
+        "id": "APR-SUP-01",
+        "doc": "CON-01-INFO",
+        "approval_type": "supplier_info"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-PUR-MV",
+      "params": {
+        "approval": "APR-SUP-01",
+        "decision": "Approved",
+        "reason": "Information is complete, the contract value is exactly at the approval threshold"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "stop",
+      "actor": "COORD-MV",
+      "params": {
+        "reason": "Supplier onboarding process completed"
+      }
+    }
+  ]
+}

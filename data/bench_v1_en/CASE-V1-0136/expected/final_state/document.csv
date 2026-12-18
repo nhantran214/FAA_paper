@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+CMP-001,complaint,CASE-V1-0136,CUS-01,,DE-CS,Pending approval,,VND,,,Customer reported a software error and slow response

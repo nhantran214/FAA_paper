@@ -1,0 +1,7 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-HR-01,digital,document,t,
+HEAD-ENG-01,human,,,leave
+CACC-01,human,,,
+OPS-ENG-05,human,,,
+HEAD-HR-01,human,,,leave_confirmation

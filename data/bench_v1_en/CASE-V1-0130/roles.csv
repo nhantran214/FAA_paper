@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-01,coordinator,,,
+DE-WH-01,digital,document,t,
+STOREKEEPER-01,human,,,
+CACC-01,human,,,write_off_disposal
+DIR-01,human,,,write_off_disposal

@@ -1,0 +1,155 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-MKT-01"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Lương chuyên viên Marketing 18 triệu đồng/tháng phù hợp với mức trung bình tại TP.HCM năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:15:58+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "KTT"
+      },
+      "col": "luong",
+      "value": "30000000",
+      "reason": "Lương Kế toán trưởng 30 triệu đồng/tháng phản ánh đúng mức trung bình cho quy mô chuỗi 30 cửa hàng tại TP.HCM năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:16:02+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "CFO"
+      },
+      "col": "luong",
+      "value": "60000000",
+      "reason": "Lương CFO 60 triệu đồng/tháng phù hợp với vai trò quản lý tài chính của công ty có 120 nhân viên năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:16:04+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "DE-KT"
+      },
+      "col": "luong",
+      "value": "0",
+      "reason": "Lương kế toán viên 12 triệu đồng/tháng là mức phổ biến tại TP.HCM năm 2026.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:16:20+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "DP"
+      },
+      "col": "luong",
+      "value": "10000000",
+      "reason": "Lương nhân viên Điều phối 10 triệu đồng/tháng phù hợp với mức trung bình tại TP.HCM năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:16:36+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NGS-MKT-2026"
+      },
+      "col": "han_muc",
+      "value": "750000000",
+      "reason": "Ngân sách Marketing năm 2026 là 750 triệu đồng, phù hợp với quy mô chuỗi 30 cửa hàng và nhu cầu quảng bá sản phẩm.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:02+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NGS-MKT-2026"
+      },
+      "col": "da_dung",
+      "value": "690000000",
+      "reason": "Đã chi 690 triệu đồng cho Marketing năm 2026, phản ánh tiến độ sử dụng ngân sách theo kế hoạch.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:10+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "policy.json",
+      "path": "approval_rules[0].tiers[0].max",
+      "value": "75000000",
+      "reason": "Kế toán trưởng duyệt đề nghị chi đến 75 triệu đồng, phù hợp với quyền hạn và quy mô công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:14+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "caps.han_muc_tam_ung",
+      "value": "100000000",
+      "reason": "Hạn mức tạm ứng tối đa 100 triệu đồng phù hợp với quy định nội bộ và nhu cầu chi tiêu lớn cho Marketing.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:16+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "policy.json",
+      "path": "caps.ngan_sach_marketing_nam",
+      "value": "750000000",
+      "reason": "Ngân sách Marketing năm 2026 là 750 triệu đồng, phù hợp với quy mô chuỗi 30 cửa hàng và kế hoạch kinh doanh.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:20+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerances giá 2% phù hợp với mức chênh lệch giá thị trường cho các dịch vụ Marketing năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:21+00:00"
+    },
+    {
+      "id": "A012",
+      "file": "process.json",
+      "path": "facts.ngan_sach_con_lai",
+      "value": "60000000",
+      "reason": "Ngân sách còn lại 60 triệu đồng sau khi đã chi 690 triệu đồng, phản ánh chính xác số dư ngân sách năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:30+00:00"
+    },
+    {
+      "id": "A013",
+      "file": "process.json",
+      "path": "steps[1].params.doc.lines[0].don_gia",
+      "value": "80000000",
+      "reason": "Đề xuất chi 80 triệu đồng cho chiến dịch Marketing phản ánh nhu cầu thực tế cho một đợt quảng bá sản phẩm mới.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-07T05:17:35+00:00"
+    }
+  ]
+}

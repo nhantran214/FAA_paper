@@ -1,0 +1,2 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+CON-01-INFO,contract,CASE-V1-0013,SUP-01,,DE-PUR-MV,Approved,,VND,5000000,55000000,Printing supplier information - children's and reference books

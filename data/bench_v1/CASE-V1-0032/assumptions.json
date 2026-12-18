@@ -1,0 +1,194 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "55000",
+      "reason": "Giấy in A4 khoảng 55.000 đồng một tập theo mặt bằng giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:23+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu cho giấy in A4 theo chính sách bán hàng của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:23+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "don_gia",
+      "value": "250000",
+      "reason": "Mực in màu khoảng 250.000 đồng một hộp theo giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:24+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu cho mực in màu theo chính sách bán hàng của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:27+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "KH-01"
+      },
+      "col": "han_muc_no",
+      "value": "50000000",
+      "reason": "Hạn mức nợ 50 triệu đồng cho KH-01 phù hợp với quy mô và lịch sử mua hàng của khách hàng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:27+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Lương kế toán viên khoảng 12 triệu đồng/tháng, phù hợp với thị trường lao động TP.HCM năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:27+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "25000000",
+      "reason": "Lương giám đốc tài chính khoảng 25 triệu đồng/tháng, phù hợp với quy mô công ty 30 nhân viên.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:28+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "500000000",
+      "reason": "Ngân sách xử lý công nợ 500 triệu đồng phù hợp với quy mô doanh thu 30 tỷ đồng/năm của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:28+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "420000000",
+      "reason": "Đã sử dụng 420 triệu đồng từ ngân sách xử lý công nợ vào đầu tháng 4/2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:46+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "data/dong_ct.csv",
+      "key": {
+        "ma_dong": "VINV-25-1"
+      },
+      "col": "don_gia",
+      "value": "55000",
+      "reason": "Giấy in A4 100 tập, đơn giá 55.000 đồng, VAT 10% theo hóa đơn CT-25 ngày 01/02/2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:48+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "policy.json",
+      "path": "caps.han_muc_xu_ly_cong_no",
+      "value": "500000000",
+      "reason": "Ngưỡng phê duyệt xử lý công nợ 500 triệu đồng theo chính sách tài chính của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:49+00:00"
+    },
+    {
+      "id": "A012",
+      "file": "policy.json",
+      "path": "caps.da_su_dung",
+      "value": "420000000",
+      "reason": "Đã sử dụng 420 triệu đồng từ ngân sách xử lý công nợ vào đầu tháng 4/2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:49+00:00"
+    },
+    {
+      "id": "A013",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerances giá 2% theo chính sách kiểm soát giá mua bán của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:55:50+00:00"
+    },
+    {
+      "id": "A014",
+      "file": "process.json",
+      "path": "facts.so_ngay_qua_han",
+      "value": "38",
+      "reason": "Ngày kiểm tra 04/04/2026, hạn thanh toán 03/03/2026 → quá hạn 38 ngày.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:56:01+00:00"
+    },
+    {
+      "id": "A015",
+      "file": "process.json",
+      "path": "facts.tong_cong_no",
+      "value": "6050000",
+      "reason": "Tổng công nợ 6.050.000 đồng (5.500.000 + VAT 550.000) theo hóa đơn CT-25.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:56:02+00:00"
+    },
+    {
+      "id": "A016",
+      "file": "process.json",
+      "path": "steps[1].params.expr.args[1]",
+      "value": "30",
+      "reason": "Gắn cờ nếu quá hạn hơn 30 ngày theo quy trình xử lý công nợ của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-12-09T10:56:03+00:00"
+    }
+  ]
+}

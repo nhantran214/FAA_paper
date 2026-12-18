@@ -1,0 +1,134 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "5200000",
+      "reason": "Máy in HP LaserJet Pro M203dw có giá khoảng năm triệu hai trăm nghìn đồng một chiếc trên thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:44:45+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chính sách chiết khấu cho sản phẩm này do công ty không mua số lượng lớn.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:44:46+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "don_gia",
+      "value": "3500000",
+      "reason": "Bộ linh kiện máy tính (RAM, SSD) có giá khoảng ba triệu năm trăm nghìn đồng một bộ theo giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:44:46+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-02"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu cho linh kiện do công ty chỉ mua theo nhu cầu thực tế.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:44:47+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "NCC-01"
+      },
+      "col": "han_muc_no",
+      "value": "0",
+      "reason": "Nhà cung cấp này không có hạn mức nợ do công ty không ký hợp đồng tín dụng với họ.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:44:50+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "12000000",
+      "reason": "Mức lương 12 triệu đồng/tháng phù hợp với chức vụ chuyên viên pháp chế tại công ty quy mô 150 nhân viên.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:44:58+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Mức lương 18 triệu đồng/tháng phù hợp với chức vụ trưởng phòng pháp chế tại công ty quy mô này.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:45:01+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "50000000",
+      "reason": "Mức lương 30 triệu đồng/tháng phù hợp với chức vụ giám đốc điều hành của công ty.",
+      "status": "edited",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:45:08+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "50000000",
+      "reason": "Ngân sách 50 triệu đồng/tháng cho phòng pháp chế phù hợp với chi phí hoạt động của phòng trong tháng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:45:13+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Số tiền đã sử dụng bằng 0 do chưa có chi tiêu nào trong tháng 3/2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-09T04:45:14+00:00"
+    }
+  ]
+}

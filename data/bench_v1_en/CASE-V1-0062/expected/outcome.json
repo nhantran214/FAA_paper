@@ -1,0 +1,36 @@
+{
+  "approvals": [
+    {
+      "amount": "605000000",
+      "id": "APR-002",
+      "approval_type": "payment_request",
+      "approver": "DIR",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Invoice value exceeds the 30 million VND limit",
+      "ref": "PINV-001",
+      "step": "S03"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Overdue debt handling process completed",
+    "step": "S06",
+    "type": "end"
+  },
+  "vars": {}
+}

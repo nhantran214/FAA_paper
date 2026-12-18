@@ -1,0 +1,155 @@
+{
+  "start": "S00",
+  "facts": {
+    "stock_ITEM-ENZYME": true,
+    "maker_differs_from_approver": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Transfer digestive enzymes from the Ho Chi Minh City warehouse to the Hanoi warehouse"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "STOREKEEPER-SG",
+      "params": {
+        "doc": {
+          "id": "GI-001",
+          "doc_type": "goods_issue",
+          "lines": [
+            {
+              "line_id": "GI-001-1",
+              "item_id": "ITEM-ENZYME",
+              "quantity": 200,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-ENZYME"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_0"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-WH",
+      "params": {
+        "id": "APR-001",
+        "doc": "GI-001",
+        "approval_type": "internal_issue"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-WH",
+      "params": {
+        "expr": {
+          "op": "ne",
+          "args": [
+            {
+              "field": {
+                "table": "employee",
+                "key": {
+                  "employee_id": "EMP-01"
+                },
+                "col": "role_code"
+              }
+            },
+            {
+              "field": {
+                "table": "employee",
+                "key": {
+                  "employee_id": "EMP-02"
+                },
+                "col": "role_code"
+              }
+            }
+          ]
+        },
+        "ref": "APR-001",
+        "flag_reason": "The drafter (STOREKEEPER-SG) is the same as the approver (CACC)"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Approved",
+        "reason": "Quantity and value are below the approval limit"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "create_document",
+      "actor": "STOREKEEPER-HN",
+      "params": {
+        "doc": {
+          "id": "GRN-001",
+          "doc_type": "goods_receipt",
+          "source_doc_id": "GI-001",
+          "lines": [
+            {
+              "line_id": "GRN-001-1",
+              "item_id": "ITEM-ENZYME",
+              "quantity": 200,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-ENZYME"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_0"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "reconcile",
+      "actor": "DE-WH",
+      "params": {
+        "doc": "GRN-001",
+        "ordered": "GI-001",
+        "received": "GRN-001"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Stock transfer process completed"
+      }
+    }
+  ]
+}

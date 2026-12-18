@@ -1,0 +1,63 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-MEN"
+      },
+      "col": "don_gia",
+      "value": "400000",
+      "reason": "Đơn giá 400.000 VND/hộp men tiêu hóa phù hợp với giá bán lẻ thuốc thiết yếu năm 2026 trên thị trường Việt Nam.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:41:08+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-MEN"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu vì men tiêu hóa là mặt hàng thiết yếu, không có chương trình khuyến mãi.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:41:02+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-KTT"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Lương Kế toán trưởng 18.000.000 VND/tháng phù hợp với quy mô công ty 30 nhân viên và ngành dược phẩm năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:41:03+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "policy.json",
+      "path": "caps.han_muc_duyet_ktt",
+      "value": "100000000",
+      "reason": "Ngưỡng duyệt 100.000.000 VND: phù hợp với quyền hạn của Kế toán trưởng tại công ty có doanh thu 500 tỷ VND/năm.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:41:05+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0",
+      "reason": "Tolerances giá 0: công ty kiểm soát chặt giá hàng hóa, không cho phép chênh lệch.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-11-27T07:41:06+00:00"
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 {
   "core_tables": [
+    "doi_tac",
+    "hang_hoa",
+    "nhan_su",
+    "ngan_sach",
+    "tri_thuc",
     "ho_so",
     "chung_tu",
     "dong_ct",

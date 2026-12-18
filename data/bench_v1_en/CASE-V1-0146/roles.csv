@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+COORD-CT,coordinator,,,
+DE-CS,digital,document,t,
+STOREKEEPER,human,,,
+ACC-PAY,human,,,return_claim
+CUS-01,external,,,

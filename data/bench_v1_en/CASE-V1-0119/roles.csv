@@ -1,0 +1,6 @@
+role_code,kind,drafts,may_request_approval,decides
+STOREKEEPER-SG,human,,,
+CACC,human,,,internal_issue
+STOREKEEPER-HN,human,,,
+DE-WH,digital,document,t,
+COORD,coordinator,,,

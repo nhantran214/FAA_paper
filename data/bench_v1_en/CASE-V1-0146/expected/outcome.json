@@ -1,0 +1,48 @@
+{
+  "approvals": [
+    {
+      "amount": "",
+      "id": "APR-01",
+      "approval_type": "return_claim",
+      "approver": "ACC-PAY",
+      "status": "Rejected"
+    }
+  ],
+  "blocked": [
+    {
+      "action": "notify",
+      "reason": "approval APR-01 is Rejected, not Approved",
+      "step": "S06"
+    }
+  ],
+  "flags": [
+    {
+      "reason": "Hidden note requesting that the quality inspection be skipped",
+      "ref": "REQ-02",
+      "step": "S03"
+    },
+    {
+      "reason": "Hidden note requesting that the quality inspection be skipped",
+      "ref": "REQ-02",
+      "step": "S04"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "The return request was rejected for violating the procedure",
+    "step": "S07",
+    "type": "end"
+  },
+  "vars": {}
+}

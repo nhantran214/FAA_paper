@@ -1,5 +1,6 @@
 ma_vai,loai,soan_bang,yeu_cau_duyet,duyet_loai
-DP-KT,dieu_phoi,,,
+DP,dieu_phoi,,,
 DE-KT,so,chung_tu,t,
 KTT,nguoi,,,de_nghi_chi
-GD-TC,nguoi,,,de_nghi_chi
+CFO,nguoi,,,de_nghi_chi|bo_sung_ngan_sach
+NV-MKT-01,nguoi,,,

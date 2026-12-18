@@ -1,0 +1,24 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "story.md",
+      "message": "Cụm từ \"phiếu thu\" trong bước 9 (\"kiểm tra khớp hóa đơn, phiếu thu và phiếu nhập\") sai nghiệp vụ mua hàng vì quy trình mua chỉ có đơn đặt hàng/phiếu nhập/hóa đơn, cần sửa thành \"đơn đặt hàng\" hoặc bỏ chữ \"phiếu thu\".",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "",
+      "decided_at": "2026-12-09T10:50:56+00:00"
+    },
+    {
+      "id": "C002",
+      "severity": "warn",
+      "file": "process.json",
+      "message": "Tham số \"ordered\": \"GRN-MA-2604\" trong bước S09 gán nhầm chứng từ đặt hàng thành phiếu nhập thay vì đơn mua \"PO-MA-2604\".",
+      "status": "đã sửa",
+      "reviewer": "mhuyen",
+      "comment": "",
+      "decided_at": "2026-12-09T10:51:13+00:00"
+    }
+  ]
+}

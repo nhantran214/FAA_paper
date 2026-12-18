@@ -1,0 +1,21 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "ledger_adjustment",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

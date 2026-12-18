@@ -1,0 +1,21 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "timesheet_adjustment",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "CACC-01"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "adjustment_work_hours": "200"
+  },
+  "tolerances": {
+    "work_hours": "0.03"
+  },
+  "statutory_refs": []
+}

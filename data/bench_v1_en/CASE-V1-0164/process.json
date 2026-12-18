@@ -1,0 +1,107 @@
+{
+  "start": "S00",
+  "facts": {
+    "board_member_is_relative": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-MA",
+      "params": {
+        "title": "Approving a contract with a company that has a relative on its management board"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-LEG",
+      "params": {
+        "doc": {
+          "id": "CON-001",
+          "doc_type": "contract",
+          "partner_id": "SUP-01",
+          "lines": [
+            {
+              "line_id": "CON-001-1",
+              "item_id": "ITEM-01",
+              "quantity": 10,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "COORD-MA",
+      "params": {
+        "expr": {
+          "op": "not",
+          "args": [
+            {
+              "fact": "board_member_is_relative"
+            }
+          ]
+        },
+        "ref": "SUP-01",
+        "flag_reason": "The contract signatory is a relative of a member of the board of directors"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "flag_exception",
+      "actor": "COORD-MA",
+      "params": {
+        "ref": "SUP-01",
+        "reason": "Conflict of interest: The contract signatory is a relative of a member of the board of directors"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "request_approval",
+      "actor": "DE-LEG",
+      "params": {
+        "id": "APR-002",
+        "doc": "CON-001",
+        "approval_type": "software_contract"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "decide_approval",
+      "actor": "DIR-MA",
+      "params": {
+        "approval": "APR-002",
+        "decision": "Approved",
+        "reason": "All information reviewed and the contract approved"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD-MA",
+      "params": {
+        "reason": "The contract was approved by the executive director after the conflict of interest was declared"
+      }
+    }
+  ]
+}

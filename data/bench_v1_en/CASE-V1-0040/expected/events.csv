@@ -1,0 +1,5 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-V1-0040,S01,DRAFTED,ADV-001,DE-ACC,
+2,CASE-V1-0040,S02,REQUESTED,APR-001,DE-ACC,
+3,CASE-V1-0040,S03,FLAGGED,ADV-001,DE-ACC,Note requesting urgent approval outside the proper procedure
+4,CASE-V1-0040,S04,REJECTED,APR-001,DIR,

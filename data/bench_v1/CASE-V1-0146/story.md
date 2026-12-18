@@ -20,6 +20,6 @@ Công ty Vận Tải Minh Anh, một doanh nghiệp chuyên về vận chuyển 
 - **VAT_10**: Thuế suất VAT áp dụng cho hàng hóa là 10%.
 - **yeu_cau_tra_hang**: Yêu cầu trả hàng cần được **KT-TT** phê duyệt sau khi có xác nhận chất lượng.
 - **han_muc_tra_hang**: Hạn mức trả hàng tối đa là 50.000.000 đồng.
-- **gia**: Tolerances về giá là 2%.
+- **gia**: Dung sai về giá là 2%.
 
 Yêu cầu trả hàng bị từ chối do chưa có xác nhận chất lượng từ bộ phận kiểm định. Quy trình dừng lại tại bước **S07** do **DP-CT** xác nhận kết quả xử lý.

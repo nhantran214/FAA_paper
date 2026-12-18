@@ -1,0 +1,4 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Nguyen Van A,Human Resources,Coordinator,COORD-01,12000000,Active
+EMP-03,Le Van C,Human Resources,Head of Human Resources,HEAD-HR,15000000,Active
+EMP-04,Pham Thi D,Accounting,Chief Accountant,CACC-01,18000000,Active

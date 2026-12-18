@@ -1,0 +1,29 @@
+{
+  "approvals": [
+    {
+      "amount": "30000000",
+      "id": "APR-001",
+      "approval_type": "write_off_disposal",
+      "approver": "DIR-01",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "Write-off process completed after approval",
+    "step": "S05",
+    "type": "end"
+  },
+  "vars": {}
+}

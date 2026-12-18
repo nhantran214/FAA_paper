@@ -1,0 +1,174 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "don_gia",
+      "value": "65000",
+      "reason": "Giấy in A4 khoảng 65.000 đồng một ram theo mặt bằng giá thị trường năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:18+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-01"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Giấy in A4 không áp dụng chiết khấu do là hàng hóa tiêu dùng thông thường.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:19+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "THU-KHO-01"
+      },
+      "col": "han_muc_no",
+      "value": "0",
+      "reason": "Thủ kho không có hạn mức nợ vì không phát sinh nghĩa vụ tài chính.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:20+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "KTT"
+      },
+      "col": "han_muc_no",
+      "value": "0",
+      "reason": "Kế toán trưởng không có hạn mức nợ vì không phát sinh nghĩa vụ tài chính.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:20+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/doi_tac.csv",
+      "key": {
+        "ma_dt": "GD"
+      },
+      "col": "han_muc_no",
+      "value": "0",
+      "reason": "Giám đốc không có hạn mức nợ vì không phát sinh nghĩa vụ tài chính.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:21+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-01"
+      },
+      "col": "luong",
+      "value": "10000000",
+      "reason": "Lương thủ kho khoảng 10 triệu đồng/tháng phù hợp với quy mô công ty và thị trường lao động năm 2026.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:22+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-02"
+      },
+      "col": "luong",
+      "value": "18000000",
+      "reason": "Lương kế toán trưởng khoảng 18 triệu đồng/tháng phù hợp với vai trò và quy mô công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:22+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/nhan_su.csv",
+      "key": {
+        "ma_nv": "NV-03"
+      },
+      "col": "luong",
+      "value": "30000000",
+      "reason": "Lương giám đốc khoảng 30 triệu đồng/tháng phù hợp với vai trò và quy mô công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:23+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "han_muc",
+      "value": "0",
+      "reason": "Phòng kho vận không có ngân sách chi tiêu cho việc xử lý tài sản hư hỏng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:23+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NS-01"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Chưa có khoản chi nào được thực hiện liên quan đến xử lý tài sản hư hỏng.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:24+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "policy.json",
+      "path": "approval_rules[0].tiers[0].max",
+      "value": "30000000",
+      "reason": "Kế toán trưởng chỉ được duyệt đề nghị xử lý hư hỏng đến 30 triệu đồng, phù hợp với quy mô doanh nghiệp.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:24+00:00"
+    },
+    {
+      "id": "A012",
+      "file": "policy.json",
+      "path": "caps.nguong_duyet_giam_doc",
+      "value": "30000000",
+      "reason": "Ngưỡng 30 triệu đồng được quy định để yêu cầu Giám đốc phê duyệt, phù hợp với chính sách phân quyền.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:25+00:00"
+    },
+    {
+      "id": "A013",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerances giá 2% theo quy định kiểm soát nội bộ của công ty.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:26+00:00"
+    },
+    {
+      "id": "A014",
+      "file": "process.json",
+      "path": "facts.tong_gia_tri_hu",
+      "value": "32500000",
+      "reason": "Tổng giá trị 32.500.000 VND được tính từ 500 ram giấy in A4 với đơn giá 65.000 VND/ram.",
+      "status": "approved",
+      "reviewer": "huyen",
+      "decided_at": "2026-12-09T13:20:28+00:00"
+    }
+  ]
+}

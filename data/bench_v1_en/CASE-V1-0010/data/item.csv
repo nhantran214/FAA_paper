@@ -1,0 +1,2 @@
+item_id,name,unit,type,unit_price,stock_qty,max_discount
+ITEM-ERP,ERP Software,set,service,150000000,0,0

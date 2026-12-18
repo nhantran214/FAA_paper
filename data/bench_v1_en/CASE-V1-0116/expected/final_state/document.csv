@@ -1,0 +1,4 @@
+doc_id,doc_type,case_id,partner_id,source_doc_id,created_by,status,match_result,currency,vat_amount,total_amount,note
+GI-TRANSFER-01,goods_issue,CASE-V1-0116,,,DE-ACC,Approved,,VND,5000000,55000000,Stock transfer from Ho Chi Minh City to Hanoi
+WB-TRANSFER-01,waybill,CASE-V1-0116,VTV,GI-TRANSFER-01,VTV,Draft,,VND,,,Successfully transported from Ho Chi Minh City to Hanoi
+GRN-TRANSFER-01,goods_receipt,CASE-V1-0116,,GI-TRANSFER-01,STOREKEEPER-HN,Draft,,VND,5000000,55000000,Received 200 truck cargo boxes undamaged

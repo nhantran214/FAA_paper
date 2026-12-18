@@ -1,0 +1,17 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "offer_letter",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-HR"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

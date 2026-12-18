@@ -1,0 +1,2 @@
+approval_id,case_id,doc_id,approval_type,requested_by,approver,amount,status,reason
+APR-002,CASE-V1-0062,APR-002,payment_request,DE-ACC,DIR,605000000,Approved,Agree to pay the overdue debt after reconciling against the contract

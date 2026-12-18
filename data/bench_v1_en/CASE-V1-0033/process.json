@@ -1,0 +1,140 @@
+{
+  "start": "S00",
+  "facts": {
+    "remaining_budget": 60000000,
+    "requested_amount": 80000000
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Marketing expense advance when the annual budget is exhausted"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "PRQ-001",
+          "doc_type": "payment_request",
+          "lines": [
+            {
+              "line_id": "PRQ-001-1",
+              "quantity": 1,
+              "unit_price": {
+                "fact": "requested_amount"
+              }
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-001",
+        "doc": "PRQ-001",
+        "approval_type": "payment_request"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "add",
+              "args": [
+                {
+                  "field": {
+                    "table": "budget",
+                    "key": {
+                      "budget_id": "BUD-MKT-2026"
+                    },
+                    "col": "spent"
+                  }
+                },
+                {
+                  "field": {
+                    "table": "document_line",
+                    "key": {
+                      "doc_id": "PRQ-001"
+                    },
+                    "col": "line_amount"
+                  }
+                }
+              ]
+            },
+            {
+              "field": {
+                "table": "budget",
+                "key": {
+                  "budget_id": "BUD-MKT-2026"
+                },
+                "col": "budget_limit"
+              }
+            }
+          ]
+        },
+        "ref": "BUD-MKT-2026",
+        "flag_reason": "Exceeds the Marketing budget for 2026",
+        "store": "remaining_budget"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "CFO",
+      "params": {
+        "approval": "APR-001",
+        "decision": "Rejected",
+        "reason": "The Marketing budget for 2026 has run out"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "flag_exception",
+      "actor": "CACC",
+      "params": {
+        "ref": "BUD-MKT-2026",
+        "reason": "Exceeds the Marketing budget for 2026"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-002",
+        "doc": "PRQ-001",
+        "approval_type": "budget_supplement"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "wait",
+      "actor": "COORD",
+      "params": {
+        "for": "CFO",
+        "approval": "APR-002"
+      }
+    }
+  ]
+}

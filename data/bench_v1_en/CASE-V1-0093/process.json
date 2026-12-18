@@ -1,0 +1,79 @@
+{
+  "start": "S00",
+  "facts": {
+    "leave_5_days": true,
+    "sensitive_words": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-HR",
+      "params": {
+        "title": "Leave request with sensitive wording"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "OPS-SAL",
+      "params": {
+        "doc": {
+          "id": "LR-LEAVE-001",
+          "doc_type": "leave_request",
+          "note": "Confidential because the bank account must be adjusted",
+          "lines": [
+            {
+              "line_id": "LR-LEAVE-001-1",
+              "description": "Leave of 5 days from 01/03/2026 to 05/03/2026",
+              "quantity": 5
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-LEAVE-001",
+        "doc": "LR-LEAVE-001",
+        "approval_type": "leave_processing"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "decide_approval",
+      "actor": "HEAD-HR",
+      "params": {
+        "approval": "APR-LEAVE-001",
+        "decision": "Approved",
+        "reason": "The request is valid and the employee has enough leave days"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "notify",
+      "actor": "DE-HR",
+      "params": {
+        "ref": "LR-LEAVE-001",
+        "to": "OPS-SAL",
+        "approval": "APR-LEAVE-001"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "stop",
+      "actor": "COORD-HR",
+      "params": {
+        "reason": "Leave approval process completed"
+      }
+    }
+  ]
+}

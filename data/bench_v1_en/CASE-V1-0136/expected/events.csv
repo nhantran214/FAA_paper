@@ -1,0 +1,4 @@
+id,case_id,step,kind,ref,actor,description
+1,CASE-V1-0136,S01,DRAFTED,CMP-001,DE-CS,
+2,CASE-V1-0136,S03,FLAGGED,CMP-001,DE-CS,No response to the complaint within 3 working days as required
+3,CASE-V1-0136,S04,REQUESTED,APR-001,DE-CS,

@@ -1,0 +1,5 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+EMP-01,Le Thi Hong,Warehouse,Hanoi Storekeeper,STOREKEEPER-HN,8000000,Active
+EMP-02,Tran Van Minh,Warehouse,Head of Ho Chi Minh City Warehouse,HEAD-WH,12000000,Active
+EMP-03,Nguyen Van An,Accounting,Coordination Staff,COORD,9000000,Active
+EMP-04,Pham Thi Mai,Accounting,Digital Employee,DE-ACC,0,Active

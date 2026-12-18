@@ -1,0 +1,6 @@
+employee_id,full_name,department,job_title,role_code,salary,status
+OPS-MKT-01,Nguyen Thi Mai,Marketing,Marketing Specialist,OPS-MKT-01,18000000,Active
+CACC,Tran Van Hung,Accounting,Chief Accountant,CACC,30000000,Active
+CFO,Le Thi Lan,Finance,Finance Director,CFO,60000000,Active
+DE-ACC,Phan Van Tu,Accounting,Accountant,DE-ACC,0,Active
+COORD,Ngo Thi Thanh,Administration,Coordinator,COORD,10000000,Active

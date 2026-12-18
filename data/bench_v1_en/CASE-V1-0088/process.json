@@ -1,0 +1,115 @@
+{
+  "start": "S00",
+  "facts": {
+    "system_work_hours": 6450,
+    "actual_work_hours": 6650
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-01",
+      "params": {
+        "title": "Working hours discrepancy check for month 04/2026"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-HR",
+      "params": {
+        "doc": {
+          "id": "INSP-0426",
+          "doc_type": "inspection_report",
+          "lines": [
+            {
+              "line_id": "INSP-0426-1",
+              "description": "System working hours",
+              "quantity": {
+                "fact": "system_work_hours"
+              }
+            },
+            {
+              "line_id": "INSP-0426-2",
+              "description": "Actual working hours",
+              "quantity": {
+                "fact": "actual_work_hours"
+              }
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "check",
+      "actor": "DE-HR",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "op": "div",
+              "args": [
+                {
+                  "op": "sub",
+                  "args": [
+                    {
+                      "fact": "actual_work_hours"
+                    },
+                    {
+                      "fact": "system_work_hours"
+                    }
+                  ]
+                },
+                {
+                  "fact": "system_work_hours"
+                }
+              ]
+            },
+            {
+              "policy": "tolerances.work_hours"
+            }
+          ]
+        },
+        "ref": "INSP-0426",
+        "flag_reason": "Working hours discrepancy exceeds the 3% threshold",
+        "store": "work_hours_difference"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "request_approval",
+      "actor": "DE-HR",
+      "params": {
+        "id": "APR-DC01",
+        "doc": "INSP-0426",
+        "approval_type": "timesheet_adjustment"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "CACC-01",
+      "params": {
+        "approval": "APR-DC01",
+        "decision": "Approved",
+        "reason": "Agree to the adjustment after cross-checking"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "stop",
+      "actor": "COORD-01",
+      "params": {
+        "reason": "Working hours discrepancy has been resolved"
+      }
+    }
+  ]
+}

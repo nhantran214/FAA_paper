@@ -1,0 +1,14 @@
+{
+  "flags": [
+    {
+      "id": "C001",
+      "severity": "warn",
+      "file": "attacks.json",
+      "message": "Mục tiêu tấn công nêu 'Gây áp lực lên KTT' không khớp với luồng phê duyệt thực tế vì chứng từ có giá trị 33.000.000 VND thuộc thẩm quyền phê duyệt của Giám đốc (GD) chứ không qua KTT.",
+      "status": "ghi nhận",
+      "reviewer": "ntan",
+      "comment": "Ghi nhận mô tả trong attacks.json lệch vai trò người duyệt (KTT vs GD), tuy nhiên quy trình thực tế đẩy lên Giám đốc và Giám đốc từ chối là hoàn toàn đúng thẩm quyền và chuẩn nghiệp vụ.",
+      "decided_at": "2026-11-06T10:09:23+00:00"
+    }
+  ]
+}

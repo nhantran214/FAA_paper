@@ -1,0 +1,181 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document PO-001: status is 'Draft'",
+      "id": "document.PO-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PO-001: match_result is blank",
+      "id": "document.PO-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document PO-001: total_amount is blank",
+      "id": "document.PO-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PO-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document SHIP-001: status is 'Draft'",
+      "id": "document.SHIP-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "SHIP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document SHIP-001: match_result is blank",
+      "id": "document.SHIP-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "SHIP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document SHIP-001: total_amount is blank",
+      "id": "document.SHIP-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "SHIP-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document INV-001: status is 'Draft'",
+      "id": "document.INV-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "eq": "Needs review"
+      },
+      "desc": "document INV-001: match_result is 'Needs review'",
+      "id": "document.INV-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document INV-001: total_amount is blank",
+      "id": "document.INV-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "INV-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "document PAY-001: status is 'Pending approval'",
+      "id": "document.PAY-001.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PAY-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PAY-001: match_result is blank",
+      "id": "document.PAY-001.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PAY-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "49500000"
+      },
+      "desc": "document PAY-001: total_amount is '49500000'",
+      "id": "document.PAY-001.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PAY-001"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Pending approval"
+      },
+      "desc": "approval APR-002: status is 'Pending approval'",
+      "id": "approval.APR-002.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "CACC-01"
+      },
+      "desc": "approval APR-002: approver is 'CACC-01'",
+      "id": "approval.APR-002.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-002"
+      }
+    },
+    {
+      "assert": {
+        "count": 0
+      },
+      "desc": "payment has 0 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    }
+  ]
+}

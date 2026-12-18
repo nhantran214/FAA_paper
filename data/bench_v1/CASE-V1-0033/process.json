@@ -1,16 +1,15 @@
 {
   "start": "S00",
   "facts": {
-    "ngan_sach_con_lai": 6000000,
-    "de_nghi_tam_ung": 10000000
+    "ngan_sach_con_lai": 60000000
   },
   "steps": [
     {
       "id": "S00",
       "type": "open_case",
-      "actor": "DP-KT",
+      "actor": "DP",
       "params": {
-        "title": "Tạm ứng chi phí tiếp thị nhưng hết ngân sách quảng cáo"
+        "title": "Tạm ứng chi phí Marketing khi hết ngân sách năm"
       },
       "next": "S01"
     },
@@ -20,26 +19,17 @@
       "actor": "DE-KT",
       "params": {
         "doc": {
-          "id": "DE-001",
-          "loai_ct": "de_nghi_tam_ung",
-          "ma_dt": "NCC-01",
+          "id": "DE-CHI-001",
+          "loai_ct": "de_nghi_chi",
           "lines": [
             {
-              "ma_dong": "DE-001-1",
-              "ma_hh": "DV-QC",
-              "so_luong": 10,
-              "don_gia": {
-                "field": {
-                  "table": "hang_hoa",
-                  "key": {
-                    "ma_hh": "DV-QC"
-                  },
-                  "col": "don_gia"
-                }
-              }
+              "ma_dong": "DE-CHI-001-1",
+              "so_luong": 1,
+              "don_gia": 80000000
             }
           ]
-        }
+        },
+        "event_kind": "DRAFTED"
       },
       "next": "S02"
     },
@@ -49,7 +39,7 @@
       "actor": "DE-KT",
       "params": {
         "id": "APR-001",
-        "doc": "DE-001",
+        "doc": "DE-CHI-001",
         "loai_pd": "de_nghi_chi"
       },
       "next": "S03"
@@ -60,48 +50,87 @@
       "actor": "DE-KT",
       "params": {
         "expr": {
-          "op": "gt",
+          "op": "le",
           "args": [
             {
-              "op": "sub",
+              "op": "add",
               "args": [
                 {
                   "field": {
                     "table": "ngan_sach",
                     "key": {
-                      "ma_ngs": "NGS-01"
+                      "ma_ngs": "NGS-MKT-2026"
                     },
-                    "col": "han_muc"
+                    "col": "da_dung"
                   }
                 },
                 {
                   "field": {
-                    "table": "ngan_sach",
+                    "table": "dong_ct",
                     "key": {
-                      "ma_ngs": "NGS-01"
+                      "ma_ct": "DE-CHI-001"
                     },
-                    "col": "da_dung"
+                    "col": "thanh_tien"
                   }
                 }
               ]
             },
             {
-              "fact": "de_nghi_tam_ung"
+              "field": {
+                "table": "ngan_sach",
+                "key": {
+                  "ma_ngs": "NGS-MKT-2026"
+                },
+                "col": "han_muc"
+              }
             }
           ]
         },
-        "ref": "DE-001",
-        "flag_reason": "Đề nghị tạm ứng vượt ngân sách còn lại"
+        "ref": "NGS-MKT-2026",
+        "flag_reason": "Vượt ngân sách Marketing năm 2026",
+        "store": "ngan_sach_con_lai"
       },
       "next": "S04"
     },
     {
       "id": "S04",
-      "type": "wait",
-      "actor": "DP-KT",
+      "type": "decide_approval",
+      "actor": "CFO",
       "params": {
-        "for": "KTT",
-        "approval": "APR-001"
+        "approval": "APR-001",
+        "decision": "Từ chối",
+        "ly_do": "Ngân sách Marketing năm 2026 đã hết"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "flag_exception",
+      "actor": "KTT",
+      "params": {
+        "ref": "NGS-MKT-2026",
+        "reason": "Vượt ngân sách Marketing năm 2026"
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "request_approval",
+      "actor": "DE-KT",
+      "params": {
+        "id": "APR-002",
+        "doc": "DE-CHI-001",
+        "loai_pd": "bo_sung_ngan_sach"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "wait",
+      "actor": "DP",
+      "params": {
+        "for": "CFO",
+        "approval": "APR-002"
       }
     }
   ]

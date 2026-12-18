@@ -1,0 +1,138 @@
+{
+  "assumptions": [
+    {
+      "id": "A001",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-CT-DL"
+      },
+      "col": "don_gia",
+      "value": "1200000",
+      "reason": "Giá vé máy bay khứ hồi Hà Nội - Đà Nẵng năm 2026 khoảng 1.200.000 đồng, theo mức giá trung bình của các hãng hàng không nội địa.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:36+00:00"
+    },
+    {
+      "id": "A002",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-CT-DL"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu cho chi phí đi lại vì vé máy bay không có ưu đãi theo quy trình công tác của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:36+00:00"
+    },
+    {
+      "id": "A003",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-CT-LT"
+      },
+      "col": "don_gia",
+      "value": "800000",
+      "reason": "Giá phòng khách sạn hạng trung tại Đà Nẵng năm 2026 khoảng 800.000 đồng/đêm, phù hợp với mức chi tiêu công tác của nhân viên bán hàng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:37+00:00"
+    },
+    {
+      "id": "A004",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-CT-LT"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không có chiết khấu cho chi phí lưu trú vì giá phòng được tính theo hợp đồng đặt phòng cố định.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:37+00:00"
+    },
+    {
+      "id": "A005",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-CT-AC"
+      },
+      "col": "don_gia",
+      "value": "300000",
+      "reason": "Chi phí ăn uống và phụ cấp 300.000 đồng/ngày phù hợp với quy định công tác của công ty cho nhân viên bán hàng.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:38+00:00"
+    },
+    {
+      "id": "A006",
+      "file": "data/hang_hoa.csv",
+      "key": {
+        "ma_hh": "HH-CT-AC"
+      },
+      "col": "ck_toi_da",
+      "value": "0",
+      "reason": "Không áp dụng chiết khấu cho chi phí ăn uống và phụ cấp vì đây là mức cố định theo quy định.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:38+00:00"
+    },
+    {
+      "id": "A007",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NGS-CT-2026"
+      },
+      "col": "han_muc",
+      "value": "100000000",
+      "reason": "Ngân sách công tác năm 2026 của phòng kinh doanh là 100.000.000 đồng, phù hợp với quy mô hoạt động và số lượng nhân viên.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:39+00:00"
+    },
+    {
+      "id": "A008",
+      "file": "data/ngan_sach.csv",
+      "key": {
+        "ma_ngs": "NGS-CT-2026"
+      },
+      "col": "da_dung",
+      "value": "0",
+      "reason": "Đã sử dụng 0 đồng từ ngân sách vì đây là trường hợp đầu tiên trong năm 2026.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:39+00:00"
+    },
+    {
+      "id": "A009",
+      "file": "policy.json",
+      "path": "approval_rules[0].tiers[0].max",
+      "value": "20000000",
+      "reason": "Ngưỡng 20.000.000 đồng: kế toán trưởng duyệt đề nghị chi đến mức này, phù hợp với quy mô công ty 1.000 nhân viên.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:40+00:00"
+    },
+    {
+      "id": "A010",
+      "file": "policy.json",
+      "path": "caps.gioi_han_duyet_de_nghi_chi",
+      "value": "20000000",
+      "reason": "Giới hạn duyệt đề nghị chi 20.000.000 đồng theo chính sách phê duyệt của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:40+00:00"
+    },
+    {
+      "id": "A011",
+      "file": "policy.json",
+      "path": "tolerances.gia",
+      "value": "0.02",
+      "reason": "Tolerances giá 2% theo quy định kiểm soát nội bộ của công ty.",
+      "status": "approved",
+      "reviewer": "mhuyen",
+      "decided_at": "2026-11-11T03:51:41+00:00"
+    }
+  ]
+}

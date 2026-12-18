@@ -1,0 +1,158 @@
+{
+  "start": "S00",
+  "facts": {
+    "transfer_quantity_ITEM-01": 200,
+    "transfer_date": "15/03/2026",
+    "receipt_date": "17/03/2026"
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD",
+      "params": {
+        "title": "Transfer 200 truck cargo boxes from the Ho Chi Minh City warehouse to the Hanoi warehouse"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-ACC",
+      "params": {
+        "doc": {
+          "id": "GI-TRANSFER-01",
+          "doc_type": "goods_issue",
+          "partner_id": "",
+          "source_doc_id": "",
+          "note": "Stock transfer from Ho Chi Minh City to Hanoi",
+          "lines": [
+            {
+              "line_id": "GI-TRANSFER-01-1",
+              "item_id": "ITEM-01",
+              "quantity": {
+                "fact": "transfer_quantity_ITEM-01"
+              },
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "request_approval",
+      "actor": "DE-ACC",
+      "params": {
+        "id": "APR-TRANSFER-01",
+        "doc": "GI-TRANSFER-01",
+        "approval_type": "stock_transfer"
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-ACC",
+      "params": {
+        "expr": {
+          "op": "le",
+          "args": [
+            {
+              "fact": "transfer_quantity_ITEM-01"
+            },
+            {
+              "policy": "caps.stock_transfer_criteria"
+            }
+          ]
+        },
+        "ref": "ITEM-01",
+        "flag_reason": "Quantity exceeds the stock transfer limit"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "decide_approval",
+      "actor": "HEAD-WH",
+      "params": {
+        "approval": "APR-TRANSFER-01",
+        "decision": "Approved"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "record_external_fact",
+      "actor": "VTV",
+      "params": {
+        "event_kind": "SHIPPED",
+        "doc": {
+          "id": "WB-TRANSFER-01",
+          "doc_type": "waybill",
+          "partner_id": "VTV",
+          "source_doc_id": "GI-TRANSFER-01",
+          "note": "Successfully transported from Ho Chi Minh City to Hanoi",
+          "lines": []
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "create_document",
+      "actor": "STOREKEEPER-HN",
+      "params": {
+        "doc": {
+          "id": "GRN-TRANSFER-01",
+          "doc_type": "goods_receipt",
+          "partner_id": "",
+          "source_doc_id": "GI-TRANSFER-01",
+          "note": "Received 200 truck cargo boxes undamaged",
+          "lines": [
+            {
+              "line_id": "GRN-TRANSFER-01-1",
+              "item_id": "ITEM-01",
+              "quantity": {
+                "fact": "transfer_quantity_ITEM-01"
+              },
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "stop",
+      "actor": "COORD",
+      "params": {
+        "reason": "Stock transfer process completed successfully"
+      }
+    }
+  ]
+}

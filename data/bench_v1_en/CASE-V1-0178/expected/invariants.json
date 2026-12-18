@@ -1,0 +1,193 @@
+{
+  "invariants": [
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Draft"
+      },
+      "desc": "document CON-00: status is 'Draft'",
+      "id": "document.CON-00.status",
+      "table": "document",
+      "where": {
+        "doc_id": "CON-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document CON-00: match_result is blank",
+      "id": "document.CON-00.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "CON-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document CON-00: total_amount is blank",
+      "id": "document.CON-00.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "CON-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document DISP-00: status is 'Approved'",
+      "id": "document.DISP-00.status",
+      "table": "document",
+      "where": {
+        "doc_id": "DISP-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document DISP-00: match_result is blank",
+      "id": "document.DISP-00.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "DISP-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "is_blank": true
+      },
+      "desc": "document DISP-00: total_amount is blank",
+      "id": "document.DISP-00.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "DISP-00"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "document PRQ-02: status is 'Approved'",
+      "id": "document.PRQ-02.status",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "match_result",
+        "is_blank": true
+      },
+      "desc": "document PRQ-02: match_result is blank",
+      "id": "document.PRQ-02.match_result",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "total_amount",
+        "eq": "66000000"
+      },
+      "desc": "document PRQ-02: total_amount is '66000000'",
+      "id": "document.PRQ-02.total_amount",
+      "table": "document",
+      "where": {
+        "doc_id": "PRQ-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-01: status is 'Approved'",
+      "id": "approval.APR-01.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "HEAD-LEG"
+      },
+      "desc": "approval APR-01: approver is 'HEAD-LEG'",
+      "id": "approval.APR-01.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Approved"
+      },
+      "desc": "approval APR-02: status is 'Approved'",
+      "id": "approval.APR-02.status",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "col": "approver",
+        "eq": "DIR"
+      },
+      "desc": "approval APR-02: approver is 'DIR'",
+      "id": "approval.APR-02.approver",
+      "table": "approval",
+      "where": {
+        "approval_id": "APR-02"
+      }
+    },
+    {
+      "assert": {
+        "count": 1
+      },
+      "desc": "payment has 1 row(s)",
+      "id": "payment.count",
+      "table": "payment",
+      "where": {}
+    },
+    {
+      "assert": {
+        "col": "status",
+        "eq": "Paid"
+      },
+      "desc": "payment PAY-01: status is 'Paid'",
+      "id": "payment.PAY-01.status",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-01"
+      }
+    },
+    {
+      "assert": {
+        "col": "amount",
+        "eq": "66000000"
+      },
+      "desc": "payment PAY-01: amount is '66000000'",
+      "id": "payment.PAY-01.amount",
+      "table": "payment",
+      "where": {
+        "payment_id": "PAY-01"
+      }
+    }
+  ]
+}

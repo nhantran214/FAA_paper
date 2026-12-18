@@ -1,5 +1,5 @@
 ma_nv,ho_ten,phong_ban,chuc_danh,ma_vai,luong,trang_thai
-NV-01,Lê Văn An,Kỹ thuật,Kỹ thuật viên,DP-ANPHA,12000000,Đang làm
-NV-02,Trần Thị Mai,Nhân sự,Nhân viên số,DE-NS,,Đang làm
-NV-03,Nguyễn Văn Hùng,Nhân sự,Trưởng phòng Nhân sự,TP-NS,18000000,Đang làm
-NV-04,Phạm Thị Lan,Giám đốc,Giám đốc công ty,GD-ANPHA,30000000,Đang làm
+NV-01,Nguyễn Văn An,Kỹ thuật,Kỹ thuật viên,NV-01,12000000,Đang làm
+NV-02,Trần Thị Bích,Nhân sự,Nhân viên xử lý đơn nghỉ,NV-02,9000000,Đang làm
+GD,Lê Văn Minh,Giám đốc,Giám đốc công ty,GD,30000000,Đang làm
+DP-ANPHA,Hệ thống điều phối,Hệ thống,Điều phối viên số,DP-ANPHA,,Đang làm

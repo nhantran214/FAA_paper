@@ -1,0 +1,37 @@
+{
+  "approvals": [
+    {
+      "amount": "",
+      "id": "APR-001",
+      "approval_type": "ledger_adjustment",
+      "approver": "CACC",
+      "status": "Approved"
+    }
+  ],
+  "blocked": [],
+  "flags": [
+    {
+      "reason": "Actual quantity (18) does not match the books (20)",
+      "ref": "ITEM-01",
+      "step": "S03"
+    }
+  ],
+  "steps_run": [
+    "S00",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07"
+  ],
+  "stop": {
+    "approval": "",
+    "for": "",
+    "reason": "The discrepancy has been explained and adjusted",
+    "step": "S07",
+    "type": "end"
+  },
+  "vars": {}
+}

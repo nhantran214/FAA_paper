@@ -1,0 +1,2 @@
+line_id,doc_id,item_id,description,quantity,unit_price,discount,vat_rate,line_amount
+INSP-001-1,INSP-001,ITEM-01,,500,65000,,0.1,32500000

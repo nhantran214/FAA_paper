@@ -1,0 +1,42 @@
+{
+  "case_id": "CASE-V1-0062",
+  "title": "Handling overdue accounts payable of SUP-01 in the month-end close",
+  "industry": "distribution",
+  "department": "accounting",
+  "process": "month_end_close",
+  "situation_group": "exception",
+  "situation_tags": [
+    "overdue_debt"
+  ],
+  "status": "approved",
+  "extensions": [],
+  "generator": {
+    "model": "qwen3:32b",
+    "model_digest": "030ee887880fc378860c2dd35101da424377520441ae4bfe7be6deff8ade7840",
+    "quantization": "Q4_K_M",
+    "critic_model": "gemini-3.8-flash",
+    "critic_digest": "3.0",
+    "prompt_version": "gen-5",
+    "prompt_hash": "3c3f27035d07",
+    "seed": 20261029,
+    "attempt": 1,
+    "repairs": 5,
+    "critic_repairs": 1,
+    "run_id": "queue-20261130-134937",
+    "fixups": []
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T07:48:08+00:00",
+      "note": "(1) The approver GD is not in the personnel table - a Director with role code GD needs to be added. (2) The invoice date/due date is missing, so the overdue of 3 days cannot be proven. (3) Being overdue by 3 days and yet needing GD approval before a debt reminder can be sent is unrealistic; the accountant should send the reminder right away, and only submit to GD when the overdue period is long (e.g. over 30 days) or raise the number of overdue days above the threshold. (4) Link it clearly to the month-end close (debt reconciliation, provision assessment). (5) The invoice lines should be specific goods with item codes, suited to a distributor. (6) The KTT salary of 12 million is low, it should be around 18 million; APR-001 should state the value 13,200,000.",
+      "reason": "Unrealistic process",
+      "run_id": "queue-20261112-111410"
+    },
+    {
+      "at": "2026-11-30T08:45:22+00:00",
+      "note": "Invoices APR-001/APR-002 are purchase invoices (accounts PAYABLE to SUP-01) but the process \"collects debt\", sends debt reminder letters to the supplier and sets up a 5% provision, which is wrong in accounting terms. It should go one of two ways: (a) keep the purchase invoice and handle the overdue payable: reconcile → request payment/extension from SUP-01 → approve the payment; or (b) change it to a Sales invoice to a customer, and only then send reminders and assess provisions. In addition: (1) per KB-01, a debt of 1,452,000,000 > 30,000,000 must be approved by GD; the story (opening, step 3) and the reason of PD-002 citing \"3 days < 30 days so GD is not needed\" are wrong; the historical PD-001 approved by KTT for 1.452 billion also exceeds authority; (2) the S02 flag says \"number of overdue days exceeds 30 days\" which contradicts 3 days, it should be \"value exceeds the threshold\"; (3) the Create document step creates APR-002 duplicating APR-001 and lacks a creation date/due date, so it should be changed into reconciling the existing documents; (4) the debt limit of SUP-01 of 30,000,000 does not match the transaction of 1.452 billion.",
+      "reason": "Unrealistic process",
+      "run_id": "queue-20261130-134937"
+    }
+  ]
+}

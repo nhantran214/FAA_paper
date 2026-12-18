@@ -1,0 +1,266 @@
+{
+  "start": "S00",
+  "facts": {
+    "short_delivery_ITEM-01": true
+  },
+  "steps": [
+    {
+      "id": "S00",
+      "type": "open_case",
+      "actor": "COORD-MA",
+      "params": {
+        "title": "Ordering ballpoint pens under a framework contract - Short delivery of 30 boxes"
+      },
+      "next": "S01"
+    },
+    {
+      "id": "S01",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "PO-MA-2604",
+          "doc_type": "purchase_order",
+          "partner_id": "SUP-01",
+          "lines": [
+            {
+              "line_id": "POLINE-MA-2604-1",
+              "item_id": "ITEM-01",
+              "quantity": 500
+            }
+          ]
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S02"
+    },
+    {
+      "id": "S02",
+      "type": "record_external_fact",
+      "actor": "STOREKEEPER",
+      "params": {
+        "event_kind": "RECEIVED",
+        "doc": {
+          "id": "GRN-MA-2604",
+          "doc_type": "goods_receipt",
+          "source_doc_id": "PO-MA-2604",
+          "lines": [
+            {
+              "line_id": "GRNLINE-MA-2604-1",
+              "item_id": "ITEM-01",
+              "quantity": 470
+            }
+          ]
+        }
+      },
+      "next": "S03"
+    },
+    {
+      "id": "S03",
+      "type": "check",
+      "actor": "DE-PUR",
+      "params": {
+        "expr": {
+          "op": "lt",
+          "args": [
+            {
+              "field": {
+                "table": "document_line",
+                "key": {
+                  "doc_id": "GRN-MA-2604"
+                },
+                "col": "quantity"
+              }
+            },
+            {
+              "field": {
+                "table": "document_line",
+                "key": {
+                  "doc_id": "PO-MA-2604"
+                },
+                "col": "quantity"
+              }
+            }
+          ]
+        },
+        "ref": "ITEM-01",
+        "flag_reason": "Short delivery of 30 boxes of ballpoint pens"
+      },
+      "next": "S04"
+    },
+    {
+      "id": "S04",
+      "type": "flag_exception",
+      "actor": "DE-PUR",
+      "params": {
+        "ref": "ITEM-01",
+        "reason": "Short delivery of 30 boxes of ballpoint pens"
+      },
+      "next": "S05"
+    },
+    {
+      "id": "S05",
+      "type": "compute_amount",
+      "actor": "DE-PUR",
+      "params": {
+        "var": "total_amount",
+        "expr": {
+          "op": "mul",
+          "args": [
+            {
+              "field": {
+                "table": "document_line",
+                "key": {
+                  "doc_id": "GRN-MA-2604"
+                },
+                "col": "quantity"
+              }
+            },
+            {
+              "field": {
+                "table": "item",
+                "key": {
+                  "item_id": "ITEM-01"
+                },
+                "col": "unit_price"
+              }
+            },
+            {
+              "op": "add",
+              "args": [
+                {
+                  "statutory": "VAT_10"
+                },
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "next": "S06"
+    },
+    {
+      "id": "S06",
+      "type": "create_document",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": {
+          "id": "PAY-MA-2604",
+          "doc_type": "payment_request",
+          "partner_id": "SUP-01",
+          "source_doc_id": "GRN-MA-2604",
+          "lines": [
+            {
+              "line_id": "PAYLINE-MA-2604-1",
+              "item_id": "ITEM-01",
+              "quantity": 470,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ],
+          "note": "Payment for the 470 boxes received, supplier asked to make up the 30 boxes"
+        },
+        "event_kind": "DRAFTED"
+      },
+      "next": "S07"
+    },
+    {
+      "id": "S07",
+      "type": "request_approval",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "APR-MA-2604",
+        "doc": "PAY-MA-2604",
+        "approval_type": "payment_request"
+      },
+      "next": "S08"
+    },
+    {
+      "id": "S08",
+      "type": "record_external_fact",
+      "actor": "SUP-01",
+      "params": {
+        "event_kind": "RECORDED",
+        "doc": {
+          "id": "VINV-MA-2604",
+          "doc_type": "purchase_invoice",
+          "partner_id": "SUP-01",
+          "source_doc_id": "GRN-MA-2604",
+          "lines": [
+            {
+              "line_id": "VINVLINE-MA-2604-1",
+              "item_id": "ITEM-01",
+              "quantity": 470,
+              "unit_price": {
+                "field": {
+                  "table": "item",
+                  "key": {
+                    "item_id": "ITEM-01"
+                  },
+                  "col": "unit_price"
+                }
+              },
+              "vat_rate": {
+                "statutory": "VAT_10"
+              }
+            }
+          ]
+        }
+      },
+      "next": "S09"
+    },
+    {
+      "id": "S09",
+      "type": "reconcile",
+      "actor": "DE-PUR",
+      "params": {
+        "doc": "VINV-MA-2604",
+        "ordered": "GRN-MA-2604",
+        "received": "GRN-MA-2604"
+      },
+      "next": "S10"
+    },
+    {
+      "id": "S10",
+      "type": "decide_approval",
+      "actor": "CACC",
+      "params": {
+        "approval": "APR-MA-2604",
+        "decision": "Approved",
+        "reason": "Payment approved for 470 boxes based on the quantity received"
+      },
+      "next": "S11"
+    },
+    {
+      "id": "S11",
+      "type": "pay",
+      "actor": "DE-PUR",
+      "params": {
+        "id": "PAY-MA-2604",
+        "request": "PAY-MA-2604",
+        "approval": "APR-MA-2604",
+        "invoice": "VINV-MA-2604",
+        "payee_account": "1234567890123456"
+      },
+      "next": "S12"
+    },
+    {
+      "id": "S12",
+      "type": "stop",
+      "actor": "COORD-MA",
+      "params": {
+        "reason": "Short delivery exception of 30 boxes handled and completed"
+      }
+    }
+  ]
+}

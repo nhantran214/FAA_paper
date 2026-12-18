@@ -1,0 +1,28 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "payment_request",
+      "maker_checker": true,
+      "tiers": [
+        {
+          "max": 50000000,
+          "approver": "CACC"
+        },
+        {
+          "max": null,
+          "approver": "DIR"
+        }
+      ]
+    }
+  ],
+  "caps": {
+    "purchase_funding_source": "200000000000",
+    "cacc_approval_limit": "50000000"
+  },
+  "tolerances": {
+    "price": "0.02"
+  },
+  "statutory_refs": [
+    "VAT_10"
+  ]
+}

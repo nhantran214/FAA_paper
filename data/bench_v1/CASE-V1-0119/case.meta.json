@@ -1,6 +1,6 @@
 {
   "case_id": "CASE-V1-0119",
-  "title": "Chuyển 200 thùng thuốc từ kho HCM sang kho Hà Nội",
+  "title": "Chuyển men tiêu hóa từ kho Sài Gòn sang kho Hà Nội",
   "industry": "phan_phoi",
   "department": "kho",
   "process": "warehouse_transfer",
@@ -8,7 +8,7 @@
   "situation_tags": [
     "maker_checker"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
@@ -17,12 +17,20 @@
     "critic_model": "gemini-3.8-flash",
     "critic_digest": "3.0",
     "prompt_version": "gen-5",
-    "prompt_hash": "a9dddb0291e7",
+    "prompt_hash": "3d2eb4d063ad",
     "seed": 20261029,
     "attempt": 1,
-    "repairs": 4,
-    "critic_repairs": 0,
-    "run_id": "full-v1",
+    "repairs": 6,
+    "critic_repairs": 2,
+    "run_id": "queue-20261112-111410",
     "fixups": []
-  }
+  },
+  "regenerated": [
+    {
+      "at": "2026-11-12T13:57:22+00:00",
+      "note": "(1) Phiếu xuất chuyển kho nội bộ không phát sinh VAT; bỏ VAT (giá trị duyệt nên là 80.000.000, khớp lý do của KTT). Nếu có VAT thì thuốc thường áp 5%, không phải 10%. (2) Thiếu khâu nhận hàng tại kho Hà Nội: bổ sung thủ kho Hà Nội và phiếu nhập kho; quy trình chỉ kết thúc sau khi kho Hà Nội xác nhận nhận đủ 200 đơn vị. (3) Đơn giá 400.000/thùng men tiêu hóa không thực tế; đổi đơn vị thành hộp hoặc tăng giá (lưu ý giữ tổng dưới hạn mức 100 triệu). (4) Lương KTT 12 triệu thấp, nên khoảng 18 triệu. (5) Thể hiện rõ kiểm soát “người lập khác người duyệt” (vd. bước kiểm tra người lập ≠ người duyệt).",
+      "reason": "Quy trình không thực tế",
+      "run_id": "queue-20261112-111410"
+    }
+  ]
 }

@@ -1,0 +1,17 @@
+{
+  "approval_rules": [
+    {
+      "approval_type": "complaint_assessment",
+      "maker_checker": false,
+      "tiers": [
+        {
+          "max": null,
+          "approver": "HEAD-CS"
+        }
+      ]
+    }
+  ],
+  "caps": {},
+  "tolerances": {},
+  "statutory_refs": []
+}

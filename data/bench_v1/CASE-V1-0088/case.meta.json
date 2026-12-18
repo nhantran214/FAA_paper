@@ -8,7 +8,7 @@
   "situation_tags": [
     "sai_lech_so_lieu"
   ],
-  "status": "draft_v1",
+  "status": "approved",
   "extensions": [],
   "generator": {
     "model": "qwen3:32b",
